@@ -1,0 +1,1416 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>第2章 · 环境搭建 & 第一个 Django 项目</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500;700;900&family=JetBrains+Mono:wght@400;500;600&family=Playfair+Display:wght@700;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg-primary: #0a0e17;
+    --bg-secondary: #111827;
+    --bg-card: #1a2235;
+    --bg-code: #0d1320;
+    --accent-green: #22d3a7;
+    --accent-blue: #3b82f6;
+    --accent-purple: #a78bfa;
+    --accent-orange: #f59e0b;
+    --accent-pink: #f472b6;
+    --accent-red: #ef4444;
+    --accent-cyan: #06b6d4;
+    --accent-yellow: #eab308;
+    --text-primary: #e2e8f0;
+    --text-secondary: #94a3b8;
+    --text-dim: #64748b;
+    --border: #1e293b;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+
+  body {
+    font-family: 'Noto Sans SC', sans-serif;
+    background: var(--bg-primary);
+    color: var(--text-primary);
+    line-height: 1.8;
+    font-size: 16px;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* ===== HERO ===== */
+  .hero {
+    position: relative;
+    min-height: 55vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    background: radial-gradient(ellipse at 30% 50%, #22d3a710 0%, transparent 60%),
+                radial-gradient(ellipse at 70% 30%, #f59e0b10 0%, transparent 60%),
+                var(--bg-primary);
+  }
+
+  .hero::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background-image:
+      repeating-linear-gradient(90deg, #22d3a706 0px, transparent 1px, transparent 80px),
+      repeating-linear-gradient(0deg, #22d3a706 0px, transparent 1px, transparent 80px);
+    animation: gridPulse 8s ease-in-out infinite;
+  }
+
+  @keyframes gridPulse {
+    0%, 100% { opacity: 0.3; }
+    50% { opacity: 0.7; }
+  }
+
+  .hero-content {
+    text-align: center;
+    z-index: 1;
+    padding: 2rem;
+    animation: fadeUp 1s ease-out;
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(30px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .hero-badge {
+    display: inline-block;
+    padding: 6px 18px;
+    border-radius: 100px;
+    background: var(--accent-green);
+    color: var(--bg-primary);
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-bottom: 1.5rem;
+  }
+
+  .hero h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(2.2rem, 5vw, 3.8rem);
+    font-weight: 900;
+    line-height: 1.15;
+    margin-bottom: 1rem;
+    background: linear-gradient(135deg, var(--accent-green), var(--accent-orange), var(--accent-pink));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .hero p {
+    font-size: 1.1rem;
+    color: var(--text-secondary);
+    max-width: 650px;
+    margin: 0 auto;
+  }
+
+  .container {
+    max-width: 920px;
+    margin: 0 auto;
+    padding: 0 1.5rem 6rem;
+  }
+
+  .section {
+    margin-top: 4rem;
+    animation: fadeUp 0.6s ease-out both;
+  }
+
+  .section-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--accent-green);
+    margin-bottom: 1rem;
+  }
+
+  .section-label::before {
+    content: '';
+    width: 24px;
+    height: 2px;
+    background: var(--accent-green);
+  }
+
+  .section h2 {
+    font-size: 1.85rem;
+    font-weight: 900;
+    margin-bottom: 1.5rem;
+    color: var(--text-primary);
+  }
+
+  .section h3 {
+    font-size: 1.25rem;
+    font-weight: 700;
+    margin: 2rem 0 1rem;
+    color: var(--accent-blue);
+  }
+
+  .section h4 {
+    font-size: 1.05rem;
+    font-weight: 600;
+    margin: 1.5rem 0 0.75rem;
+    color: var(--accent-orange);
+  }
+
+  .section p {
+    color: var(--text-secondary);
+    margin-bottom: 1rem;
+    font-weight: 300;
+  }
+
+  .section p strong {
+    color: var(--text-primary);
+    font-weight: 500;
+  }
+
+  code.inline {
+    font-family: 'JetBrains Mono', monospace;
+    background: var(--bg-code);
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-size: 0.85em;
+    color: var(--accent-orange);
+    border: 1px solid var(--border);
+  }
+
+  /* ===== CODE BLOCK ===== */
+  .code-block {
+    background: var(--bg-code);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    margin: 1.5rem 0;
+    overflow: hidden;
+  }
+
+  .code-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 16px;
+    background: #0a0f1a;
+    border-bottom: 1px solid var(--border);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.75rem;
+    color: var(--text-dim);
+  }
+
+  .code-dot { width: 10px; height: 10px; border-radius: 50%; }
+  .code-dot.r { background: #ef4444; }
+  .code-dot.y { background: #f59e0b; }
+  .code-dot.g { background: #22c55e; }
+
+  .code-block pre {
+    padding: 1.25rem 1.5rem;
+    overflow-x: auto;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.82rem;
+    line-height: 1.75;
+    color: var(--text-secondary);
+  }
+
+  .code-block pre .comment { color: #475569; font-style: italic; }
+  .code-block pre .keyword { color: var(--accent-purple); }
+  .code-block pre .string { color: var(--accent-green); }
+  .code-block pre .func { color: var(--accent-blue); }
+  .code-block pre .number { color: var(--accent-orange); }
+  .code-block pre .tag { color: var(--accent-pink); }
+  .code-block pre .prompt { color: var(--accent-green); font-weight: 600; }
+  .code-block pre .output { color: var(--text-dim); }
+  .code-block pre .highlight { color: var(--accent-yellow); font-weight: 600; }
+  .code-block pre .success { color: var(--accent-green); font-weight: 600; }
+
+  /* ===== STEP CARD ===== */
+  .step-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 1.75rem;
+    margin: 1.5rem 0;
+    position: relative;
+    border-left: 4px solid var(--accent-green);
+  }
+
+  .step-card .step-num {
+    position: absolute;
+    top: -14px;
+    left: 20px;
+    background: var(--accent-green);
+    color: var(--bg-primary);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.78rem;
+    font-weight: 700;
+    padding: 4px 14px;
+    border-radius: 6px;
+    letter-spacing: 1px;
+  }
+
+  .step-card h4 {
+    margin-top: 0.25rem;
+    color: var(--text-primary);
+    font-size: 1.2rem;
+  }
+
+  /* ===== ANALOGY BOX ===== */
+  .analogy {
+    background: linear-gradient(135deg, #22d3a708, #3b82f608);
+    border: 1px solid #22d3a720;
+    border-radius: 14px;
+    padding: 1.5rem 1.75rem;
+    margin: 1.5rem 0;
+    position: relative;
+  }
+
+  .analogy::before {
+    content: '💡';
+    position: absolute;
+    top: -12px;
+    left: 20px;
+    font-size: 22px;
+    background: var(--bg-primary);
+    padding: 0 8px;
+  }
+
+  .analogy .analogy-title {
+    font-weight: 700;
+    font-size: 0.9rem;
+    color: var(--accent-green);
+    margin-bottom: 8px;
+  }
+
+  .analogy p { font-size: 0.92rem; }
+
+  /* ===== WARNING BOX ===== */
+  .warning {
+    background: linear-gradient(135deg, #f59e0b08, #ef444408);
+    border: 1px solid #f59e0b30;
+    border-radius: 14px;
+    padding: 1.25rem 1.5rem;
+    margin: 1.25rem 0;
+    position: relative;
+    border-left: 3px solid var(--accent-orange);
+  }
+
+  .warning .w-title {
+    font-weight: 700;
+    font-size: 0.88rem;
+    color: var(--accent-orange);
+    margin-bottom: 6px;
+  }
+
+  .warning p { font-size: 0.88rem; margin-bottom: 0; }
+
+  /* ===== TERM CARD ===== */
+  .term-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--accent-purple);
+    border-radius: 10px;
+    padding: 1.25rem 1.5rem;
+    margin: 1.25rem 0;
+  }
+
+  .term-card .term-name {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: var(--accent-purple);
+    margin-bottom: 4px;
+  }
+
+  .term-card .term-en {
+    font-size: 0.75rem;
+    color: var(--text-dim);
+    margin-bottom: 8px;
+  }
+
+  .term-card .term-def {
+    color: var(--text-secondary);
+    font-size: 0.92rem;
+    line-height: 1.7;
+  }
+
+  /* ===== TABLE ===== */
+  .data-table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    margin: 1.5rem 0;
+    border-radius: 12px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    font-size: 0.88rem;
+  }
+
+  .data-table th {
+    background: var(--bg-card);
+    padding: 12px 16px;
+    font-weight: 700;
+    color: var(--text-primary);
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+    font-size: 0.82rem;
+  }
+
+  .data-table td {
+    padding: 10px 16px;
+    color: var(--text-secondary);
+    border-bottom: 1px solid var(--border);
+    background: var(--bg-secondary);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.82rem;
+  }
+
+  .data-table td:first-child {
+    font-family: 'Noto Sans SC', sans-serif;
+    font-weight: 500;
+    color: var(--text-primary);
+  }
+
+  .data-table tr:last-child td { border-bottom: none; }
+
+  /* ===== FILE TREE HIGHLIGHT ===== */
+  .file-explain {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.25rem;
+    margin: 1rem 0;
+    display: grid;
+    grid-template-columns: 200px 1fr;
+    gap: 12px 20px;
+    font-size: 0.88rem;
+  }
+
+  .file-explain .f-name {
+    font-family: 'JetBrains Mono', monospace;
+    color: var(--accent-orange);
+    font-weight: 600;
+  }
+
+  .file-explain .f-desc {
+    color: var(--text-secondary);
+    line-height: 1.6;
+  }
+
+  /* ===== BROWSER MOCKUP ===== */
+  .browser-mockup {
+    background: #0a0f1a;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+    margin: 1.5rem 0;
+  }
+
+  .browser-bar {
+    background: #1e293b;
+    padding: 10px 14px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .browser-dots {
+    display: flex;
+    gap: 6px;
+  }
+
+  .browser-dots span {
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    display: block;
+  }
+
+  .browser-dots span:nth-child(1) { background: #ef4444; }
+  .browser-dots span:nth-child(2) { background: #f59e0b; }
+  .browser-dots span:nth-child(3) { background: #22c55e; }
+
+  .browser-url {
+    flex: 1;
+    background: var(--bg-primary);
+    border-radius: 6px;
+    padding: 6px 12px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.8rem;
+    color: var(--text-secondary);
+    border: 1px solid var(--border);
+  }
+
+  .browser-content {
+    padding: 3rem 2rem;
+    text-align: center;
+    background: linear-gradient(135deg, #0a0e17, #111827);
+    min-height: 250px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .rocket-large {
+    font-size: 4rem;
+    animation: rocketBounce 2s ease-in-out infinite;
+  }
+
+  @keyframes rocketBounce {
+    0%, 100% { transform: translateY(0) rotate(-8deg); }
+    50% { transform: translateY(-10px) rotate(-8deg); }
+  }
+
+  .install-msg {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.5rem;
+    font-weight: 700;
+    background: linear-gradient(135deg, var(--accent-green), var(--accent-blue));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .install-sub {
+    font-size: 0.85rem;
+    color: var(--text-dim);
+  }
+
+  /* ===== PRACTICE ===== */
+  .practice {
+    background: var(--bg-card);
+    border: 1px solid var(--accent-orange);
+    border-radius: 14px;
+    padding: 1.75rem;
+    margin: 2rem 0;
+  }
+
+  .practice .practice-badge {
+    display: inline-block;
+    padding: 3px 12px;
+    border-radius: 6px;
+    background: var(--accent-orange);
+    color: var(--bg-primary);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    margin-bottom: 1rem;
+  }
+
+  .practice h4 {
+    font-size: 1.1rem;
+    margin-bottom: 0.75rem;
+    color: var(--text-primary);
+    margin-top: 0;
+  }
+
+  .practice ol, .practice ul {
+    padding-left: 1.5rem;
+    color: var(--text-secondary);
+    font-size: 0.92rem;
+  }
+
+  .practice li { margin-bottom: 0.5rem; }
+
+  /* ===== REVEAL ===== */
+  .reveal {
+    opacity: 0;
+    transform: translateY(20px);
+    transition: opacity 0.6s ease, transform 0.6s ease;
+  }
+  .reveal.visible { opacity: 1; transform: translateY(0); }
+
+  @media (max-width: 768px) {
+    .file-explain { grid-template-columns: 1fr; gap: 4px; }
+    .file-explain .f-name { margin-top: 8px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- =================== HERO =================== -->
+<header class="hero">
+  <div class="hero-content">
+    <div class="hero-badge">Chapter 02 · 动手实操</div>
+    <h1>环境搭建 &<br>第一个 Django 项目</h1>
+    <p>从安装 Python 到看见 🚀 欢迎页，再到写出你自己的第一个 URL——这一章你会真正"跑起来"一个 Django。</p>
+  </div>
+</header>
+
+<main class="container">
+
+<!-- =================== 开篇 =================== -->
+<section class="section reveal">
+  <div class="section-label">本章目标</div>
+  <h2>这一章你会做完这些事</h2>
+
+  <ol style="color:var(--text-secondary); padding-left:1.5rem; font-size:0.95rem; line-height:2;">
+    <li>✅ 确认 Python 环境，安装 <strong>虚拟环境</strong>（venv）</li>
+    <li>✅ 用 <strong>pip</strong> 安装 Django</li>
+    <li>✅ 创建你的第一个 Django <strong>项目</strong>（bandwidth_platform）</li>
+    <li>✅ 启动 <strong>开发服务器</strong>，看到 Django 🚀 欢迎页</li>
+    <li>✅ 理解 Django 项目的文件结构，每个文件是干什么的</li>
+    <li>✅ 创建第一个 Django <strong>App</strong>（circuits）</li>
+    <li>✅ 写出你的第一个 <strong>View</strong>，在浏览器里看到"Hello, 运维平台！"</li>
+  </ol>
+
+  <div class="analogy">
+    <div class="analogy-title">这一章的思路</div>
+    <p>学 Django 最容易卡壳的地方是"<strong>环境</strong>"——版本不对、路径错了、包装到系统 Python 里污染了全局…… 所以我们先花点时间把环境做"干净"，后面几十章节的学习就全是平坦大道。这一步磨刀不误砍柴工。</p>
+  </div>
+</section>
+
+<!-- =================== 第一步：Python =================== -->
+<section class="section reveal">
+  <div class="section-label">Step 01</div>
+  <h2>准备 Python 环境</h2>
+
+  <p>Django 5.x 需要 <strong>Python 3.10 或更高版本</strong>。你的 Ubuntu 22.04 默认自带 Python 3.10，基本可以直接用。</p>
+
+  <div class="step-card">
+    <span class="step-num">1.1</span>
+    <h4>检查 Python 版本</h4>
+    <p>打开 VS Code 的终端（快捷键 <code class="inline">Ctrl + `</code>），或者直接开一个终端窗口，输入：</p>
+
+    <div class="code-block">
+      <div class="code-header">
+        <span class="code-dot r"></span><span class="code-dot y"></span><span class="code-dot g"></span>
+        <span>Terminal · Ubuntu 22.04</span>
+      </div>
+<pre><span class="prompt">$</span> python3 --version
+<span class="output">Python 3.10.12</span>              <span class="comment"># ← 3.10+ 都可以，我们用这个</span>
+
+<span class="prompt">$</span> pip3 --version
+<span class="output">pip 22.0.2 from /usr/lib/python3/dist-packages/pip</span>
+</pre>
+    </div>
+
+    <div class="warning">
+      <div class="w-title">⚠️ 为什么用 python3 而不是 python？</div>
+      <p>Ubuntu 里 <code>python</code> 有时指向 Python 2（已停止维护），<code>python3</code> 明确指向 Python 3。始终用 <code>python3</code> 和 <code>pip3</code> 最稳妥。</p>
+    </div>
+  </div>
+
+  <div class="step-card">
+    <span class="step-num">1.2</span>
+    <h4>安装 venv 模块（如果还没有）</h4>
+
+    <div class="code-block">
+      <div class="code-header">
+        <span class="code-dot r"></span><span class="code-dot y"></span><span class="code-dot g"></span>
+        <span>Terminal</span>
+      </div>
+<pre><span class="prompt">$</span> sudo apt update
+<span class="prompt">$</span> sudo apt install python3-venv python3-pip -y
+</pre>
+    </div>
+
+    <p>这一步把<strong>虚拟环境工具</strong>装好。下一节我们就用它。</p>
+  </div>
+</section>
+
+<!-- =================== 第二步：虚拟环境 =================== -->
+<section class="section reveal">
+  <div class="section-label">Step 02</div>
+  <h2>虚拟环境：为什么一定要用？</h2>
+
+  <div class="term-card">
+    <div class="term-name">虚拟环境（Virtual Environment）</div>
+    <div class="term-en">Virtual Environment / venv</div>
+    <div class="term-def">一个<strong>独立、隔离的 Python 运行环境</strong>。每个虚拟环境有自己的 Python 解释器副本和独立的第三方库目录。项目 A 可以用 Django 4.2，项目 B 可以用 Django 5.1，互不干扰。</div>
+  </div>
+
+  <div class="analogy">
+    <div class="analogy-title">为什么需要虚拟环境？</div>
+    <p>想象你是一个厨师，手里有十道菜要做。如果都用同一个锅（系统全局 Python）：做完重口味的麻辣香锅，再做清淡的蒸蛋羹时锅会串味。<strong>虚拟环境就是给每道菜一口专用锅</strong>——每个项目都有自己的"厨具"（Python 版本、依赖库），互不影响。<br><br>
+    更实际的好处：你的带宽运维平台用 Django 5.x，以后可能会学个用 Flask 的小工具。两个项目用独立虚拟环境，升级一个不会搞崩另一个。</p>
+  </div>
+
+  <div class="step-card">
+    <span class="step-num">2.1</span>
+    <h4>创建项目目录和虚拟环境</h4>
+
+    <div class="code-block">
+      <div class="code-header">
+        <span class="code-dot r"></span><span class="code-dot y"></span><span class="code-dot g"></span>
+        <span>Terminal</span>
+      </div>
+<pre><span class="comment"># 创建项目根目录（放在你常用的工作目录下）</span>
+<span class="prompt">$</span> mkdir ~/projects
+<span class="prompt">$</span> cd ~/projects
+<span class="prompt">$</span> mkdir bandwidth_platform
+<span class="prompt">$</span> cd bandwidth_platform
+
+<span class="comment"># 创建虚拟环境，命名为 venv（这是约定俗成的名字）</span>
+<span class="prompt">$</span> python3 -m venv venv
+
+<span class="comment"># 查看生成的目录结构</span>
+<span class="prompt">$</span> ls venv/
+<span class="output">bin  include  lib  lib64  pyvenv.cfg  share</span>
+</pre>
+    </div>
+
+    <p><code class="inline">python3 -m venv venv</code> 的含义：用 <code>python3</code> 运行 <code>venv</code> 模块，在当前目录创建一个名为 <code>venv</code> 的虚拟环境。</p>
+  </div>
+
+  <div class="step-card">
+    <span class="step-num">2.2</span>
+    <h4>激活虚拟环境</h4>
+
+    <p>虚拟环境建完还要"激活"才能用——激活后，当前终端的 <code>python</code> 和 <code>pip</code> 命令都指向这个独立环境。</p>
+
+    <div class="code-block">
+      <div class="code-header">
+        <span class="code-dot r"></span><span class="code-dot y"></span><span class="code-dot g"></span>
+        <span>Terminal</span>
+      </div>
+<pre><span class="comment"># 激活虚拟环境（Ubuntu/Mac 用 source）</span>
+<span class="prompt">$</span> source venv/bin/activate
+
+<span class="comment"># 激活后，终端提示符前面会多出 (venv) 标记</span>
+<span class="highlight">(venv)</span> <span class="prompt">$</span> which python
+<span class="output">/home/fujiangfeng/projects/bandwidth_platform/venv/bin/python</span>
+
+<span class="highlight">(venv)</span> <span class="prompt">$</span> which pip
+<span class="output">/home/fujiangfeng/projects/bandwidth_platform/venv/bin/pip</span>
+
+<span class="comment"># 查看已安装的包（全新环境，什么都没有）</span>
+<span class="highlight">(venv)</span> <span class="prompt">$</span> pip list
+<span class="output">Package    Version
+---------- -------
+pip        22.0.2
+setuptools 59.6.0</span>
+</pre>
+    </div>
+
+    <div class="analogy">
+      <div class="analogy-title">关于 (venv) 这个标记</div>
+      <p>终端前面出现 <strong>(venv)</strong> 是激活成功的唯一可靠信号。后面所有 <code>pip install</code>、<code>python manage.py</code> 等命令，都<strong>必须在激活状态下</strong>运行。如果你重开了一个终端，记得先 <code>cd</code> 进项目再 <code>source venv/bin/activate</code>。</p>
+    </div>
+
+    <div class="warning">
+      <div class="w-title">💡 退出虚拟环境</div>
+      <p>想退出虚拟环境？输入 <code class="inline">deactivate</code> 就行。(venv) 标记消失，回到全局 Python。</p>
+    </div>
+  </div>
+</section>
+
+<!-- =================== 第三步：安装 Django =================== -->
+<section class="section reveal">
+  <div class="section-label">Step 03</div>
+  <h2>安装 Django</h2>
+
+  <div class="step-card">
+    <span class="step-num">3.1</span>
+    <h4>用 pip 安装 Django</h4>
+
+    <p><strong>确保终端前面有 (venv) 标记！</strong>然后执行：</p>
+
+    <div class="code-block">
+      <div class="code-header">
+        <span class="code-dot r"></span><span class="code-dot y"></span><span class="code-dot g"></span>
+        <span>Terminal · 虚拟环境已激活</span>
+      </div>
+<pre><span class="highlight">(venv)</span> <span class="prompt">$</span> pip install django
+
+<span class="output">Collecting django
+  Downloading Django-5.1.4-py3-none-any.whl (8.3 MB)
+  ...
+Installing collected packages: asgiref, sqlparse, django
+</span><span class="success">Successfully installed Django-5.1.4 asgiref-3.8.1 sqlparse-0.5.3</span>
+
+<span class="comment"># 验证安装</span>
+<span class="highlight">(venv)</span> <span class="prompt">$</span> python -m django --version
+<span class="output">5.1.4</span>
+
+<span class="comment"># 查看 pip 里已装的包</span>
+<span class="highlight">(venv)</span> <span class="prompt">$</span> pip list
+<span class="output">Package   Version
+--------- -------
+asgiref   3.8.1          </span><span class="comment"># ← Django 的异步支持</span><span class="output">
+Django    5.1.4          </span><span class="comment"># ← 主角</span><span class="output">
+pip       22.0.2
+sqlparse  0.5.3          </span><span class="comment"># ← SQL 解析工具</span>
+</pre>
+    </div>
+
+    <div class="term-card">
+      <div class="term-name">pip</div>
+      <div class="term-en">Python Package Installer</div>
+      <div class="term-def">Python 的包管理工具，相当于 apt 之于 Ubuntu、npm 之于 Node.js。用 <code>pip install 包名</code> 从 PyPI（Python 官方包仓库）下载安装第三方库。</div>
+    </div>
+  </div>
+
+  <div class="step-card">
+    <span class="step-num">3.2</span>
+    <h4>锁定依赖版本：生成 requirements.txt</h4>
+
+    <p>生产项目里，你不会让别人装你"最新版"的 Django——万一新版本有不兼容改动就完了。所以要<strong>锁定版本</strong>：</p>
+
+    <div class="code-block">
+      <div class="code-header">
+        <span class="code-dot r"></span><span class="code-dot y"></span><span class="code-dot g"></span>
+        <span>Terminal</span>
+      </div>
+<pre><span class="comment"># 把当前环境的所有包和版本导出到 requirements.txt</span>
+<span class="highlight">(venv)</span> <span class="prompt">$</span> pip freeze > requirements.txt
+
+<span class="comment"># 看看生成的内容</span>
+<span class="highlight">(venv)</span> <span class="prompt">$</span> cat requirements.txt
+<span class="output">asgiref==3.8.1
+Django==5.1.4
+sqlparse==0.5.3</span>
+</pre>
+    </div>
+
+    <p>以后别人（或未来的你自己）拿到代码，只要：</p>
+
+    <div class="code-block">
+      <div class="code-header">
+        <span class="code-dot r"></span><span class="code-dot y"></span><span class="code-dot g"></span>
+        <span>Terminal</span>
+      </div>
+<pre><span class="comment"># 一键复现完全一致的环境</span>
+<span class="highlight">(venv)</span> <span class="prompt">$</span> pip install -r requirements.txt
+</pre>
+    </div>
+
+    <div class="analogy">
+      <div class="analogy-title">为什么这一步很重要？</div>
+      <p>你在本地用 Django 5.1 开发得好好的，部署到服务器时 <code>pip install django</code> 默认装了 5.2——结果某个语法变了，线上直接报错。<strong>requirements.txt 就是依赖清单</strong>，团队协作、服务器部署都靠它保持一致。</p>
+    </div>
+  </div>
+</section>
+
+<!-- =================== 第四步：创建项目 =================== -->
+<section class="section reveal">
+  <div class="section-label">Step 04</div>
+  <h2>创建第一个 Django 项目</h2>
+
+  <div class="step-card">
+    <span class="step-num">4.1</span>
+    <h4>执行 django-admin startproject</h4>
+
+    <div class="code-block">
+      <div class="code-header">
+        <span class="code-dot r"></span><span class="code-dot y"></span><span class="code-dot g"></span>
+        <span>Terminal · 在 bandwidth_platform 目录下</span>
+      </div>
+<pre><span class="comment"># 创建一个名为 config 的 Django 项目（注意末尾的点 .）</span>
+<span class="highlight">(venv)</span> <span class="prompt">$</span> django-admin startproject config .
+
+<span class="comment"># 查看生成的文件</span>
+<span class="highlight">(venv)</span> <span class="prompt">$</span> ls
+<span class="output">config  manage.py  requirements.txt  venv</span>
+
+<span class="highlight">(venv)</span> <span class="prompt">$</span> tree -L 2 -I venv
+<span class="output">.
+├── config
+│   ├── __init__.py
+│   ├── asgi.py
+│   ├── settings.py
+│   ├── urls.py
+│   └── wsgi.py
+├── manage.py
+└── requirements.txt</span>
+</pre>
+    </div>
+
+    <div class="warning">
+      <div class="w-title">⚠️ 关于末尾那个点 "."</div>
+      <p><code>startproject config <strong>.</strong></code> 中的点表示"在当前目录创建"，否则 Django 会给你创建两层同名目录 <code>config/config/</code>，很别扭。加个点让结构更清爽。</p>
+    </div>
+
+    <div class="warning">
+      <div class="w-title">💡 为什么叫 config 不叫 bandwidth_platform？</div>
+      <p>项目名（startproject 后的名字）建议用 <strong>config</strong> 或 <strong>core</strong> 这种通用名——因为这个目录里存的是<strong>全局配置</strong>（settings、根 URL 等）。让整个根目录叫 bandwidth_platform（业务名），里面的配置目录叫 config（通用名），职责更清晰。</p>
+    </div>
+  </div>
+
+  <div class="step-card">
+    <span class="step-num">4.2</span>
+    <h4>逐一认识这些文件</h4>
+
+    <div class="file-explain">
+      <div class="f-name">manage.py</div>
+      <div class="f-desc">项目的<strong>总指挥</strong>。所有 Django 命令都通过它执行：启动服务器、数据库迁移、创建 App、打开交互 shell 等。你不需要修改它，只管用。</div>
+
+      <div class="f-name">config/__init__.py</div>
+      <div class="f-desc">空文件，告诉 Python："<strong>config 是一个包（package）</strong>"。Python 的规则，没它导入会失败。</div>
+
+      <div class="f-name">config/settings.py</div>
+      <div class="f-desc">🌟 <strong>核心配置文件</strong>。数据库连接、时区、安装的 App 列表、中间件、静态文件路径、安全密钥……都在这里。以后你每装一个新 App，都要来这里注册。</div>
+
+      <div class="f-name">config/urls.py</div>
+      <div class="f-desc">🌟 <strong>根 URL 路由表</strong>。所有 URL 到 View 的映射从这里开始。第一个请求进来时 Django 就看它。</div>
+
+      <div class="f-name">config/wsgi.py</div>
+      <div class="f-desc">生产部署用。当你用 Gunicorn + Nginx 部署时，Gunicorn 就是加载这个文件启动你的应用。开发阶段不用管。</div>
+
+      <div class="f-name">config/asgi.py</div>
+      <div class="f-desc">生产部署用（异步场景）。如果以后要支持 WebSocket 或异步请求，需要用它。现阶段不用管。</div>
+    </div>
+
+    <div class="analogy">
+      <div class="analogy-title">对比你熟悉的 Python 脚本</div>
+      <p>你现有的 Python 脚本（v5.1.0）可能就一两个 <code>.py</code> 文件，从头执行到尾。Django 不是这样——Django 是个<strong>常驻服务</strong>，启动后一直等请求进来。所以它需要更复杂的文件结构来组织"启动配置（settings）、路由分发（urls）、部署入口（wsgi/asgi）、管理命令（manage.py）"等不同职责。</p>
+    </div>
+  </div>
+</section>
+
+<!-- =================== 第五步：启动服务器 =================== -->
+<section class="section reveal">
+  <div class="section-label">Step 05</div>
+  <h2>启动开发服务器</h2>
+
+  <div class="step-card">
+    <span class="step-num">5.1</span>
+    <h4>runserver 命令：见证奇迹</h4>
+
+    <div class="code-block">
+      <div class="code-header">
+        <span class="code-dot r"></span><span class="code-dot y"></span><span class="code-dot g"></span>
+        <span>Terminal · 项目根目录</span>
+      </div>
+<pre><span class="highlight">(venv)</span> <span class="prompt">$</span> python manage.py runserver
+
+<span class="output">Watching for file changes with StatReloader
+Performing system checks...
+
+System check identified no issues (0 silenced).</span>
+
+<span class="comment">You have 18 unapplied migration(s). Your project may not work
+properly until you apply the migrations for app(s): admin, auth,
+contenttypes, sessions.
+Run 'python manage.py migrate' to apply them.
+</span><span class="comment"># ↑ 这个警告先忽略，下章讲数据库时会处理</span>
+
+<span class="success">Django version 5.1.4, using settings 'config.settings'
+Starting development server at http://127.0.0.1:8000/
+Quit the server with CONTROL-C.</span>
+</pre>
+    </div>
+
+    <p>看到 <code class="inline">Starting development server at http://127.0.0.1:8000/</code> 就说明服务器已经跑起来了！</p>
+
+    <div class="term-card">
+      <div class="term-name">127.0.0.1:8000</div>
+      <div class="term-en">Localhost · Port 8000</div>
+      <div class="term-def"><strong>127.0.0.1</strong>（又叫 localhost）是"本机"的专用 IP 地址——访问它就是访问你自己的电脑。<strong>8000</strong> 是端口号，Django 开发服务器默认用这个端口。你也可以改：<code>python manage.py runserver 8080</code>。</div>
+    </div>
+  </div>
+
+  <div class="step-card">
+    <span class="step-num">5.2</span>
+    <h4>打开浏览器，见证 🚀</h4>
+
+    <p>保持终端里的服务器别关，打开 Chrome，访问 <code class="inline">http://127.0.0.1:8000/</code>：</p>
+
+    <div class="browser-mockup">
+      <div class="browser-bar">
+        <div class="browser-dots"><span></span><span></span><span></span></div>
+        <div class="browser-url">🔒 http://127.0.0.1:8000/</div>
+      </div>
+      <div class="browser-content">
+        <div class="rocket-large">🚀</div>
+        <div class="install-msg">The install worked successfully!</div>
+        <div class="install-sub">Congratulations!</div>
+        <div class="install-sub" style="font-family:'JetBrains Mono',monospace; margin-top:8px;">View <span style="color:var(--accent-green);">release notes</span> for Django 5.1</div>
+      </div>
+    </div>
+
+    <p>看到这个<strong>小火箭</strong>🚀 页面，恭喜你——你已经是一个会运行 Django 服务器的人了！</p>
+
+    <div class="analogy">
+      <div class="analogy-title">此刻发生了什么？</div>
+      <p>回顾第1章讲的 HTTP 流程：浏览器发送 <code>GET /</code> 给 127.0.0.1:8000 → Django 的开发服务器接收 → 查 urls.py 发现根路径 <code>/</code> 有一个"欢迎页"兜底处理 → 返回 HTML 响应。<strong>整个第1章的理论现在在你眼前跑通了</strong>。</p>
+    </div>
+  </div>
+
+  <div class="step-card">
+    <span class="step-num">5.3</span>
+    <h4>停止服务器 & 再次启动</h4>
+
+    <p>在终端里按 <code class="inline">Ctrl + C</code> 停止服务器。以后每次启动都是：</p>
+
+    <div class="code-block">
+      <div class="code-header">
+        <span class="code-dot r"></span><span class="code-dot y"></span><span class="code-dot g"></span>
+        <span>Terminal · 日常开发三连</span>
+      </div>
+<pre><span class="comment"># 1. 进入项目目录</span>
+<span class="prompt">$</span> cd ~/projects/bandwidth_platform
+
+<span class="comment"># 2. 激活虚拟环境</span>
+<span class="prompt">$</span> source venv/bin/activate
+
+<span class="comment"># 3. 启动服务器</span>
+<span class="highlight">(venv)</span> <span class="prompt">$</span> python manage.py runserver
+</pre>
+    </div>
+
+    <div class="warning">
+      <div class="w-title">💡 runserver 只适合开发</div>
+      <p>Django 自带的 runserver 是<strong>开发服务器</strong>，性能一般，只适合你本地调试。生产环境要用 Gunicorn + Nginx 部署，这个后面讲部署章节会覆盖。</p>
+    </div>
+
+    <div class="warning">
+      <div class="w-title">🔥 自动重载（Hot Reload）</div>
+      <p>开发服务器的一个贴心功能：你修改了代码，它会自动重启加载新代码——不用每次改完都手动重启。注意 <code>settings.py</code> 某些修改（比如 INSTALLED_APPS）可能需要手动重启。</p>
+    </div>
+  </div>
+</section>
+
+<!-- =================== 第六步：创建 App =================== -->
+<section class="section reveal">
+  <div class="section-label">Step 06</div>
+  <h2>创建第一个 App：circuits</h2>
+
+  <p>现在我们有了空项目。Django 里实际的业务功能都写在 <strong>App</strong> 里，所以要创建一个。你的运维平台第一个功能模块就叫 <strong>circuits</strong>（电路管理）。</p>
+
+  <div class="term-card">
+    <div class="term-name">Project vs App</div>
+    <div class="term-en">项目 vs 应用</div>
+    <div class="term-def"><strong>Project（项目）</strong>：整个网站的总容器，一个项目对应一个网站。有一份 settings.py、一份根 urls.py。<br><strong>App（应用）</strong>：项目里的功能模块，一个项目可以有多个 App，每个 App 负责一块独立功能。比如：<code>circuits</code>（电路管理）、<code>traffic</code>（流量数据）、<code>users</code>（用户管理）。<br><strong>关键好处</strong>：App 可以跨项目复用——你写的 users App 以后新项目可以直接拿去用。</div>
+  </div>
+
+  <div class="step-card">
+    <span class="step-num">6.1</span>
+    <h4>startapp 命令</h4>
+
+    <div class="code-block">
+      <div class="code-header">
+        <span class="code-dot r"></span><span class="code-dot y"></span><span class="code-dot g"></span>
+        <span>Terminal</span>
+      </div>
+<pre><span class="comment"># 先停掉 runserver（Ctrl+C），然后：</span>
+<span class="highlight">(venv)</span> <span class="prompt">$</span> python manage.py startapp circuits
+
+<span class="comment"># 查看生成的目录</span>
+<span class="highlight">(venv)</span> <span class="prompt">$</span> tree circuits
+<span class="output">circuits
+├── __init__.py
+├── admin.py          </span><span class="comment"># Admin 后台配置（第6章）</span><span class="output">
+├── apps.py           </span><span class="comment"># App 配置（基本不动）</span><span class="output">
+├── migrations        </span><span class="comment"># 数据库迁移文件（第5章）</span><span class="output">
+│   └── __init__.py
+├── models.py         </span><span class="comment"># 🌟 数据模型 M（第5章）</span><span class="output">
+├── tests.py          </span><span class="comment"># 单元测试</span><span class="output">
+└── views.py          </span><span class="comment"># 🌟 视图 V（下面就用）</span>
+</pre>
+    </div>
+
+    <div class="warning">
+      <div class="w-title">⚠️ startapp 没有自动注册！</div>
+      <p>创建完 App 后，必须去 <code>config/settings.py</code> 里<strong>手动注册</strong>，否则 Django 不知道这个 App 存在。下一步就做这个。</p>
+    </div>
+  </div>
+
+  <div class="step-card">
+    <span class="step-num">6.2</span>
+    <h4>在 settings.py 里注册 App</h4>
+
+    <p>用 VS Code 打开 <code class="inline">config/settings.py</code>，找到 <code class="inline">INSTALLED_APPS</code>：</p>
+
+    <div class="code-block">
+      <div class="code-header">
+        <span class="code-dot r"></span><span class="code-dot y"></span><span class="code-dot g"></span>
+        <span>config/settings.py</span>
+      </div>
+<pre><span class="comment"># Application definition</span>
+
+INSTALLED_APPS = [
+    <span class="string">'django.contrib.admin'</span>,
+    <span class="string">'django.contrib.auth'</span>,
+    <span class="string">'django.contrib.contenttypes'</span>,
+    <span class="string">'django.contrib.sessions'</span>,
+    <span class="string">'django.contrib.messages'</span>,
+    <span class="string">'django.contrib.staticfiles'</span>,
+
+    <span class="comment"># 你自己的 App（新增这一行 ↓）</span>
+    <span class="highlight">'circuits',</span>
+]
+</pre>
+    </div>
+
+    <p>就这一行，<code class="inline">'circuits',</code> 加到列表末尾。<strong>别忘了末尾逗号</strong>——Python 列表里每个元素都要逗号结尾，养成习惯。</p>
+  </div>
+</section>
+
+<!-- =================== 第七步：第一个 View =================== -->
+<section class="section reveal">
+  <div class="section-label">Step 07</div>
+  <h2>写你的第一个 View</h2>
+
+  <p>现在来写一段会被浏览器访问到的代码。目标：访问 <code class="inline">http://127.0.0.1:8000/hello/</code> 时，页面显示"Hello, 运维平台！"。</p>
+
+  <div class="step-card">
+    <span class="step-num">7.1</span>
+    <h4>编写 View 函数</h4>
+
+    <p>打开 <code class="inline">circuits/views.py</code>，替换成：</p>
+
+    <div class="code-block">
+      <div class="code-header">
+        <span class="code-dot r"></span><span class="code-dot y"></span><span class="code-dot g"></span>
+        <span>circuits/views.py</span>
+      </div>
+<pre><span class="keyword">from</span> django.http <span class="keyword">import</span> HttpResponse
+
+
+<span class="keyword">def</span> <span class="func">hello</span>(request):
+    <span class="string">"""第一个 View：接收请求，返回响应"""</span>
+    <span class="keyword">return</span> <span class="func">HttpResponse</span>(<span class="string">"Hello, 运维平台！🚀"</span>)
+</pre>
+    </div>
+
+    <p>就这么简单！一个 View 本质上就是：<strong>接收 request 对象，返回 HttpResponse 对象</strong>——和第1章讲的 HTTP 请求-响应完全对应。</p>
+  </div>
+
+  <div class="step-card">
+    <span class="step-num">7.2</span>
+    <h4>在 App 里创建 urls.py</h4>
+
+    <p>Django 建议每个 App 都有自己的 URL 路由文件。<code class="inline">startapp</code> 不会自动创建它，我们手动建：</p>
+
+    <div class="code-block">
+      <div class="code-header">
+        <span class="code-dot r"></span><span class="code-dot y"></span><span class="code-dot g"></span>
+        <span>Terminal</span>
+      </div>
+<pre><span class="highlight">(venv)</span> <span class="prompt">$</span> touch circuits/urls.py
+</pre>
+    </div>
+
+    <p>打开新建的 <code class="inline">circuits/urls.py</code>，写入：</p>
+
+    <div class="code-block">
+      <div class="code-header">
+        <span class="code-dot r"></span><span class="code-dot y"></span><span class="code-dot g"></span>
+        <span>circuits/urls.py</span>
+      </div>
+<pre><span class="keyword">from</span> django.urls <span class="keyword">import</span> path
+<span class="keyword">from</span> . <span class="keyword">import</span> views
+
+urlpatterns = [
+    <span class="func">path</span>(<span class="string">'hello/'</span>, views.hello, name=<span class="string">'hello'</span>),
+]
+</pre>
+    </div>
+
+    <p>三行代码做了什么：</p>
+    <ul style="color:var(--text-secondary); padding-left:1.5rem; font-size:0.9rem;">
+      <li><code class="inline">path('hello/', ...)</code> — URL 规则：匹配路径 <code>hello/</code></li>
+      <li><code class="inline">views.hello</code> — 匹配成功后，调用我们刚写的 hello 函数</li>
+      <li><code class="inline">name='hello'</code> — 给这条路由起个名字（以后可以通过名字反向生成 URL，很有用）</li>
+    </ul>
+  </div>
+
+  <div class="step-card">
+    <span class="step-num">7.3</span>
+    <h4>把 App 的 urls 挂到项目根 urls</h4>
+
+    <p>现在 <code>circuits/urls.py</code> 还是"孤岛"——项目根路由（<code>config/urls.py</code>）还不知道它存在。我们要把它"接"上去：</p>
+
+    <p>打开 <code class="inline">config/urls.py</code>，改成：</p>
+
+    <div class="code-block">
+      <div class="code-header">
+        <span class="code-dot r"></span><span class="code-dot y"></span><span class="code-dot g"></span>
+        <span>config/urls.py</span>
+      </div>
+<pre><span class="keyword">from</span> django.contrib <span class="keyword">import</span> admin
+<span class="keyword">from</span> django.urls <span class="keyword">import</span> path, <span class="highlight">include</span>    <span class="comment"># ← 新增 include</span>
+
+urlpatterns = [
+    <span class="func">path</span>(<span class="string">'admin/'</span>, admin.site.urls),
+
+    <span class="comment"># 新增这一行：把 circuits 的 urls 挂到 /api/ 下面</span>
+    <span class="highlight"><span class="func">path</span>(<span class="string">'api/'</span>, <span class="func">include</span>(<span class="string">'circuits.urls'</span>)),</span>
+]
+</pre>
+    </div>
+
+    <div class="analogy">
+      <div class="analogy-title">URL 的"分级路由"理解</div>
+      <p>项目 urls.py 像<strong>公司总机</strong>——只管把电话转到各个部门。circuits/urls.py 是<strong>部门分机表</strong>——管本部门内部怎么分。<br><br>
+      用户访问 <code>/api/hello/</code>：<br>
+      ① 总机（config/urls.py）看到 <code>/api/</code> 开头，转给 circuits App<br>
+      ② circuits/urls.py 看到剩下的 <code>hello/</code>，匹配到 hello 函数<br>
+      ③ hello 函数执行，返回响应<br><br>
+      这种分层很重要——你将来会有 circuits、traffic、users 等多个 App，每个 App 都管自己的 URL，总 urls.py 不会变成上千行的怪物。</p>
+    </div>
+  </div>
+
+  <div class="step-card">
+    <span class="step-num">7.4</span>
+    <h4>见证你的劳动成果</h4>
+
+    <div class="code-block">
+      <div class="code-header">
+        <span class="code-dot r"></span><span class="code-dot y"></span><span class="code-dot g"></span>
+        <span>Terminal</span>
+      </div>
+<pre><span class="highlight">(venv)</span> <span class="prompt">$</span> python manage.py runserver
+</pre>
+    </div>
+
+    <p>浏览器访问 <code class="inline">http://127.0.0.1:8000/api/hello/</code>：</p>
+
+    <div class="browser-mockup">
+      <div class="browser-bar">
+        <div class="browser-dots"><span></span><span></span><span></span></div>
+        <div class="browser-url">🔒 http://127.0.0.1:8000/api/hello/</div>
+      </div>
+      <div class="browser-content">
+        <div style="font-size:2rem; font-family:'Playfair Display',serif; color:var(--text-primary);">Hello, 运维平台！🚀</div>
+        <div class="install-sub" style="margin-top:1rem;">— 这行文字来自你的 views.py · hello 函数</div>
+      </div>
+    </div>
+
+    <p>看到这行字——<strong>恭喜，你已经完成了 Django 的"Hello World"</strong>！从 URL 到 View 到响应的整条链路都已经打通了。</p>
+  </div>
+</section>
+
+<!-- =================== 请求完整流程回顾 =================== -->
+<section class="section reveal">
+  <div class="section-label">流程回顾</div>
+  <h2>刚才那个请求，发生了什么？</h2>
+
+  <p>用上一章的 HTTP 知识，串一遍这次请求的完整流程：</p>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-dot r"></span><span class="code-dot y"></span><span class="code-dot g"></span>
+      <span>请求完整流程</span>
+    </div>
+<pre><span class="comment"># 用户在浏览器输入 http://127.0.0.1:8000/api/hello/</span>
+
+① 浏览器 → 发起 HTTP 请求 <span class="string">GET /api/hello/</span>
+
+② runserver（开发服务器）接收请求
+   ├─ 它没有 Nginx，但承担了类似角色
+   └─ 把请求转交给 Django
+
+③ Django 开始走流程：
+   ├─ 读 config/urls.py
+   │  └─ 发现 <span class="string">/api/</span> 前缀匹配，转交给 circuits.urls
+   ├─ 读 circuits/urls.py
+   │  └─ 发现 <span class="string">hello/</span> 匹配 path('hello/', views.hello)
+   └─ 调用 views.hello(request)
+
+④ views.hello 函数执行
+   └─ <span class="keyword">return</span> HttpResponse(<span class="string">"Hello, 运维平台！🚀"</span>)
+
+⑤ Django 把 HttpResponse 包装成 HTTP 响应
+   ├─ 状态码：200 OK
+   ├─ Content-Type: text/html
+   └─ Body: Hello, 运维平台！🚀
+
+⑥ 开发服务器 → 返回给浏览器
+
+⑦ 浏览器渲染：显示文字
+</pre>
+  </div>
+
+  <div class="analogy">
+    <div class="analogy-title">回忆第1章的 9 步流程</div>
+    <p>DNS 解析这一步省了（127.0.0.1 是特殊地址，直接指本机）；TLS 握手也省了（开发用 HTTP，不是 HTTPS）；但"接收请求 → 路由分发 → View 处理 → 返回响应"这条核心链路，和生产环境<strong>一模一样</strong>。你现在本地跑的，就是一个完整的 Web 服务器了。</p>
+  </div>
+</section>
+
+<!-- =================== VS Code 配置建议 =================== -->
+<section class="section reveal">
+  <div class="section-label">工具配置</div>
+  <h2>让 VS Code 识别虚拟环境</h2>
+
+  <p>VS Code 是你选定的 IDE。做一次配置，后面写代码体验会好很多。</p>
+
+  <div class="step-card">
+    <span class="step-num">8.1</span>
+    <h4>必装插件</h4>
+
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>插件名</th>
+          <th>作用</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td>Python</td><td>官方 Python 支持（语法高亮、调试、运行）</td></tr>
+        <tr><td>Pylance</td><td>Python 智能提示和类型检查</td></tr>
+        <tr><td>Django</td><td>Django 模板语法高亮</td></tr>
+        <tr><td>Ruff / Black Formatter</td><td>代码格式化，保持统一风格</td></tr>
+        <tr><td>GitLens</td><td>Git 增强</td></tr>
+      </tbody>
+    </table>
+
+    <p>在 VS Code 左侧 Extensions 面板搜索安装即可。</p>
+  </div>
+
+  <div class="step-card">
+    <span class="step-num">8.2</span>
+    <h4>选择虚拟环境作为 Python 解释器</h4>
+
+    <p>在 VS Code 中：</p>
+    <ol style="color:var(--text-secondary); padding-left:1.5rem; font-size:0.92rem;">
+      <li>打开项目目录（File → Open Folder → 选择 bandwidth_platform）</li>
+      <li>按 <code class="inline">Ctrl + Shift + P</code> 打开命令面板</li>
+      <li>输入 <code class="inline">Python: Select Interpreter</code></li>
+      <li>选择路径带 <code class="inline">./venv/bin/python</code> 的那个</li>
+    </ol>
+
+    <p>之后 VS Code 会自动识别这个环境里的所有包（包括 Django），<strong>导入时不会再画红线</strong>，智能提示也能用了。</p>
+  </div>
+</section>
+
+<!-- =================== 动手练习 =================== -->
+<section class="section reveal">
+  <div class="section-label">动手实践</div>
+  <h2>巩固练习</h2>
+
+  <div class="practice">
+    <div class="practice-badge">🧪 练习 1：再写一个 View</div>
+    <h4>添加一个 /api/status/ 接口</h4>
+    <ol>
+      <li>在 <code>circuits/views.py</code> 里新增一个函数 <code>status</code>，返回文字"平台运行中"</li>
+      <li>在 <code>circuits/urls.py</code> 里添加路由 <code>path('status/', views.status, name='status')</code></li>
+      <li>浏览器访问 <code>http://127.0.0.1:8000/api/status/</code> 验证</li>
+    </ol>
+
+    <div class="code-block" style="margin-top:1rem;">
+      <div class="code-header">
+        <span class="code-dot r"></span><span class="code-dot y"></span><span class="code-dot g"></span>
+        <span>参考答案（先自己写，再对照）</span>
+      </div>
+<pre><span class="comment"># circuits/views.py</span>
+<span class="keyword">def</span> <span class="func">status</span>(request):
+    <span class="keyword">return</span> <span class="func">HttpResponse</span>(<span class="string">"平台运行中 ✓"</span>)
+
+<span class="comment"># circuits/urls.py 的 urlpatterns 里追加</span>
+<span class="func">path</span>(<span class="string">'status/'</span>, views.status, name=<span class="string">'status'</span>),</pre>
+    </div>
+  </div>
+
+  <div class="practice">
+    <div class="practice-badge">🧪 练习 2：返回 JSON</div>
+    <h4>把响应改成 JSON 格式</h4>
+    <ol>
+      <li>把 <code>hello</code> 函数改成返回 JSON：<code>{"message": "Hello, 运维平台", "version": "1.0"}</code></li>
+      <li>提示：用 <code>from django.http import JsonResponse</code></li>
+      <li>访问页面，观察浏览器显示的内容变化</li>
+      <li>用 Chrome DevTools 的 Network 标签，观察响应的 <strong>Content-Type</strong> 变了吗？</li>
+    </ol>
+
+    <div class="code-block" style="margin-top:1rem;">
+      <div class="code-header">
+        <span class="code-dot r"></span><span class="code-dot y"></span><span class="code-dot g"></span>
+        <span>参考答案</span>
+      </div>
+<pre><span class="keyword">from</span> django.http <span class="keyword">import</span> JsonResponse
+
+<span class="keyword">def</span> <span class="func">hello</span>(request):
+    <span class="keyword">return</span> <span class="func">JsonResponse</span>({
+        <span class="string">"message"</span>: <span class="string">"Hello, 运维平台"</span>,
+        <span class="string">"version"</span>: <span class="string">"1.0"</span>
+    })
+
+<span class="comment"># 此时 Content-Type 从 text/html 变成 application/json</span></pre>
+    </div>
+  </div>
+
+  <div class="practice">
+    <div class="practice-badge">🧪 练习 3：带参数的 URL</div>
+    <h4>访问 /api/greet/fujiangfeng/ 返回 "你好, fujiangfeng"</h4>
+    <ol>
+      <li>View 函数接收 <code>name</code> 参数：<code>def greet(request, name):</code></li>
+      <li>URL 路由写成：<code>path('greet/&lt;str:name&gt;/', views.greet, name='greet')</code></li>
+      <li>尝试不同的名字：/api/greet/alice/、/api/greet/bob/</li>
+      <li>提示：这叫"路径参数"——下一章讲 URL 路由时会详细展开</li>
+    </ol>
+  </div>
+
+  <div class="practice">
+    <div class="practice-badge">🎯 思考题</div>
+    <h4>理解检查</h4>
+    <ol>
+      <li>如果你忘记在 <code>INSTALLED_APPS</code> 里注册 circuits，会发生什么？（提示：试试看）</li>
+      <li>如果 <code>circuits/urls.py</code> 写了但没在 <code>config/urls.py</code> 里 include，会发生什么？</li>
+      <li>如果 <code>views.hello</code> 函数没有 <code>return</code> 语句，会报什么错？</li>
+      <li>虚拟环境里的 <code>venv/</code> 目录要不要提交到 Git？（提示：不要，太大了；应该把它加入 <code>.gitignore</code>）</li>
+    </ol>
+  </div>
+</section>
+
+<!-- =================== 本章小结 =================== -->
+<section class="section reveal">
+  <div class="section-label">小结</div>
+  <h2>你现在掌握了什么</h2>
+
+  <ul style="list-style:none; padding:0; margin:1rem 0;">
+    <li style="background:var(--bg-card); border:1px solid var(--border); border-left:3px solid var(--accent-green); padding:12px 16px; margin-bottom:10px; border-radius:8px;">✓ 理解并会用<strong>虚拟环境</strong>隔离项目依赖</li>
+    <li style="background:var(--bg-card); border:1px solid var(--border); border-left:3px solid var(--accent-green); padding:12px 16px; margin-bottom:10px; border-radius:8px;">✓ 会用 pip 安装 Django、生成 <code>requirements.txt</code></li>
+    <li style="background:var(--bg-card); border:1px solid var(--border); border-left:3px solid var(--accent-green); padding:12px 16px; margin-bottom:10px; border-radius:8px;">✓ 会用 <code>django-admin startproject</code> 创建项目</li>
+    <li style="background:var(--bg-card); border:1px solid var(--border); border-left:3px solid var(--accent-green); padding:12px 16px; margin-bottom:10px; border-radius:8px;">✓ 认识 Django 项目的基本文件结构（settings.py / urls.py / manage.py）</li>
+    <li style="background:var(--bg-card); border:1px solid var(--border); border-left:3px solid var(--accent-green); padding:12px 16px; margin-bottom:10px; border-radius:8px;">✓ 会用 <code>runserver</code> 启动开发服务器，看到欢迎页 🚀</li>
+    <li style="background:var(--bg-card); border:1px solid var(--border); border-left:3px solid var(--accent-green); padding:12px 16px; margin-bottom:10px; border-radius:8px;">✓ 理解 <strong>Project 和 App 的区别</strong>，会用 <code>startapp</code> 创建 App</li>
+    <li style="background:var(--bg-card); border:1px solid var(--border); border-left:3px solid var(--accent-green); padding:12px 16px; margin-bottom:10px; border-radius:8px;">✓ 写出了第一个 View，并通过 URL 路由让它可访问</li>
+    <li style="background:var(--bg-card); border:1px solid var(--border); border-left:3px solid var(--accent-green); padding:12px 16px; margin-bottom:10px; border-radius:8px;">✓ 理解<strong>分级路由</strong>（根 urls → App urls）的设计思路</li>
+  </ul>
+
+  <div class="analogy">
+    <div class="analogy-title">当前项目结构全貌</div>
+    <div class="code-block" style="margin-top:1rem; margin-bottom:0;">
+      <div class="code-header">
+        <span class="code-dot r"></span><span class="code-dot y"></span><span class="code-dot g"></span>
+        <span>bandwidth_platform/</span>
+      </div>
+<pre><span class="output">bandwidth_platform/
+├── venv/                      </span><span class="comment"># 虚拟环境（不提交 Git）</span><span class="output">
+├── config/                    </span><span class="comment"># 项目配置</span><span class="output">
+│   ├── settings.py            </span><span class="comment"># ← 已改：注册了 circuits</span><span class="output">
+│   ├── urls.py                </span><span class="comment"># ← 已改：include 了 circuits.urls</span><span class="output">
+│   ├── wsgi.py
+│   └── asgi.py
+├── circuits/                  </span><span class="comment"># 第一个 App</span><span class="output">
+│   ├── views.py               </span><span class="comment"># ← 已写：hello 函数</span><span class="output">
+│   ├── urls.py                </span><span class="comment"># ← 已创：hello/ 路由</span><span class="output">
+│   ├── models.py              </span><span class="comment"># （第5章使用）</span><span class="output">
+│   └── migrations/
+├── manage.py                  </span><span class="comment"># 总指挥</span><span class="output">
+└── requirements.txt           </span><span class="comment"># 依赖清单</span>
+</pre>
+    </div>
+  </div>
+
+  <div class="analogy">
+    <div class="analogy-title">下一章预告：URL 路由系统</div>
+    <p>现在你的 URL 还很简单——只有一个 <code>/api/hello/</code>。但真实项目里 URL 会变成：<br>
+    • <code>/api/circuits/</code> — 电路列表<br>
+    • <code>/api/circuits/&lt;id&gt;/</code> — 单个电路详情<br>
+    • <code>/api/circuits/&lt;id&gt;/traffic/?range=7d</code> — 某电路 7 天流量<br><br>
+    <strong>第3章我们专门讲 URL 路由系统</strong>：路径参数、查询参数、正则匹配、命名空间、反向 URL 生成——一次性把路由玩透。</p>
+  </div>
+</section>
+
+</main>
+
+<script>
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) entry.target.classList.add('visible');
+    });
+  }, { threshold: 0.1 });
+  document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+</script>
+
+</body>
+</html>

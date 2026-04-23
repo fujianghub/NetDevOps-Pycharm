@@ -1,0 +1,2796 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HTTP 协议完全指南</title>
+<link href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css" rel="stylesheet">
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500;700;900&family=JetBrains+Mono:wght@400;500;700&family=Playfair+Display:wght@700;900&display=swap');
+
+:root {
+  --bg-primary: #0a0e17;
+  --bg-secondary: #111827;
+  --bg-card: #1a2332;
+  --bg-code: #0d1117;
+  --text-primary: #e8edf5;
+  --text-secondary: #94a3b8;
+  --text-muted: #64748b;
+  --accent-blue: #3b82f6;
+  --accent-cyan: #06b6d4;
+  --accent-green: #10b981;
+  --accent-orange: #f59e0b;
+  --accent-red: #ef4444;
+  --accent-purple: #8b5cf6;
+  --accent-pink: #ec4899;
+  --border: #1e293b;
+  --glow-blue: rgba(59, 130, 246, 0.15);
+  --glow-cyan: rgba(6, 182, 212, 0.1);
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+html { scroll-behavior: smooth; }
+
+body {
+  font-family: 'Noto Sans SC', sans-serif;
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  line-height: 1.85;
+  font-size: 16px;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ── Hero ── */
+.hero {
+  min-height: 60vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  position: relative;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse 80% 50% at 50% -20%, rgba(59,130,246,0.15), transparent),
+    radial-gradient(ellipse 60% 40% at 80% 80%, rgba(6,182,212,0.08), transparent),
+    var(--bg-primary);
+}
+.hero::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: url("data:image/svg+xml,%3Csvg width='60' height='60' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M0 30h60M30 0v60' stroke='%231e293b' stroke-width='0.5' fill='none'/%3E%3C/svg%3E");
+  opacity: 0.4;
+}
+.hero-content { position: relative; z-index: 1; max-width: 800px; padding: 2rem; }
+.hero h1 {
+  font-family: 'Playfair Display', serif;
+  font-size: clamp(2.5rem, 6vw, 4.5rem);
+  font-weight: 900;
+  letter-spacing: -0.02em;
+  background: linear-gradient(135deg, #e8edf5 0%, #3b82f6 50%, #06b6d4 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  margin-bottom: 1rem;
+}
+.hero .subtitle {
+  font-size: 1.15rem;
+  color: var(--text-secondary);
+  font-weight: 300;
+  max-width: 600px;
+  margin: 0 auto 2rem;
+}
+.hero .badge {
+  display: inline-block;
+  padding: 0.4rem 1.2rem;
+  background: rgba(59,130,246,0.1);
+  border: 1px solid rgba(59,130,246,0.3);
+  border-radius: 999px;
+  font-size: 0.85rem;
+  color: var(--accent-blue);
+  font-weight: 500;
+}
+
+/* ── Layout ── */
+.container {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 0 1.5rem;
+}
+
+/* ── TOC ── */
+.toc {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 2.5rem;
+  margin: -3rem auto 4rem;
+  position: relative;
+  z-index: 2;
+  max-width: 960px;
+}
+.toc h2 {
+  font-size: 1.4rem;
+  margin-bottom: 1.5rem;
+  color: var(--accent-cyan);
+  font-weight: 700;
+}
+.toc ol {
+  list-style: none;
+  counter-reset: toc-counter;
+  columns: 2;
+  column-gap: 2rem;
+}
+.toc li {
+  counter-increment: toc-counter;
+  margin-bottom: 0.5rem;
+  break-inside: avoid;
+}
+.toc li::before {
+  content: counter(toc-counter, decimal-leading-zero);
+  color: var(--accent-blue);
+  font-family: 'JetBrains Mono', monospace;
+  font-weight: 700;
+  font-size: 0.8rem;
+  margin-right: 0.75rem;
+}
+.toc a {
+  color: var(--text-secondary);
+  text-decoration: none;
+  font-weight: 400;
+  transition: color 0.2s;
+}
+.toc a:hover { color: var(--text-primary); }
+
+/* ── Section ── */
+section {
+  margin-bottom: 5rem;
+  padding-top: 2rem;
+}
+.section-label {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.15em;
+  color: var(--accent-blue);
+  margin-bottom: 0.5rem;
+  display: block;
+}
+h2 {
+  font-size: 2rem;
+  font-weight: 900;
+  margin-bottom: 1.5rem;
+  line-height: 1.3;
+}
+h3 {
+  font-size: 1.4rem;
+  font-weight: 700;
+  margin: 2.5rem 0 1rem;
+  color: var(--accent-cyan);
+  padding-bottom: 0.5rem;
+  border-bottom: 1px solid var(--border);
+}
+h4 {
+  font-size: 1.15rem;
+  font-weight: 700;
+  margin: 2rem 0 0.75rem;
+  color: var(--accent-green);
+}
+p { margin-bottom: 1rem; color: var(--text-secondary); }
+p strong { color: var(--text-primary); font-weight: 600; }
+
+/* ── Diagram Boxes ── */
+.diagram {
+  background: var(--bg-code);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 2rem;
+  margin: 1.5rem 0;
+  overflow-x: auto;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.82rem;
+  line-height: 1.6;
+  color: var(--text-secondary);
+  white-space: pre;
+}
+.diagram .hl-blue { color: var(--accent-blue); }
+.diagram .hl-cyan { color: var(--accent-cyan); }
+.diagram .hl-green { color: var(--accent-green); }
+.diagram .hl-orange { color: var(--accent-orange); }
+.diagram .hl-red { color: var(--accent-red); }
+.diagram .hl-purple { color: var(--accent-purple); }
+.diagram .hl-pink { color: var(--accent-pink); }
+
+/* ── Code Blocks ── */
+.code-block {
+  position: relative;
+  margin: 1.5rem 0;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+}
+.code-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.6rem 1.2rem;
+  background: #161b22;
+  border-bottom: 1px solid var(--border);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+.code-header .lang-tag {
+  background: rgba(59,130,246,0.15);
+  color: var(--accent-blue);
+  padding: 0.15rem 0.6rem;
+  border-radius: 4px;
+  font-weight: 600;
+}
+.code-block pre {
+  margin: 0;
+  padding: 1.2rem 1.5rem;
+  background: var(--bg-code);
+  overflow-x: auto;
+  font-size: 0.85rem;
+  line-height: 1.7;
+}
+.code-block code {
+  font-family: 'JetBrains Mono', monospace;
+}
+
+/* ── Info Cards ── */
+.info-card {
+  background: var(--bg-card);
+  border-left: 3px solid var(--accent-blue);
+  border-radius: 0 12px 12px 0;
+  padding: 1.5rem 2rem;
+  margin: 1.5rem 0;
+}
+.info-card.warn { border-left-color: var(--accent-orange); }
+.info-card.success { border-left-color: var(--accent-green); }
+.info-card.danger { border-left-color: var(--accent-red); }
+.info-card.purple { border-left-color: var(--accent-purple); }
+.info-card h5 {
+  font-size: 0.95rem;
+  font-weight: 700;
+  margin-bottom: 0.5rem;
+  color: var(--text-primary);
+}
+.info-card p { margin-bottom: 0.5rem; font-size: 0.92rem; }
+.info-card p:last-child { margin-bottom: 0; }
+
+/* ── Table ── */
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 1.5rem 0;
+  font-size: 0.9rem;
+}
+th {
+  background: rgba(59,130,246,0.1);
+  color: var(--accent-blue);
+  font-weight: 700;
+  text-align: left;
+  padding: 0.75rem 1rem;
+  border-bottom: 2px solid var(--border);
+}
+td {
+  padding: 0.65rem 1rem;
+  border-bottom: 1px solid var(--border);
+  color: var(--text-secondary);
+}
+tr:hover td { background: rgba(255,255,255,0.02); }
+td code, p code, li code {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.85em;
+  background: rgba(59,130,246,0.1);
+  color: var(--accent-cyan);
+  padding: 0.1em 0.4em;
+  border-radius: 4px;
+}
+
+/* ── Status Code Pills ── */
+.status-pill {
+  display: inline-block;
+  padding: 0.15rem 0.55rem;
+  border-radius: 6px;
+  font-family: 'JetBrains Mono', monospace;
+  font-weight: 700;
+  font-size: 0.8rem;
+  margin-right: 0.3rem;
+}
+.status-1xx { background: rgba(139,92,246,0.15); color: var(--accent-purple); }
+.status-2xx { background: rgba(16,185,129,0.15); color: var(--accent-green); }
+.status-3xx { background: rgba(245,158,11,0.15); color: var(--accent-orange); }
+.status-4xx { background: rgba(239,68,68,0.15); color: var(--accent-red); }
+.status-5xx { background: rgba(236,72,153,0.15); color: var(--accent-pink); }
+
+/* ── Flow Grid ── */
+.flow-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 1rem;
+  margin: 1.5rem 0;
+}
+.flow-item {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 1.25rem;
+  transition: border-color 0.2s;
+}
+.flow-item:hover { border-color: var(--accent-blue); }
+.flow-item .method {
+  font-family: 'JetBrains Mono', monospace;
+  font-weight: 700;
+  font-size: 1rem;
+  margin-bottom: 0.5rem;
+}
+.flow-item p { font-size: 0.85rem; margin: 0; }
+
+/* ── Separator ── */
+.sep {
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--border), transparent);
+  margin: 4rem 0;
+}
+
+/* ── Footer ── */
+footer {
+  text-align: center;
+  padding: 3rem;
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  border-top: 1px solid var(--border);
+  margin-top: 4rem;
+}
+
+/* ── Responsive ── */
+@media (max-width: 768px) {
+  .toc ol { columns: 1; }
+  .hero h1 { font-size: 2.2rem; }
+  h2 { font-size: 1.6rem; }
+  .diagram { font-size: 0.72rem; padding: 1rem; }
+}
+</style>
+</head>
+<body>
+
+<!-- ════════════════════════════════════════════ HERO ════════════════════════════════════════════ -->
+<header class="hero">
+  <div class="hero-content">
+    <div class="badge">适用于网络工程师 & Python 开发者</div>
+    <h1>HTTP 协议完全指南</h1>
+    <p class="subtitle">从报文结构到 TLS 握手，从状态码到 HTTP/3 —— 配合 Python 实战代码，全面掌握 HTTP 协议的每一个细节</p>
+  </div>
+</header>
+
+<!-- ════════════════════════════════════════════ TOC ════════════════════════════════════════════ -->
+<nav class="toc container">
+  <h2>📑 目录</h2>
+  <ol>
+    <li><a href="#ch1">Web 与 HTTP 概述</a></li>
+    <li><a href="#ch2">URL / URI / URN 详解</a></li>
+    <li><a href="#ch3">客户端-服务器模型 & 无状态协议</a></li>
+    <li><a href="#ch4">HTTP 请求方法 (Methods)</a></li>
+    <li><a href="#ch5">HTTP 报文结构</a></li>
+    <li><a href="#ch6">HTTP 状态码全览</a></li>
+    <li><a href="#ch7">HTTP 首部字段详解</a></li>
+    <li><a href="#ch8">Cookie 与 Session 机制</a></li>
+    <li><a href="#ch9">HTTP 缓存机制</a></li>
+    <li><a href="#ch10">HTTPS / TLS 握手与证书</a></li>
+    <li><a href="#ch11">HTTP 认证机制</a></li>
+    <li><a href="#ch12">CORS 跨域资源共享</a></li>
+    <li><a href="#ch13">HTTP 连接管理与性能优化</a></li>
+    <li><a href="#ch14">HTTP/2 & HTTP/3 演进</a></li>
+    <li><a href="#ch15">REST & RESTful API 设计</a></li>
+    <li><a href="#ch16">Python 实战：构建 HTTP 应用</a></li>
+  </ol>
+</nav>
+
+<main class="container">
+
+<!-- ╔══════════════════════════════════════════════════════════════════════════════════════════════╗
+     ║  CHAPTER 1: Web 与 HTTP 概述                                                                ║
+     ╚══════════════════════════════════════════════════════════════════════════════════════════════╝ -->
+<section id="ch1">
+  <span class="section-label">Chapter 01</span>
+  <h2>Web 与 HTTP 概述</h2>
+
+  <h3>1.1 什么是 Web？</h3>
+  <p><strong>World Wide Web</strong>（万维网）是一个基于超文本（Hypertext）的信息系统。它由 Tim Berners-Lee 于 1989 年在 CERN 提出，其核心由三部分组成：</p>
+  <p><strong>HTML</strong>（HyperText Markup Language）—— 描述信息的格式化语言；<strong>HTTP</strong>（HyperText Transfer Protocol）—— 传输信息的协议；<strong>URL</strong>（Uniform Resource Locator）—— 定位信息的标识符。</p>
+  <p>浏览器（如 Chrome、Firefox）通过 HTTP 协议，向 Web 服务器请求 HTML 文档，然后渲染显示给用户。这就是我们平时"上网"的本质。</p>
+
+  <h3>1.2 HTTP 到底是什么？</h3>
+  <p>HTTP 是一种<strong>应用层协议</strong>，运行在 TCP/IP 协议栈之上。它定义了客户端和服务器之间如何交换数据的规则。你可以把它理解为浏览器和服务器之间"对话"的语法规则。</p>
+  <p>HTTP 协议的特点可以概括为：<strong>基于请求-响应模型</strong>、<strong>无状态</strong>、<strong>无连接</strong>（HTTP/1.0）→ <strong>持久连接</strong>（HTTP/1.1）→ <strong>多路复用</strong>（HTTP/2）。</p>
+
+  <div class="diagram"><span class="hl-blue">┌──────────────┐</span>            <span class="hl-green">┌──────────────────────┐</span>
+<span class="hl-blue">│   浏览器       │</span>            <span class="hl-green">│   Web 服务器           │</span>
+<span class="hl-blue">│  (客户端)      │</span>            <span class="hl-green">│  (Nginx/Apache)       │</span>
+<span class="hl-blue">└──────┬───────┘</span>            <span class="hl-green">└──────────┬───────────┘</span>
+       │                                 │
+       │  <span class="hl-cyan">── HTTP 请求 (Request) ──────▶</span> │   GET /index.html HTTP/1.1
+       │                                 │   Host: www.example.com
+       │                                 │
+       │  <span class="hl-orange">◀── HTTP 响应 (Response) ──</span>  │   HTTP/1.1 200 OK
+       │                                 │   Content-Type: text/html
+       │                                 │   &lt;html&gt;...&lt;/html&gt;
+       │                                 │
+  <span class="hl-purple">[ TCP 连接层（传输层 Port 80/443）]</span>
+  <span class="hl-purple">[ IP 网络层 ]</span>
+  <span class="hl-purple">[ 数据链路层 / 物理层 ]</span></div>
+
+  <h3>1.3 HTTP 在 OSI 模型中的位置</h3>
+  <p>HTTP 工作在 <strong>OSI 第7层（应用层）</strong>。作为网络工程师，你一定熟悉这个分层模型。HTTP 不关心数据如何在物理链路上传输，它依赖下层的 TCP 来保证可靠交付，依赖 IP 来寻址路由。</p>
+  <div class="diagram"><span class="hl-cyan">OSI 模型与 HTTP 协议栈对应关系：</span>
+
+┌─────────────────────────────────────────────────────────────┐
+│ <span class="hl-orange">第7层 应用层    │  HTTP / HTTPS / FTP / DNS / SMTP</span>        │ ◀── HTTP 在这里
+├─────────────────────────────────────────────────────────────┤
+│ 第6层 表示层    │  SSL/TLS (加密)、数据压缩、编码转换        │
+├─────────────────────────────────────────────────────────────┤
+│ 第5层 会话层    │  连接建立/维持/断开管理                    │
+├─────────────────────────────────────────────────────────────┤
+│ <span class="hl-green">第4层 传输层    │  TCP (可靠) / UDP (快速)</span>                  │ ◀── TCP 端口 80/443
+├─────────────────────────────────────────────────────────────┤
+│ <span class="hl-blue">第3层 网络层    │  IP / ICMP / OSPF / BGP</span>                   │ ◀── IP 寻址
+├─────────────────────────────────────────────────────────────┤
+│ 第2层 数据链路层│  Ethernet / Wi-Fi / PPP                     │
+├─────────────────────────────────────────────────────────────┤
+│ 第1层 物理层    │  光纤 / 双绞线 / 无线电波                  │
+└─────────────────────────────────────────────────────────────┘
+
+<span class="hl-purple">注意：在实际 TCP/IP 四层模型中，第5-7层合并为"应用层"</span></div>
+
+  <h4>Python 实战：用 socket 发送原始 HTTP 请求</h4>
+  <p>理解 HTTP 的最好方式是用最底层的 socket 来手动构造请求。这样你能看到 HTTP 报文的真实面貌：</p>
+  <div class="code-block">
+    <div class="code-header"><span class="lang-tag">Python</span><span>raw_http_request.py</span></div>
+    <pre><code class="language-python">import socket
+
+def raw_http_get(host: str, path: str = "/", port: int = 80) -> str:
+    """
+    用原始 TCP socket 发送 HTTP GET 请求。
+    这是 HTTP 协议最底层的工作方式——浏览器和 requests 库本质上都是这样做的。
+    """
+    # 1. 建立 TCP 连接（三次握手）
+    sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    sock.settimeout(10)
+    sock.connect((host, port))
+
+    # 2. 手动构造 HTTP 请求报文
+    #    严格遵循 HTTP/1.1 报文格式：请求行 + 首部 + 空行(CRLF)
+    request = (
+        f"GET {path} HTTP/1.1\r\n"       # 请求行：方法 + URI + 版本
+        f"Host: {host}\r\n"               # Host 首部（HTTP/1.1 必需）
+        f"Connection: close\r\n"          # 告诉服务器：响应后关闭连接
+        f"User-Agent: PythonSocket/1.0\r\n"  # 客户端标识
+        f"Accept: */*\r\n"                # 接受任何类型的响应
+        f"\r\n"                           # 空行：标志首部结束，报文主体开始
+    )
+
+    # 3. 发送请求（编码为字节流，因为 TCP 传输的是字节）
+    sock.sendall(request.encode("utf-8"))
+
+    # 4. 接收响应
+    response = b""
+    while True:
+        chunk = sock.recv(4096)
+        if not chunk:
+            break
+        response += chunk
+
+    sock.close()
+    return response.decode("utf-8", errors="replace")
+
+
+# 调用示例
+if __name__ == "__main__":
+    resp = raw_http_get("httpbin.org", "/get")
+    # 分离响应头和响应体
+    header, _, body = resp.partition("\r\n\r\n")
+    print("=== 响应头 ===")
+    print(header)
+    print("\n=== 响应体 ===")
+    print(body[:500])</code></pre>
+  </div>
+
+  <div class="info-card">
+    <h5>💡 为什么要学原始 socket？</h5>
+    <p>虽然日常开发中我们用 <code>requests</code> 库就够了，但理解 socket 层面的通信能让你清楚地知道：HTTP 请求本质就是一段<strong>格式化的纯文本</strong>通过 TCP 发送。当你排查网络问题（比如 Zabbix 拉取数据超时）时，这个认知非常重要——你可以用 <code>tcpdump</code> 或 Wireshark 直接看到这些文本。</p>
+  </div>
+</section>
+
+<div class="sep"></div>
+
+<!-- ╔══════════════════════════════════════════════════════════════════════════════════════════════╗
+     ║  CHAPTER 2: URL / URI / URN                                                                ║
+     ╚══════════════════════════════════════════════════════════════════════════════════════════════╝ -->
+<section id="ch2">
+  <span class="section-label">Chapter 02</span>
+  <h2>URL / URI / URN 详解</h2>
+
+  <h3>2.1 三者的关系</h3>
+  <p>这三个概念经常被混淆，下面用集合关系来说清楚：</p>
+  <p><strong>URI</strong>（Uniform Resource Identifier，统一资源标识符）是最大的概念——它是"能唯一标识一个资源的字符串"。<strong>URL</strong>（Uniform Resource Locator）和 <strong>URN</strong>（Uniform Resource Name）都是 URI 的子集。</p>
+  <p>URL 通过"位置"来标识资源（告诉你资源在哪里、怎么获取），URN 通过"名字"来标识资源（只给资源一个唯一的名字，不关心它在哪里）。</p>
+
+  <div class="diagram"><span class="hl-cyan">URI / URL / URN 集合关系：</span>
+
+┌─────────────────────────────────── URI ────────────────────────────────────┐
+│                                                                            │
+│   ┌──────────── URL ──────────────┐   ┌──────── URN ──────────┐          │
+│   │ 通过 <span class="hl-green">位置</span> 标识资源            │   │ 通过 <span class="hl-orange">名称</span> 标识资源   │          │
+│   │                               │   │                       │          │
+│   │ <span class="hl-blue">https://example.com/page</span>     │   │ <span class="hl-orange">urn:isbn:0451450523</span> │          │
+│   │ <span class="hl-blue">ftp://files.example.com/f.txt</span>│   │ <span class="hl-orange">urn:ietf:rfc:7230</span>   │          │
+│   │ <span class="hl-blue">mailto:user@example.com</span>      │   │                       │          │
+│   └───────────────────────────────┘   └───────────────────────┘          │
+│                                                                            │
+└────────────────────────────────────────────────────────────────────────────┘
+
+<span class="hl-purple">简单记忆：URL = 地址（怎么去）  URN = 身份证号（是谁）  URI = 统称</span></div>
+
+  <h3>2.2 URL 的结构拆解</h3>
+  <div class="diagram"><span class="hl-cyan">完整 URL 结构拆解：</span>
+
+  <span class="hl-blue">https</span>://<span class="hl-green">user:pass</span>@<span class="hl-orange">www.example.com</span>:<span class="hl-red">443</span><span class="hl-purple">/api/v1/users</span>?<span class="hl-cyan">page=2&limit=10</span>#<span class="hl-pink">section1</span>
+  ─┬──   ────┬────  ──────┬────────  ─┬─ ──────┬───────  ────────┬────────  ───┬────
+   │         │            │           │        │                 │              │
+<span class="hl-blue">scheme</span>    <span class="hl-green">userinfo</span>      <span class="hl-orange">host</span>        <span class="hl-red">port</span>    <span class="hl-purple">path</span>           <span class="hl-cyan">query</span>        <span class="hl-pink">fragment</span>
+(协议)   (认证信息)   (主机名/IP)  (端口)  (路径)         (查询参数)    (片段标识)
+
+各部分说明：
+┌────────────┬──────────────────────────────────────────────────────┐
+│ <span class="hl-blue">scheme</span>     │ 协议方案：http / https / ftp / mailto / ssh 等        │
+│ <span class="hl-green">userinfo</span>   │ 认证信息（极少使用，已不推荐）                         │
+│ <span class="hl-orange">host</span>       │ 域名或 IP 地址。DNS 解析域名 → IP                      │
+│ <span class="hl-red">port</span>       │ 端口号。http 默认80，https 默认443                     │
+│ <span class="hl-purple">path</span>       │ 服务器上的资源路径，类似文件系统路径                   │
+│ <span class="hl-cyan">query</span>      │ 查询字符串，key=value 对，用 & 分隔                    │
+│ <span class="hl-pink">fragment</span>   │ 片段标识符，仅在客户端使用，不会发送给服务器           │
+└────────────┴──────────────────────────────────────────────────────┘</div>
+
+  <h4>Python 实战：URL 解析与构造</h4>
+  <div class="code-block">
+    <div class="code-header"><span class="lang-tag">Python</span><span>url_parsing.py</span></div>
+    <pre><code class="language-python">from urllib.parse import urlparse, urlencode, urlunparse, parse_qs
+
+# ── 解析 URL ──
+url = "https://www.example.com:443/api/v1/users?page=2&limit=10#section1"
+parsed = urlparse(url)
+
+print(f"协议 (scheme):   {parsed.scheme}")      # https
+print(f"主机 (hostname): {parsed.hostname}")     # www.example.com
+print(f"端口 (port):     {parsed.port}")         # 443
+print(f"路径 (path):     {parsed.path}")         # /api/v1/users
+print(f"查询 (query):    {parsed.query}")        # page=2&limit=10
+print(f"片段 (fragment): {parsed.fragment}")      # section1
+
+# ── 解析 query 参数为字典 ──
+params = parse_qs(parsed.query)
+print(f"查询参数字典: {params}")  # {'page': ['2'], 'limit': ['10']}
+
+# ── 构造 URL ──
+# 假设你要构建一个 Zabbix API 的查询 URL
+base = "https://zabbix.example.com"
+path = "/api_jsonrpc.php"
+query = urlencode({"output": "extend", "limit": 100})
+new_url = f"{base}{path}?{query}"
+print(f"构造的URL: {new_url}")
+
+# ── URL 编码（处理中文和特殊字符）──
+from urllib.parse import quote, unquote
+
+encoded = quote("带宽/流量报告")
+print(f"编码后: {encoded}")   # %E5%B8%A6%E5%AE%BD%2F%E6%B5%81%E9%87%8F...
+print(f"解码后: {unquote(encoded)}")  # 带宽/流量报告</code></pre>
+  </div>
+</section>
+
+<div class="sep"></div>
+
+<!-- ╔══════════════════════════════════════════════════════════════════════════════════════════════╗
+     ║  CHAPTER 3: 客户端-服务器模型 & 无状态协议                                                  ║
+     ╚══════════════════════════════════════════════════════════════════════════════════════════════╝ -->
+<section id="ch3">
+  <span class="section-label">Chapter 03</span>
+  <h2>客户端-服务器模型 & 无状态协议</h2>
+
+  <h3>3.1 客户端-服务器模型 (C/S)</h3>
+  <p>HTTP 采用经典的<strong>请求-响应</strong>模式：客户端（通常是浏览器）主动发起请求，服务器被动等待并处理请求后返回响应。服务器永远不会主动联系客户端（WebSocket 除外）。</p>
+
+  <div class="diagram"><span class="hl-cyan">HTTP 请求-响应完整生命周期：</span>
+
+<span class="hl-blue">客户端 (浏览器)</span>                                    <span class="hl-green">服务器 (Nginx/Django)</span>
+     │                                                    │
+     │  ① DNS 查询：www.example.com → 93.184.216.34       │
+     │  ─────────────────────────────────────────────▶    │
+     │                                                    │
+     │  ② TCP 三次握手 (SYN → SYN-ACK → ACK)              │
+     │  ◀═════════════════════════════════════════════▶    │
+     │                                                    │
+     │  ③ TLS 握手 (如果是 HTTPS，见第10章)                 │
+     │  ◀═════════════════════════════════════════════▶    │
+     │                                                    │
+     │  ④ 发送 HTTP 请求                                   │
+     │  ─────────────────────────────────────────────▶    │
+     │    GET /api/bandwidth HTTP/1.1                      │
+     │    Host: api.example.com                            │
+     │                                                    │
+     │  ⑤ 服务器处理请求                                   │
+     │    <span class="hl-purple">├─ 路由匹配 (URL → View/Handler)</span>                │
+     │    <span class="hl-purple">├─ 业务逻辑 (查询数据库/Zabbix API)</span>              │
+     │    <span class="hl-purple">└─ 构造响应</span>                                       │
+     │                                                    │
+     │  ⑥ 返回 HTTP 响应                                   │
+     │  ◀─────────────────────────────────────────────    │
+     │    HTTP/1.1 200 OK                                  │
+     │    Content-Type: application/json                   │
+     │    {"bandwidth": "10Gbps", ...}                     │
+     │                                                    │
+     │  ⑦ 浏览器渲染 / 程序解析数据                         │
+     │                                                    │
+     │  ⑧ TCP 四次挥手（如果 Connection: close）            │
+     │  ◀═════════════════════════════════════════════▶    │</div>
+
+  <h3>3.2 无状态协议 (Stateless)</h3>
+  <p>HTTP 是<strong>无状态协议</strong>——每次请求都是独立的，服务器不会记住之前的请求。这意味着：</p>
+  <p>你第一次请求 <code>GET /login</code> 登录成功了，第二次请求 <code>GET /dashboard</code> 时，服务器并不知道你已经登录了。每一次请求对服务器来说都是全新的。</p>
+
+  <div class="info-card warn">
+    <h5>⚠️ 为什么设计成无状态？</h5>
+    <p><strong>优点：</strong>简化服务器设计、容易横向扩展（任何一台服务器都能处理任何请求）、减少服务器资源占用。这在负载均衡场景下极其重要——你的请求可能被分发到不同的后端服务器。</p>
+    <p><strong>问题：</strong>无法维持用户会话（登录状态、购物车等）。这就需要额外的机制来弥补——Cookie + Session 就是为此而生的（详见第8章）。</p>
+  </div>
+
+  <h4>Python 演示：无状态的本质</h4>
+  <div class="code-block">
+    <div class="code-header"><span class="lang-tag">Python</span><span>stateless_demo.py</span></div>
+    <pre><code class="language-python">"""
+演示 HTTP 无状态的本质：
+每个请求都是独立的，服务器默认不知道两次请求来自同一个用户。
+"""
+import requests
+
+# 两次独立的请求——服务器不会关联它们
+resp1 = requests.get("https://httpbin.org/get", headers={"X-Request-ID": "req-001"})
+resp2 = requests.get("https://httpbin.org/get", headers={"X-Request-ID": "req-002"})
+
+# 服务器把每次请求都当作全新的来处理
+print("请求1 和 请求2 对服务器来说毫无关联")
+
+# ── 用 Session 维持状态 ──
+# requests.Session() 会自动管理 Cookie，让多次请求能保持"会话"
+session = requests.Session()
+
+# 第一次请求：设置 Cookie
+session.get("https://httpbin.org/cookies/set/session_id/abc123")
+
+# 第二次请求：Cookie 会自动带上！
+resp = session.get("https://httpbin.org/cookies")
+print(f"Session 中的 Cookie: {resp.json()}")
+# 输出: {'cookies': {'session_id': 'abc123'}}
+# → 这就是 Cookie 解决无状态问题的方式！</code></pre>
+  </div>
+</section>
+
+<div class="sep"></div>
+
+<!-- ╔══════════════════════════════════════════════════════════════════════════════════════════════╗
+     ║  CHAPTER 4: HTTP 请求方法                                                                   ║
+     ╚══════════════════════════════════════════════════════════════════════════════════════════════╝ -->
+<section id="ch4">
+  <span class="section-label">Chapter 04</span>
+  <h2>HTTP 请求方法 (Methods)</h2>
+
+  <p>HTTP 方法（也叫"动词"）告诉服务器你想对资源做什么操作。理解每个方法的<strong>语义</strong>、<strong>幂等性</strong>和<strong>安全性</strong>是掌握 HTTP 和设计 RESTful API 的关键。</p>
+
+  <h3>4.1 方法一览表</h3>
+  <table>
+    <tr>
+      <th>方法</th>
+      <th>用途</th>
+      <th>有请求体</th>
+      <th>有响应体</th>
+      <th>安全</th>
+      <th>幂等</th>
+      <th>可缓存</th>
+    </tr>
+    <tr><td><code>GET</code></td><td>获取资源</td><td>否</td><td>是</td><td>✅</td><td>✅</td><td>✅</td></tr>
+    <tr><td><code>POST</code></td><td>提交/创建数据</td><td>是</td><td>是</td><td>❌</td><td>❌</td><td>❌</td></tr>
+    <tr><td><code>PUT</code></td><td>整体替换资源</td><td>是</td><td>可选</td><td>❌</td><td>✅</td><td>❌</td></tr>
+    <tr><td><code>PATCH</code></td><td>部分更新资源</td><td>是</td><td>是</td><td>❌</td><td>❌*</td><td>❌</td></tr>
+    <tr><td><code>DELETE</code></td><td>删除资源</td><td>可选</td><td>可选</td><td>❌</td><td>✅</td><td>❌</td></tr>
+    <tr><td><code>HEAD</code></td><td>获取元信息（无响应体）</td><td>否</td><td>否</td><td>✅</td><td>✅</td><td>✅</td></tr>
+    <tr><td><code>OPTIONS</code></td><td>查询支持的方法（CORS 预检）</td><td>否</td><td>是</td><td>✅</td><td>✅</td><td>❌</td></tr>
+    <tr><td><code>TRACE</code></td><td>回显请求（诊断用，通常禁用）</td><td>否</td><td>是</td><td>✅</td><td>✅</td><td>❌</td></tr>
+  </table>
+
+  <div class="info-card">
+    <h5>💡 关键概念解释</h5>
+    <p><strong>安全 (Safe)：</strong>该方法不会修改服务器上的资源。GET 只是"读"，所以是安全的；POST 会"写"，所以不安全。</p>
+    <p><strong>幂等 (Idempotent)：</strong>执行一次和执行多次的效果完全相同。PUT 替换资源——替换一次和替换十次结果一样。DELETE 删除资源——删了就是删了，再删还是没有。POST 创建资源——每次 POST 都会创建新的，所以不幂等。</p>
+    <p><strong>*PATCH 的幂等性：</strong>PATCH 规范本身不要求幂等，但实际实现中可以设计为幂等的。</p>
+  </div>
+
+  <h3>4.2 GET vs POST 深入对比</h3>
+  <p>这是面试和实际开发中最常讨论的对比：</p>
+
+  <div class="diagram"><span class="hl-cyan">GET vs POST 本质区别：</span>
+
+┌─────────────────────────────────────────────────────────────────────────┐
+│                          <span class="hl-blue">GET 请求</span>                                    │
+│                                                                         │
+│  <span class="hl-green">GET /search?q=HTTP&lang=zh HTTP/1.1</span>          ◀── 参数在 URL 中       │
+│  Host: www.example.com                                                  │
+│  (无请求体)                                                              │
+│                                                                         │
+│  特点：                                                                  │
+│  • 参数拼接在 URL 上 → 受 URL 长度限制（约 2KB~8KB，浏览器/服务器决定）   │
+│  • 会被浏览器缓存，会保存在浏览历史中                                    │
+│  • 可以被收藏为书签                                                      │
+│  • <span class="hl-red">不应传输敏感数据</span>（参数明文出现在 URL 和日志中）                    │
+│  • 只能传输文本参数（URL 编码）                                          │
+└─────────────────────────────────────────────────────────────────────────┘
+
+┌─────────────────────────────────────────────────────────────────────────┐
+│                          <span class="hl-orange">POST 请求</span>                                   │
+│                                                                         │
+│  <span class="hl-green">POST /api/login HTTP/1.1</span>                     ◀── 参数在请求体中      │
+│  Host: www.example.com                                                  │
+│  Content-Type: application/json                                         │
+│  Content-Length: 42                                                      │
+│                                                                         │
+│  <span class="hl-orange">{"username": "admin", "password": "secret"}</span>                           │
+│                                                                         │
+│  特点：                                                                  │
+│  • 参数在请求体中 → 无大小限制（服务器可配置，如 Nginx client_max_body） │
+│  • 不会被浏览器缓存                                                     │
+│  • 不能被收藏为书签                                                      │
+│  • 可以传输二进制数据（文件上传用 multipart/form-data）                  │
+│  • <span class="hl-red">注意：POST 也不是加密的</span>，HTTPS 才是加密的！                       │
+└─────────────────────────────────────────────────────────────────────────┘</div>
+
+  <h3>4.3 PUT vs PATCH 的区别</h3>
+  <p>PUT 是<strong>整体替换</strong>——你必须发送资源的完整表示。PATCH 是<strong>部分更新</strong>——只发送需要修改的字段。</p>
+
+  <div class="code-block">
+    <div class="code-header"><span class="lang-tag">Python</span><span>http_methods_demo.py</span></div>
+    <pre><code class="language-python">import requests
+
+BASE = "https://httpbin.org"
+
+# ── GET：获取资源 ──
+resp = requests.get(f"{BASE}/get", params={"circuit_id": "CKT-001", "period": "7d"})
+print(f"GET 状态码: {resp.status_code}")
+# URL 实际变为: /get?circuit_id=CKT-001&period=7d
+
+# ── POST：创建资源（提交数据）──
+new_circuit = {
+    "name": "Shanghai-Beijing-01",
+    "bandwidth": "10Gbps",
+    "provider": "China Telecom",
+    "status": "active"
+}
+resp = requests.post(f"{BASE}/post", json=new_circuit)
+print(f"POST 状态码: {resp.status_code}")
+
+# ── PUT：整体替换资源 ──
+# 必须发送资源的完整表示
+updated_circuit = {
+    "name": "Shanghai-Beijing-01",
+    "bandwidth": "20Gbps",         # 带宽升级
+    "provider": "China Telecom",   # 即使没变也要发送
+    "status": "active"             # 即使没变也要发送
+}
+resp = requests.put(f"{BASE}/put", json=updated_circuit)
+print(f"PUT 状态码: {resp.status_code}")
+
+# ── PATCH：部分更新资源 ──
+# 只发送需要修改的字段
+partial_update = {
+    "bandwidth": "40Gbps"  # 只更新带宽，其他字段不变
+}
+resp = requests.patch(f"{BASE}/patch", json=partial_update)
+print(f"PATCH 状态码: {resp.status_code}")
+
+# ── DELETE：删除资源 ──
+resp = requests.delete(f"{BASE}/delete")
+print(f"DELETE 状态码: {resp.status_code}")
+
+# ── HEAD：只获取响应头（无响应体）──
+# 典型用途：检查资源是否存在、获取文件大小（不下载文件）
+resp = requests.head(f"{BASE}/get")
+print(f"HEAD 状态码: {resp.status_code}")
+print(f"Content-Length: {resp.headers.get('Content-Length')}")
+print(f"响应体为空: {len(resp.content) == 0}")  # True
+
+# ── OPTIONS：查询服务器支持的方法（CORS 预检）──
+resp = requests.options(f"{BASE}/get")
+print(f"允许的方法: {resp.headers.get('Allow')}")</code></pre>
+  </div>
+</section>
+
+<div class="sep"></div>
+
+<!-- ╔══════════════════════════════════════════════════════════════════════════════════════════════╗
+     ║  CHAPTER 5: HTTP 报文结构                                                                   ║
+     ╚══════════════════════════════════════════════════════════════════════════════════════════════╝ -->
+<section id="ch5">
+  <span class="section-label">Chapter 05</span>
+  <h2>HTTP 报文结构</h2>
+
+  <p>HTTP 报文是客户端和服务器之间通信的基本单元。理解报文结构是掌握 HTTP 协议的核心。报文分为两种：<strong>请求报文</strong>和<strong>响应报文</strong>。</p>
+
+  <h3>5.1 请求报文 (Request Message)</h3>
+  <div class="diagram"><span class="hl-cyan">HTTP 请求报文结构：</span>
+
+┌──────────────────────────────────────────────────────────────────┐
+│ <span class="hl-blue">请求行 (Request Line)</span>                                           │
+│                                                                  │
+│   <span class="hl-green">GET</span>  <span class="hl-orange">/api/v1/circuits?status=active</span>  <span class="hl-purple">HTTP/1.1</span>              │
+│   ─┬─  ──────────────┬───────────  ────┬───                     │
+│    │                  │                 │                         │
+│  方法(Method)    请求URI(含查询)    协议版本                      │
+│                                                                  │
+├──────────────────────────────────────────────────────────────────┤
+│ <span class="hl-blue">报文首部 (Headers)</span>                                              │
+│                                                                  │
+│   Host: api.bandwidth-platform.com      ◀── <span class="hl-red">请求首部（必需）</span>     │
+│   User-Agent: Python-requests/2.31.0    ◀── 请求首部             │
+│   Accept: application/json              ◀── 请求首部             │
+│   Authorization: Bearer eyJhbGci...     ◀── 请求首部             │
+│   Connection: keep-alive                ◀── <span class="hl-green">通用首部</span>             │
+│   Cache-Control: no-cache               ◀── <span class="hl-green">通用首部</span>             │
+│   Content-Type: application/json        ◀── <span class="hl-orange">实体首部</span>             │
+│   Content-Length: 0                     ◀── <span class="hl-orange">实体首部</span>             │
+│                                                                  │
+├──────────────────────────────────────────────────────────────────┤
+│ <span class="hl-purple">空行 (CRLF = \r\n)</span>  ◀── 标志首部结束                           │
+├──────────────────────────────────────────────────────────────────┤
+│ <span class="hl-blue">报文主体 (Body)</span>  ◀── GET 请求通常无 Body                       │
+│                                                                  │
+│   (POST/PUT/PATCH 请求会在这里放数据)                             │
+│   {"name": "circuit-01", "bandwidth": "10G"}                     │
+└──────────────────────────────────────────────────────────────────┘
+
+<span class="hl-red">关键点：首部和主体之间有且仅有一个空行（\r\n）分隔
+这就是为什么 HTTP 报文是"纯文本协议"——你能直接用 telnet 手打请求</span></div>
+
+  <h3>5.2 响应报文 (Response Message)</h3>
+  <div class="diagram"><span class="hl-cyan">HTTP 响应报文结构：</span>
+
+┌──────────────────────────────────────────────────────────────────┐
+│ <span class="hl-blue">状态行 (Status Line)</span>                                            │
+│                                                                  │
+│   <span class="hl-purple">HTTP/1.1</span>  <span class="hl-green">200</span>  <span class="hl-orange">OK</span>                                           │
+│   ────┬───  ─┬─  ─┬                                             │
+│       │      │    │                                              │
+│   协议版本  状态码  原因短语(Reason Phrase)                        │
+│                                                                  │
+├──────────────────────────────────────────────────────────────────┤
+│ <span class="hl-blue">响应首部 (Headers)</span>                                              │
+│                                                                  │
+│   Date: Sat, 11 Apr 2026 08:30:00 GMT   ◀── 通用首部             │
+│   Server: nginx/1.24.0                   ◀── <span class="hl-green">响应首部</span>            │
+│   Content-Type: application/json         ◀── 实体首部             │
+│   Content-Length: 1234                   ◀── 实体首部             │
+│   Set-Cookie: session=abc123; Path=/     ◀── <span class="hl-green">响应首部</span>            │
+│   Cache-Control: max-age=3600            ◀── 通用首部             │
+│   ETag: "33a64df5"                       ◀── <span class="hl-green">响应首部</span>            │
+│   Connection: keep-alive                 ◀── 通用首部             │
+│                                                                  │
+├──────────────────────────────────────────────────────────────────┤
+│ <span class="hl-purple">空行 (CRLF)</span>                                                     │
+├──────────────────────────────────────────────────────────────────┤
+│ <span class="hl-blue">响应主体 (Body)</span>                                                 │
+│                                                                  │
+│   {                                                              │
+│     "circuits": [                                                │
+│       {"id": 1, "name": "SH-BJ-01", "bandwidth": "10Gbps"},     │
+│       {"id": 2, "name": "SH-GZ-02", "bandwidth": "20Gbps"}      │
+│     ],                                                           │
+│     "total": 2                                                   │
+│   }                                                              │
+└──────────────────────────────────────────────────────────────────┘</div>
+
+  <h4>Python 实战：查看完整的 HTTP 报文</h4>
+  <div class="code-block">
+    <div class="code-header"><span class="lang-tag">Python</span><span>inspect_http_message.py</span></div>
+    <pre><code class="language-python">import requests
+from requests_toolbelt.utils import dump  # pip install requests-toolbelt
+
+# ── 方法1：使用 requests_toolbelt 查看原始报文 ──
+resp = requests.get(
+    "https://httpbin.org/get",
+    headers={"Accept": "application/json", "X-Custom": "bandwidth-platform"}
+)
+
+# 打印完整的请求和响应报文（跟 Wireshark 里看到的一样）
+data = dump.dump_all(resp)
+print(data.decode("utf-8"))
+
+# ── 方法2：手动检查 PreparedRequest 对象 ──
+req = requests.Request(
+    "POST",
+    "https://httpbin.org/post",
+    headers={"Content-Type": "application/json"},
+    json={"circuit": "CKT-001", "bandwidth": "10G"}
+)
+prepared = req.prepare()
+
+print("=== 请求报文 ===")
+print(f"请求行: {prepared.method} {prepared.url}")
+print(f"首部:")
+for key, value in prepared.headers.items():
+    print(f"  {key}: {value}")
+print(f"请求体: {prepared.body}")
+
+# ── 方法3：解析响应对象 ──
+resp = requests.get("https://httpbin.org/get")
+print("\n=== 响应报文 ===")
+print(f"状态行: HTTP/1.1 {resp.status_code} {resp.reason}")
+print(f"响应首部:")
+for key, value in resp.headers.items():
+    print(f"  {key}: {value}")
+print(f"响应体长度: {len(resp.content)} bytes")
+print(f"响应体类型: {resp.headers.get('Content-Type')}")</code></pre>
+  </div>
+</section>
+
+<div class="sep"></div>
+
+<!-- ╔══════════════════════════════════════════════════════════════════════════════════════════════╗
+     ║  CHAPTER 6: HTTP 状态码                                                                     ║
+     ╚══════════════════════════════════════════════════════════════════════════════════════════════╝ -->
+<section id="ch6">
+  <span class="section-label">Chapter 06</span>
+  <h2>HTTP 状态码全览</h2>
+
+  <p>状态码是服务器告诉客户端"请求处理结果"的三位数字。第一位数字决定了状态码的类别。</p>
+
+  <h3>6.1 状态码分类总览</h3>
+  <div class="diagram"><span class="hl-cyan">状态码分类与含义：</span>
+
+ <span class="hl-purple">1xx ── 信息性</span> ── 请求已接收，继续处理
+                  （服务器说："收到了，请继续"）
+
+ <span class="hl-green">2xx ── 成功</span>   ── 请求已成功处理
+                  （服务器说："搞定了！"）
+
+ <span class="hl-orange">3xx ── 重定向</span> ── 需要进一步操作才能完成
+                  （服务器说："资源搬家了，去新地址"）
+
+ <span class="hl-red">4xx ── 客户端错误</span> ── 请求有问题，服务器无法处理
+                       （服务器说："你请求有问题"）
+
+ <span class="hl-pink">5xx ── 服务端错误</span> ── 服务器处理时出错
+                       （服务器说："我自己出问题了"）</div>
+
+  <h3>6.2 常用状态码详解</h3>
+
+  <h4><span class="status-pill status-2xx">2xx</span> 成功状态码</h4>
+  <table>
+    <tr><th>状态码</th><th>名称</th><th>说明</th><th>典型场景</th></tr>
+    <tr><td><code>200</code></td><td>OK</td><td>请求成功，响应中包含请求的数据</td><td>GET 查询成功</td></tr>
+    <tr><td><code>201</code></td><td>Created</td><td>成功创建了新资源</td><td>POST 创建新记录</td></tr>
+    <tr><td><code>204</code></td><td>No Content</td><td>成功处理但无返回内容</td><td>DELETE 删除成功</td></tr>
+    <tr><td><code>206</code></td><td>Partial Content</td><td>客户端发起了范围请求（Range），服务器返回部分内容</td><td>断点续传、视频流播放</td></tr>
+    <tr><td><code>202</code></td><td>Accepted</td><td>请求已接受，但尚未处理完成</td><td>异步任务提交</td></tr>
+  </table>
+
+  <h4><span class="status-pill status-3xx">3xx</span> 重定向状态码</h4>
+  <table>
+    <tr><th>状态码</th><th>名称</th><th>说明</th><th>区别要点</th></tr>
+    <tr><td><code>301</code></td><td>Moved Permanently</td><td>资源永久移动到新 URL</td><td>搜索引擎会更新索引；浏览器会缓存重定向</td></tr>
+    <tr><td><code>302</code></td><td>Found</td><td>资源临时在其他 URL</td><td>早期规范有歧义，后来分化出 303 和 307</td></tr>
+    <tr><td><code>303</code></td><td>See Other</td><td>应使用 GET 方法重定向到新 URL</td><td>POST 提交表单后，用 303 重定向到结果页（POST→GET）</td></tr>
+    <tr><td><code>307</code></td><td>Temporary Redirect</td><td>临时重定向，但<strong>必须保持原请求方法</strong></td><td>如果原来是 POST，重定向后还是 POST</td></tr>
+    <tr><td><code>304</code></td><td>Not Modified</td><td>资源未修改，使用本地缓存</td><td>配合 <code>If-Modified-Since</code> / <code>ETag</code> 使用</td></tr>
+  </table>
+
+  <div class="info-card warn">
+    <h5>⚠️ 301 vs 302 vs 307 的关键区别</h5>
+    <p><strong>301</strong>：永久重定向。浏览器会缓存，下次直接访问新地址。<code>http://</code> → <code>https://</code> 通常用 301。</p>
+    <p><strong>302</strong>：临时重定向。但历史上浏览器实现有 bug——收到 302 后可能把 POST 改成 GET。所以后来拆分成了 303 和 307。</p>
+    <p><strong>307</strong>：临时重定向，但严格保持方法不变。如果客户端发的是 POST，重定向后还是 POST。HSTS 重定向用的就是 307。</p>
+  </div>
+
+  <h4><span class="status-pill status-4xx">4xx</span> 客户端错误状态码</h4>
+  <table>
+    <tr><th>状态码</th><th>名称</th><th>说明</th></tr>
+    <tr><td><code>400</code></td><td>Bad Request</td><td>请求语法错误，服务器无法理解（如 JSON 格式不对）</td></tr>
+    <tr><td><code>401</code></td><td>Unauthorized</td><td>需要身份认证（没登录或 Token 失效）</td></tr>
+    <tr><td><code>403</code></td><td>Forbidden</td><td>已认证但无权限访问（登录了但没权限）</td></tr>
+    <tr><td><code>404</code></td><td>Not Found</td><td>请求的资源不存在</td></tr>
+    <tr><td><code>405</code></td><td>Method Not Allowed</td><td>请求方法不被允许（如对只读资源发 PUT）</td></tr>
+    <tr><td><code>413</code></td><td>Payload Too Large</td><td>请求体超过服务器允许的大小（Nginx 默认 1MB）</td></tr>
+    <tr><td><code>429</code></td><td>Too Many Requests</td><td>请求频率过高（限流/限速）</td></tr>
+  </table>
+
+  <div class="info-card danger">
+    <h5>🔴 401 vs 403 的区别</h5>
+    <p><strong>401 Unauthorized</strong>：你还没告诉我你是谁（未认证）。通常响应头中会带 <code>WWW-Authenticate</code> 告诉你怎么认证。</p>
+    <p><strong>403 Forbidden</strong>：我知道你是谁了，但你没权限（已认证但未授权）。比如普通用户访问管理员接口。</p>
+    <p>简单记忆：401 = "请出示证件"，403 = "你的权限不够"。</p>
+  </div>
+
+  <h4><span class="status-pill status-5xx">5xx</span> 服务端错误状态码</h4>
+  <table>
+    <tr><th>状态码</th><th>名称</th><th>说明</th></tr>
+    <tr><td><code>500</code></td><td>Internal Server Error</td><td>服务器内部错误（代码异常、数据库连接失败等）</td></tr>
+    <tr><td><code>502</code></td><td>Bad Gateway</td><td>作为网关/代理的服务器从上游收到无效响应（Nginx 背后的 Django 挂了）</td></tr>
+    <tr><td><code>503</code></td><td>Service Unavailable</td><td>服务暂时不可用（过载或维护中）</td></tr>
+    <tr><td><code>504</code></td><td>Gateway Timeout</td><td>网关/代理等待上游服务器响应超时</td></tr>
+  </table>
+
+  <div class="info-card purple">
+    <h5>🔧 网络工程师视角：502 vs 503 vs 504</h5>
+    <p><strong>502</strong>：Nginx 能连接到后端（Django/Gunicorn），但后端返回了无效数据。通常是后端程序崩溃。</p>
+    <p><strong>503</strong>：服务器主动告诉你"我忙不过来"。通常配合 <code>Retry-After</code> 头使用。负载均衡健康检查失败时也会出现。</p>
+    <p><strong>504</strong>：Nginx 等待后端响应超时了（Nginx 的 <code>proxy_read_timeout</code> 到期）。当你从 Zabbix 拉取大量数据时可能遇到。</p>
+  </div>
+
+  <h4>Python 实战：状态码处理</h4>
+  <div class="code-block">
+    <div class="code-header"><span class="lang-tag">Python</span><span>status_code_handling.py</span></div>
+    <pre><code class="language-python">import requests
+from requests.exceptions import HTTPError
+
+def robust_api_call(url: str, **kwargs) -> dict | None:
+    """
+    健壮的 API 调用函数，正确处理各类状态码。
+    在带宽管理平台中，从 Zabbix/NetBox 拉取数据时必须这样处理。
+    """
+    try:
+        resp = requests.get(url, timeout=30, **kwargs)
+
+        # raise_for_status() 会在 4xx/5xx 时抛出 HTTPError
+        resp.raise_for_status()
+
+        # 处理特殊的成功状态码
+        if resp.status_code == 200:
+            return resp.json()
+        elif resp.status_code == 204:
+            print("请求成功，但无返回内容")
+            return {}
+        elif resp.status_code == 206:
+            print("收到部分内容（分段传输）")
+            return resp.json()
+
+    except HTTPError as e:
+        status = e.response.status_code
+
+        if status == 401:
+            print("❌ 认证失败：Token 可能已过期，需要重新登录")
+            # 实际项目中：触发 Token 刷新逻辑
+        elif status == 403:
+            print("❌ 无权限：当前用户无法访问该资源")
+        elif status == 404:
+            print(f"❌ 资源不存在：{url}")
+        elif status == 429:
+            # 限流处理：读取 Retry-After 头
+            retry_after = e.response.headers.get("Retry-After", 60)
+            print(f"⚠️ 请求过于频繁，{retry_after}秒后重试")
+        elif status == 502:
+            print("❌ 后端服务异常（502 Bad Gateway）")
+        elif status == 503:
+            print("❌ 服务暂时不可用（503），可能正在维护")
+        elif status == 504:
+            print("❌ 网关超时（504），后端处理时间过长")
+        else:
+            print(f"❌ HTTP 错误 {status}: {e}")
+
+    except requests.ConnectionError:
+        print("❌ 连接失败：无法建立 TCP 连接（检查 DNS 和网络）")
+    except requests.Timeout:
+        print("❌ 请求超时：服务器在 30 秒内无响应")
+
+    return None
+
+
+# 使用示例
+data = robust_api_call("https://httpbin.org/status/200")
+data = robust_api_call("https://httpbin.org/status/404")
+data = robust_api_call("https://httpbin.org/status/502")</code></pre>
+  </div>
+</section>
+
+<div class="sep"></div>
+
+<!-- ╔══════════════════════════════════════════════════════════════════════════════════════════════╗
+     ║  CHAPTER 7: HTTP 首部字段                                                                   ║
+     ╚══════════════════════════════════════════════════════════════════════════════════════════════╝ -->
+<section id="ch7">
+  <span class="section-label">Chapter 07</span>
+  <h2>HTTP 首部字段详解</h2>
+
+  <p>HTTP 首部（Headers）是请求和响应中携带元信息的键值对。它们控制着缓存、认证、连接管理、内容协商等关键行为。</p>
+
+  <h3>7.1 首部字段分类</h3>
+  <div class="diagram"><span class="hl-cyan">HTTP 首部字段分类体系：</span>
+
+┌─────────────────────────────────────────────────────────────────┐
+│                     HTTP 首部字段 (Headers)                       │
+├────────────────┬────────────────────────────────────────────────┤
+│                │                                                │
+│  <span class="hl-blue">通用首部</span>       │  请求和响应都可以使用                        │
+│  General       │  Cache-Control, Connection, Date, Via ...      │
+│                │                                                │
+├────────────────┼────────────────────────────────────────────────┤
+│                │                                                │
+│  <span class="hl-green">请求首部</span>       │  只出现在请求报文中                            │
+│  Request       │  Host, Accept, Authorization, User-Agent ...   │
+│                │                                                │
+├────────────────┼────────────────────────────────────────────────┤
+│                │                                                │
+│  <span class="hl-orange">响应首部</span>       │  只出现在响应报文中                            │
+│  Response      │  Server, Set-Cookie, ETag, Location ...        │
+│                │                                                │
+├────────────────┼────────────────────────────────────────────────┤
+│                │                                                │
+│  <span class="hl-purple">实体首部</span>       │  描述报文主体（实体）的元信息                  │
+│  Entity        │  Content-Type, Content-Length, Expires ...      │
+│                │                                                │
+└────────────────┴────────────────────────────────────────────────┘</div>
+
+  <h3>7.2 最重要的首部字段详解</h3>
+
+  <h4>Host（请求首部 —— HTTP/1.1 唯一必需的首部）</h4>
+  <p><code>Host</code> 指定了请求要发送到的目标主机名和端口号。为什么它如此重要？因为一台服务器（一个 IP）可能托管多个网站——这叫<strong>虚拟主机</strong>。Nginx 就是通过 <code>Host</code> 头来决定将请求路由到哪个 <code>server</code> 块的。</p>
+
+  <div class="diagram"><span class="hl-cyan">Host 首部在虚拟主机中的作用：</span>
+
+                              同一台服务器 (IP: 10.0.1.100)
+                              ┌─────────────────────────────────┐
+ 请求1: Host: api.example.com │                                 │
+ ─────────────────────────▶   │  <span class="hl-blue">Nginx 检查 Host 首部</span>            │
+                              │        │                        │
+                              │        ├─ Host = api.example.com│
+ 请求2: Host: www.example.com │        │    → <span class="hl-green">转发到 Django:8000</span>  │
+ ─────────────────────────▶   │        │                        │
+                              │        ├─ Host = www.example.com│
+                              │        │    → <span class="hl-orange">转发到 React:3000</span>  │
+ 请求3: Host: zabbix.local    │        │                        │
+ ─────────────────────────▶   │        └─ Host = zabbix.local   │
+                              │             → <span class="hl-purple">转发到 Zabbix:80</span>  │
+                              └─────────────────────────────────┘
+
+<span class="hl-red">在 Nginx 中对应 server_name 指令：</span>
+  server { server_name api.example.com; proxy_pass http://127.0.0.1:8000; }
+  server { server_name www.example.com; proxy_pass http://127.0.0.1:3000; }
+
+<span class="hl-red">在 K8s Ingress 中对应 host 字段：</span>
+  rules:
+  - host: api.example.com
+    http:
+      paths:
+      - path: /
+        backend: { serviceName: django-api, servicePort: 8000 }</div>
+
+  <h4>Content-Type（实体首部 —— 告诉对方数据格式）</h4>
+  <p><code>Content-Type</code> 声明请求体或响应体的 <strong>MIME 类型</strong>，让对方知道如何解析数据。</p>
+  <table>
+    <tr><th>Content-Type 值</th><th>数据格式</th><th>使用场景</th></tr>
+    <tr><td><code>application/json</code></td><td>JSON</td><td>RESTful API 最常用</td></tr>
+    <tr><td><code>application/x-www-form-urlencoded</code></td><td>URL 编码的表单数据</td><td>HTML 表单默认提交方式</td></tr>
+    <tr><td><code>multipart/form-data</code></td><td>多部分数据</td><td>文件上传</td></tr>
+    <tr><td><code>text/html</code></td><td>HTML 文档</td><td>网页</td></tr>
+    <tr><td><code>text/plain</code></td><td>纯文本</td><td>简单文本</td></tr>
+    <tr><td><code>application/xml</code></td><td>XML</td><td>旧式 API、SOAP</td></tr>
+    <tr><td><code>application/octet-stream</code></td><td>二进制流</td><td>文件下载</td></tr>
+  </table>
+
+  <h4>Accept / Accept-Encoding / Accept-Language（内容协商）</h4>
+  <p>这组请求首部用于<strong>内容协商</strong>——客户端告诉服务器"我能接受什么格式的响应"，服务器根据客户端的偏好选择最合适的格式返回。</p>
+
+  <div class="code-block">
+    <div class="code-header"><span class="lang-tag">Python</span><span>headers_demo.py</span></div>
+    <pre><code class="language-python">import requests
+
+# ── 内容协商示例 ──
+resp = requests.get(
+    "https://httpbin.org/get",
+    headers={
+        # 告诉服务器：我优先接受 JSON，也能接受 XML，最差接受任何类型
+        "Accept": "application/json;q=1.0, application/xml;q=0.9, */*;q=0.1",
+        # 告诉服务器：我支持 gzip 和 br(Brotli) 压缩
+        "Accept-Encoding": "gzip, deflate, br",
+        # 告诉服务器：我优先要中文，也能接受英文
+        "Accept-Language": "zh-CN;q=1.0, en-US;q=0.8",
+    }
+)
+
+# q 值（quality value）范围 0-1，值越大优先级越高，默认为 1
+print(f"实际响应格式: {resp.headers['Content-Type']}")
+print(f"实际编码方式: {resp.headers.get('Content-Encoding', 'none')}")
+
+# ── 自定义 User-Agent ──
+# 有些 API 会根据 User-Agent 返回不同内容（如移动端 vs 桌面端）
+resp = requests.get(
+    "https://httpbin.org/user-agent",
+    headers={
+        "User-Agent": "BandwidthPlatform/1.0 (Python; Linux)"
+    }
+)
+print(f"服务器看到的 UA: {resp.json()}")
+
+# ── Authorization 认证头 ──
+# Bearer Token 认证（最常用于 REST API）
+TOKEN = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+resp = requests.get(
+    "https://httpbin.org/bearer",
+    headers={"Authorization": f"Bearer {TOKEN}"}
+)
+
+# Basic 认证（Base64 编码的用户名:密码）
+resp = requests.get(
+    "https://httpbin.org/basic-auth/user/passwd",
+    auth=("user", "passwd")  # requests 自动处理 Basic Auth 编码
+)</code></pre>
+  </div>
+</section>
+
+<div class="sep"></div>
+
+<!-- ╔══════════════════════════════════════════════════════════════════════════════════════════════╗
+     ║  CHAPTER 8: Cookie 与 Session                                                               ║
+     ╚══════════════════════════════════════════════════════════════════════════════════════════════╝ -->
+<section id="ch8">
+  <span class="section-label">Chapter 08</span>
+  <h2>Cookie 与 Session 机制</h2>
+
+  <h3>8.1 Cookie 的工作原理</h3>
+  <p>Cookie 是 HTTP 解决"无状态"问题的核心机制。它的本质是：<strong>服务器在响应中通过 <code>Set-Cookie</code> 头让浏览器保存一小段数据，浏览器在后续请求中通过 <code>Cookie</code> 头自动带回这段数据</strong>。</p>
+
+  <div class="diagram"><span class="hl-cyan">Cookie 工作流程（完整交互）：</span>
+
+<span class="hl-blue">浏览器</span>                                         <span class="hl-green">服务器</span>
+  │                                                   │
+  │  ① 首次请求（未携带 Cookie）                       │
+  │  GET /login HTTP/1.1                               │
+  │  ──────────────────────────────────────────▶       │
+  │                                                   │
+  │  ② 服务器验证登录后，通过 Set-Cookie 下发 Cookie   │
+  │  ◀──────────────────────────────────────────       │
+  │  HTTP/1.1 200 OK                                   │
+  │  <span class="hl-orange">Set-Cookie: session_id=abc123; Path=/; HttpOnly</span>  │
+  │  <span class="hl-orange">Set-Cookie: user=fujiangfeng; Path=/; Secure</span>     │
+  │                                                   │
+  │  ③ 浏览器将 Cookie 保存到本地存储                   │
+  │  ┌──────────────────────────────┐                  │
+  │  │ Cookie 存储:                 │                  │
+  │  │ session_id = abc123          │                  │
+  │  │ user = fujiangfeng           │                  │
+  │  └──────────────────────────────┘                  │
+  │                                                   │
+  │  ④ 后续请求自动携带 Cookie                          │
+  │  GET /dashboard HTTP/1.1                           │
+  │  <span class="hl-green">Cookie: session_id=abc123; user=fujiangfeng</span>       │
+  │  ──────────────────────────────────────────▶       │
+  │                                                   │
+  │  ⑤ 服务器读取 Cookie，识别用户身份                   │
+  │    → 查找 session_id=abc123 对应的会话数据          │
+  │    → 返回该用户的个性化内容                         │
+  │  ◀──────────────────────────────────────────       │</div>
+
+  <h3>8.2 Set-Cookie 的属性详解</h3>
+  <div class="diagram"><span class="hl-cyan">Set-Cookie 各属性的安全意义：</span>
+
+Set-Cookie: session_id=abc123; <span class="hl-green">Path=/</span>; <span class="hl-orange">Domain=.example.com</span>; <span class="hl-red">Secure</span>; <span class="hl-purple">HttpOnly</span>; <span class="hl-blue">SameSite=Strict</span>; <span class="hl-pink">Max-Age=3600</span>
+
+┌──────────────┬──────────────────────────────────────────────────────────┐
+│ <span class="hl-green">Path=/</span>       │ Cookie 的作用路径。设为 / 表示整个网站都能访问该 Cookie   │
+├──────────────┼──────────────────────────────────────────────────────────┤
+│ <span class="hl-orange">Domain</span>       │ Cookie 的作用域名。.example.com 表示所有子域都能访问     │
+├──────────────┼──────────────────────────────────────────────────────────┤
+│ <span class="hl-red">Secure</span>       │ ⚡ 仅通过 HTTPS 传输。防止 Cookie 在 HTTP 明文中泄露     │
+├──────────────┼──────────────────────────────────────────────────────────┤
+│ <span class="hl-purple">HttpOnly</span>     │ ⚡ 禁止 JavaScript 访问。防止 XSS 攻击窃取 Cookie        │
+│              │    document.cookie 将无法读取该 Cookie                   │
+├──────────────┼──────────────────────────────────────────────────────────┤
+│ <span class="hl-blue">SameSite</span>     │ ⚡ 防止 CSRF 攻击：                                      │
+│              │    Strict = 完全禁止跨站发送                             │
+│              │    Lax = 顶级导航的 GET 可以发送（默认值）               │
+│              │    None = 允许跨站（必须配合 Secure）                    │
+├──────────────┼──────────────────────────────────────────────────────────┤
+│ <span class="hl-pink">Max-Age</span>      │ Cookie 的生存时间（秒）。3600 = 1小时后过期              │
+│ 或 Expires   │ 不设置 = 会话 Cookie（关闭浏览器即失效）                │
+└──────────────┴──────────────────────────────────────────────────────────┘</div>
+
+  <h3>8.3 Session 机制</h3>
+  <p>Session 是服务器端的状态管理机制，和 Cookie 配合使用。Cookie 只存一个 <code>session_id</code>，真正的会话数据（用户信息、权限等）存储在服务器端（内存、Redis、数据库）。</p>
+
+  <div class="diagram"><span class="hl-cyan">Cookie + Session 完整工作原理：</span>
+
+<span class="hl-blue">浏览器</span>                    <span class="hl-green">Web 服务器</span>              <span class="hl-orange">Session 存储</span>
+  │                          │                      │ (Redis/数据库)
+  │  POST /login             │                      │
+  │  user=admin&pass=123     │                      │
+  │  ────────────────▶       │                      │
+  │                          │                      │
+  │                    ① 验证用户名密码              │
+  │                    ② 生成 session_id (随机字符串) │
+  │                    ③ 存储会话数据 ──────────▶    │
+  │                          │              ┌───────┴───────┐
+  │                          │              │ session_abc123 │
+  │                          │              │ {              │
+  │                          │              │   user: admin  │
+  │                          │              │   role: admin  │
+  │                          │              │   login_time:  │
+  │                          │              │   2026-04-11   │
+  │                          │              │ }              │
+  │                          │              └───────┬───────┘
+  │  ④ Set-Cookie:           │                      │
+  │    session_id=abc123     │                      │
+  │  ◀────────────────       │                      │
+  │                          │                      │
+  │  GET /dashboard          │                      │
+  │  Cookie: session_id=     │                      │
+  │         abc123           │                      │
+  │  ────────────────▶       │                      │
+  │                    ⑤ 用 session_id              │
+  │                       查找会话 ────────────▶    │
+  │                                                 │
+  │                    ⑥ 获取用户数据 ◀────────     │
+  │                       user=admin, role=admin    │
+  │  ⑦ 返回管理员页面   │                          │
+  │  ◀────────────────  │                          │</div>
+
+  <h4>Python 实战：Django 中的 Session</h4>
+  <div class="code-block">
+    <div class="code-header"><span class="lang-tag">Python</span><span>cookie_session_demo.py</span></div>
+    <pre><code class="language-python"># ── 使用 requests.Session 管理 Cookie（客户端视角）──
+import requests
+
+session = requests.Session()
+
+# 模拟登录（服务器会返回 Set-Cookie）
+login_data = {"username": "admin", "password": "secret123"}
+resp = session.post("https://httpbin.org/post", json=login_data)
+
+# 手动设置 Cookie（模拟服务器返回 Set-Cookie 的效果）
+session.cookies.set("session_id", "abc123", domain="httpbin.org")
+session.cookies.set("csrf_token", "xyz789", domain="httpbin.org")
+
+# 后续请求会自动带上所有 Cookie
+resp = session.get("https://httpbin.org/cookies")
+print(f"自动携带的 Cookie: {resp.json()}")
+# → {'cookies': {'session_id': 'abc123', 'csrf_token': 'xyz789'}}
+
+
+# ── Django 中的 Session 实现（服务器端视角）──
+"""
+# Django views.py 中的 Session 使用示例
+# （这是你未来带宽管理平台会用到的）
+
+def login_view(request):
+    username = request.POST.get('username')
+    password = request.POST.get('password')
+
+    user = authenticate(username=username, password=password)
+    if user:
+        # Django 自动创建 Session，并通过 Set-Cookie 下发 session_id
+        login(request, user)
+        request.session['role'] = 'network_admin'
+        request.session['permissions'] = ['view_bandwidth', 'edit_circuits']
+        return JsonResponse({"status": "success"})
+
+    return JsonResponse({"error": "认证失败"}, status=401)
+
+
+def dashboard_view(request):
+    # Django 自动从 Cookie 中读取 session_id，查找 Session 数据
+    if not request.user.is_authenticated:
+        return JsonResponse({"error": "请先登录"}, status=401)
+
+    role = request.session.get('role', 'viewer')
+    return JsonResponse({
+        "user": request.user.username,
+        "role": role,
+    })
+"""
+
+
+# ── 手动设置 Cookie 属性 ──
+import http.cookiejar
+
+# 创建一个有详细属性的 Cookie
+cookie = http.cookiejar.Cookie(
+    version=0,
+    name="session_id",
+    value="abc123",
+    port=None, port_specified=False,
+    domain=".example.com", domain_specified=True, domain_initial_dot=True,
+    path="/", path_specified=True,
+    secure=True,           # 仅 HTTPS
+    expires=None,          # 会话 Cookie
+    discard=True,
+    comment=None,
+    comment_url=None,
+    rest={"HttpOnly": ""},  # HttpOnly 标记
+)
+
+print(f"Cookie 名称: {cookie.name}")
+print(f"Cookie 值:   {cookie.value}")
+print(f"作用域名:    {cookie.domain}")
+print(f"作用路径:    {cookie.path}")
+print(f"仅HTTPS:     {cookie.secure}")</code></pre>
+  </div>
+</section>
+
+<div class="sep"></div>
+
+<!-- ╔══════════════════════════════════════════════════════════════════════════════════════════════╗
+     ║  CHAPTER 9: HTTP 缓存机制                                                                   ║
+     ╚══════════════════════════════════════════════════════════════════════════════════════════════╝ -->
+<section id="ch9">
+  <span class="section-label">Chapter 09</span>
+  <h2>HTTP 缓存机制</h2>
+
+  <p>HTTP 缓存是性能优化的核心手段。缓存分为两类：<strong>强缓存</strong>（直接使用本地缓存，不向服务器发请求）和 <strong>协商缓存</strong>（向服务器验证缓存是否有效）。</p>
+
+  <h3>9.1 缓存控制流程</h3>
+  <div class="diagram"><span class="hl-cyan">HTTP 缓存决策流程：</span>
+
+浏览器发起请求
+      │
+      ▼
+┌──────────────────┐
+│ 本地有缓存吗？    │
+└────────┬─────────┘
+    是 ↙     ↘ 否
+      ▼         ▼
+┌──────────┐  ┌──────────────┐
+│ 检查强缓存 │  │ 直接请求服务器 │ ──▶ 返回 200 + 数据
+└────┬─────┘  └──────────────┘
+     │
+     ▼
+┌─────────────────────────────────┐
+│ Cache-Control: max-age=3600     │
+│ 或 Expires: Thu, 01 Jan 2027   │
+│                                 │
+│ <span class="hl-green">未过期？</span> → 直接使用缓存          │
+│           返回 <span class="hl-green">200 (from cache)</span>    │
+│           <span class="hl-green">不发送任何网络请求！</span>      │
+│                                 │
+│ <span class="hl-orange">已过期？</span> → 进入协商缓存 ↓         │
+└─────────────────────────────────┘
+     │
+     ▼
+┌─────────────────────────────────────────────────────────┐
+│ <span class="hl-orange">协商缓存（条件请求）</span>                                      │
+│                                                         │
+│ 浏览器发送条件请求：                                     │
+│   If-None-Match: "etag-abc123"      (基于 ETag)         │
+│   If-Modified-Since: Wed, 10 Apr    (基于最后修改时间)   │
+│                                                         │
+│          服务器对比                                       │
+│         ╱          ╲                                     │
+│   <span class="hl-green">未变化</span>           <span class="hl-red">已变化</span>                               │
+│      │                │                                  │
+│   返回 <span class="hl-green">304</span>          返回 <span class="hl-red">200</span>                            │
+│   Not Modified      + 新数据                              │
+│   (无响应体)         + 新 ETag                             │
+│   (使用本地缓存)                                          │
+└─────────────────────────────────────────────────────────┘</div>
+
+  <h3>9.2 缓存相关首部详解</h3>
+  <table>
+    <tr><th>首部</th><th>类型</th><th>说明</th></tr>
+    <tr><td><code>Cache-Control</code></td><td>强缓存</td><td><code>max-age=3600</code> 缓存3600秒；<code>no-cache</code> 跳过强缓存直接协商；<code>no-store</code> 完全不缓存</td></tr>
+    <tr><td><code>Expires</code></td><td>强缓存</td><td>HTTP/1.0 遗留，绝对时间。被 Cache-Control 覆盖</td></tr>
+    <tr><td><code>ETag</code></td><td>协商缓存</td><td>资源的"指纹"（哈希值）。服务器生成，客户端回传</td></tr>
+    <tr><td><code>If-None-Match</code></td><td>协商缓存</td><td>客户端带上上次收到的 ETag，服务器对比是否一致</td></tr>
+    <tr><td><code>Last-Modified</code></td><td>协商缓存</td><td>资源的最后修改时间。精度到秒</td></tr>
+    <tr><td><code>If-Modified-Since</code></td><td>协商缓存</td><td>客户端带上上次收到的 Last-Modified 时间</td></tr>
+  </table>
+
+  <div class="info-card">
+    <h5>💡 ETag vs Last-Modified</h5>
+    <p><strong>ETag 更精确：</strong>基于内容哈希，内容不变则 ETag 不变。即使文件被 touch 了（修改时间变了但内容没变），ETag 也能识别出"没有真正的变化"。</p>
+    <p><strong>Last-Modified 有局限：</strong>精度只到秒（1秒内多次修改检测不到）；有些场景下修改时间变了但内容没变（如重新部署）。</p>
+    <p><strong>实际项目中：</strong>两者一起使用，ETag 优先级更高。</p>
+  </div>
+
+  <h4>Python 实战：条件请求与缓存</h4>
+  <div class="code-block">
+    <div class="code-header"><span class="lang-tag">Python</span><span>cache_demo.py</span></div>
+    <pre><code class="language-python">import requests
+import hashlib
+
+# ── 协商缓存完整示例 ──
+
+# 第一次请求：获取完整数据 + ETag
+resp1 = requests.get("https://httpbin.org/etag/abc123")
+etag = resp1.headers.get("ETag")
+print(f"首次请求: 状态码={resp1.status_code}, ETag={etag}")
+print(f"响应体大小: {len(resp1.content)} bytes")
+
+# 第二次请求：携带 If-None-Match（条件请求）
+resp2 = requests.get(
+    "https://httpbin.org/etag/abc123",
+    headers={"If-None-Match": etag}  # 把上次的 ETag 带上
+)
+print(f"\n条件请求: 状态码={resp2.status_code}")
+if resp2.status_code == 304:
+    print("✅ 304 Not Modified —— 资源未变，使用本地缓存")
+    print(f"   节省传输: {len(resp1.content)} bytes")
+else:
+    print("资源已更新，收到新数据")
+
+
+# ── 实际应用：缓存 Zabbix API 数据 ──
+class SimpleCache:
+    """
+    简单的 HTTP 缓存实现。
+    带宽管理平台拉 Zabbix 数据时可以用这个减少请求量。
+    """
+    def __init__(self):
+        self._store = {}  # {url: {"data": ..., "etag": ..., "last_modified": ...}}
+
+    def get(self, url: str, session: requests.Session) -> dict:
+        cached = self._store.get(url)
+        headers = {}
+
+        if cached:
+            # 发送条件请求
+            if cached.get("etag"):
+                headers["If-None-Match"] = cached["etag"]
+            if cached.get("last_modified"):
+                headers["If-Modified-Since"] = cached["last_modified"]
+
+        resp = session.get(url, headers=headers)
+
+        if resp.status_code == 304 and cached:
+            print(f"  [缓存命中] {url}")
+            return cached["data"]
+
+        if resp.status_code == 200:
+            # 更新缓存
+            self._store[url] = {
+                "data": resp.json(),
+                "etag": resp.headers.get("ETag"),
+                "last_modified": resp.headers.get("Last-Modified"),
+            }
+            print(f"  [缓存更新] {url}")
+            return resp.json()
+
+        return {}
+
+
+# 使用缓存
+cache = SimpleCache()
+session = requests.Session()
+# 第一次拉取：实际请求
+data = cache.get("https://httpbin.org/etag/test123", session)
+# 第二次拉取：如果数据没变，服务器返回 304，直接用缓存
+data = cache.get("https://httpbin.org/etag/test123", session)</code></pre>
+  </div>
+</section>
+
+<div class="sep"></div>
+
+<!-- ╔══════════════════════════════════════════════════════════════════════════════════════════════╗
+     ║  CHAPTER 10: HTTPS / TLS                                                                    ║
+     ╚══════════════════════════════════════════════════════════════════════════════════════════════╝ -->
+<section id="ch10">
+  <span class="section-label">Chapter 10</span>
+  <h2>HTTPS / TLS 握手与证书</h2>
+
+  <p>HTTPS = HTTP + TLS（Transport Layer Security）。TLS 在 HTTP 和 TCP 之间增加了一层加密，保证数据的<strong>机密性</strong>（加密）、<strong>完整性</strong>（防篡改）和<strong>身份验证</strong>（证书）。</p>
+
+  <h3>10.1 TLS 1.2 握手过程</h3>
+  <div class="diagram"><span class="hl-cyan">TLS 1.2 完整握手流程（2-RTT）：</span>
+
+<span class="hl-blue">客户端</span>                                              <span class="hl-green">服务器</span>
+  │                                                        │
+  │  ① <span class="hl-blue">ClientHello</span>                                       │
+  │  ──────────────────────────────────────────────▶       │
+  │  • 支持的 TLS 版本（如 TLS 1.2）                       │
+  │  • 支持的加密套件列表                                   │
+  │    (如 TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384)          │
+  │  • 客户端随机数（Client Random, 32字节）                │
+  │  • 支持的压缩方法                                       │
+  │  • SNI（Server Name Indication, 告诉服务器要访问哪个域名）│
+  │                                                        │
+  │  ② <span class="hl-green">ServerHello</span>                                       │
+  │  ◀──────────────────────────────────────────────       │
+  │  • 选定的 TLS 版本                                     │
+  │  • 选定的加密套件                                       │
+  │  • 服务器随机数（Server Random, 32字节）                │
+  │                                                        │
+  │  ③ <span class="hl-green">Certificate</span>（服务器证书）                          │
+  │  ◀──────────────────────────────────────────────       │
+  │  • 服务器的 X.509 证书（含公钥）                        │
+  │  • 证书链（服务器证书 → 中间CA → 根CA）                 │
+  │                                                        │
+  │  ④ <span class="hl-green">ServerKeyExchange</span>                                 │
+  │  ◀──────────────────────────────────────────────       │
+  │  • ECDHE 密钥交换参数（椭圆曲线参数 + 服务器临时公钥）  │
+  │                                                        │
+  │  ⑤ <span class="hl-green">ServerHelloDone</span>                                   │
+  │  ◀──────────────────────────────────────────────       │
+  │                                                        │
+  │  <span class="hl-orange">客户端验证服务器证书：</span>                                │
+  │  ├─ 证书是否过期？                                      │
+  │  ├─ 证书颁发者是否在信任链中？                           │
+  │  ├─ 证书域名是否匹配请求的 Host？                       │
+  │  └─ 证书签名是否有效？                                  │
+  │                                                        │
+  │  ⑥ <span class="hl-blue">ClientKeyExchange</span>                                 │
+  │  ──────────────────────────────────────────────▶       │
+  │  • 客户端临时公钥（ECDHE）                              │
+  │                                                        │
+  │  <span class="hl-purple">★ 双方用 ECDHE 算法计算出相同的 Pre-Master Secret</span>     │
+  │  <span class="hl-purple">★ 结合 Client Random + Server Random + Pre-Master</span>    │
+  │  <span class="hl-purple">  → 生成 Master Secret → 派生对称加密密钥</span>             │
+  │                                                        │
+  │  ⑦ <span class="hl-blue">ChangeCipherSpec</span> + <span class="hl-blue">Finished</span>                      │
+  │  ──────────────────────────────────────────────▶       │
+  │  （"从现在开始，我发的数据都用对称密钥加密了"）         │
+  │                                                        │
+  │  ⑧ <span class="hl-green">ChangeCipherSpec</span> + <span class="hl-green">Finished</span>                      │
+  │  ◀──────────────────────────────────────────────       │
+  │  （"我也是"）                                           │
+  │                                                        │
+  │ <span class="hl-green">═══════════ 加密通道建立完成 ═══════════════════</span>      │
+  │                                                        │
+  │  ⑨ 加密的 HTTP 请求/响应                                │
+  │  ◀══════════════════════════════════════════════▶       │</div>
+
+  <div class="info-card success">
+    <h5>🔑 为什么是"非对称加密 + 对称加密"混合使用？</h5>
+    <p><strong>非对称加密</strong>（RSA/ECDHE）用于密钥交换——因为它可以在不安全的信道上安全地协商出一个共享密钥。但它计算慢、开销大。</p>
+    <p><strong>对称加密</strong>（AES-GCM）用于实际数据加密——速度快几百倍，适合传输大量数据。</p>
+    <p>所以 TLS 的设计是：用非对称加密安全地交换对称密钥，然后用对称密钥加密所有后续通信。</p>
+  </div>
+
+  <h3>10.2 证书体系</h3>
+  <div class="diagram"><span class="hl-cyan">证书信任链（Certificate Chain）：</span>
+
+┌────────────────────────────────────────────────────┐
+│              <span class="hl-red">根 CA 证书 (Root CA)</span>                  │
+│   • 自签名证书，预装在操作系统/浏览器中             │
+│   • 如: DigiCert, Let's Encrypt, GlobalSign         │
+│   • 根 CA 的私钥极其宝贵，离线保存                  │
+└──────────────────────┬─────────────────────────────┘
+                       │ 签发
+                       ▼
+┌────────────────────────────────────────────────────┐
+│          <span class="hl-orange">中间 CA 证书 (Intermediate CA)</span>            │
+│   • 由根 CA 签发                                    │
+│   • 实际负责签发终端证书                             │
+│   • 避免直接使用根 CA 私钥（安全隔离）              │
+└──────────────────────┬─────────────────────────────┘
+                       │ 签发
+                       ▼
+┌────────────────────────────────────────────────────┐
+│        <span class="hl-green">服务器证书 (End-Entity Certificate)</span>         │
+│   • 绑定域名：CN=www.example.com                    │
+│   • 或通配符：CN=*.example.com                       │
+│   • SAN 扩展可包含多个域名                           │
+│   • 包含服务器公钥                                   │
+│   • 有效期通常 90天(Let's Encrypt) 或 1年            │
+└────────────────────────────────────────────────────┘
+
+<span class="hl-purple">验证过程：客户端从服务器证书开始，沿证书链向上验证，
+直到找到一个本地信任的根 CA 证书。任何一环验证失败 → 连接中断。</span></div>
+
+  <h4>Python 实战：HTTPS 与证书操作</h4>
+  <div class="code-block">
+    <div class="code-header"><span class="lang-tag">Python</span><span>https_tls_demo.py</span></div>
+    <pre><code class="language-python">import requests
+import ssl
+import socket
+from datetime import datetime
+
+# ── 1. 基本 HTTPS 请求（requests 自动验证证书）──
+resp = requests.get("https://www.google.com")
+print(f"HTTPS 请求成功: {resp.status_code}")
+
+# ── 2. 查看服务器证书详细信息 ──
+def get_certificate_info(hostname: str, port: int = 443) -> dict:
+    """获取服务器的 TLS 证书信息"""
+    context = ssl.create_default_context()
+    with socket.create_connection((hostname, port)) as sock:
+        with context.wrap_socket(sock, server_hostname=hostname) as ssock:
+            cert = ssock.getpeercert()
+            # 解析证书信息
+            return {
+                "subject": dict(x[0] for x in cert["subject"]),
+                "issuer": dict(x[0] for x in cert["issuer"]),
+                "version": cert["version"],
+                "serialNumber": cert["serialNumber"],
+                "notBefore": cert["notBefore"],
+                "notAfter": cert["notAfter"],
+                "subjectAltName": cert.get("subjectAltName", []),
+                "protocol": ssock.version(),      # TLS 版本
+                "cipher": ssock.cipher(),          # 加密套件
+            }
+
+info = get_certificate_info("www.google.com")
+print(f"\n=== 证书信息 ===")
+print(f"域名 (CN):    {info['subject'].get('commonName')}")
+print(f"颁发者:       {info['issuer'].get('organizationName')}")
+print(f"有效期:       {info['notBefore']} ~ {info['notAfter']}")
+print(f"TLS 版本:     {info['protocol']}")
+print(f"加密套件:     {info['cipher']}")
+print(f"SAN 域名:     {info['subjectAltName'][:3]}...")
+
+
+# ── 3. 跳过证书验证（仅限开发/测试环境！）──
+# 比如访问 Zabbix 的自签名证书
+import urllib3
+urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
+
+# verify=False 跳过证书验证（生产环境绝对不要这样做！）
+# resp = requests.get("https://zabbix.internal/api_jsonrpc.php", verify=False)
+
+# ── 4. 使用自定义 CA 证书 ──
+# 如果你的 Zabbix/NetBox 使用内部 CA 签发的证书
+# resp = requests.get(
+#     "https://zabbix.internal/api_jsonrpc.php",
+#     verify="/path/to/internal-ca-bundle.crt"  # 指定 CA 证书路径
+# )
+
+# ── 5. 客户端证书认证（mTLS）──
+# 服务器不仅验证客户端的 TLS 连接，还要求客户端提供证书
+# resp = requests.get(
+#     "https://secure-api.example.com/data",
+#     cert=("/path/to/client.crt", "/path/to/client.key"),
+#     verify="/path/to/ca-bundle.crt"
+# )</code></pre>
+  </div>
+
+  <div class="info-card">
+    <h5>💡 NGINX 中的 HTTPS 配置要点</h5>
+    <p>你在大纲中提到了 NGINX 激活 SSL、HTTP2 和 HSTS，以下是核心配置说明：</p>
+    <p><code>ssl_certificate</code> 指定证书链文件（服务器证书 + 中间CA）；<code>ssl_certificate_key</code> 指定私钥；<code>ssl_protocols TLSv1.2 TLSv1.3</code> 只允许安全的 TLS 版本；<code>add_header Strict-Transport-Security "max-age=31536000"</code> 启用 HSTS，强制浏览器使用 HTTPS；<code>listen 443 ssl http2</code> 同时启用 SSL 和 HTTP/2。</p>
+  </div>
+</section>
+
+<div class="sep"></div>
+
+<!-- ╔══════════════════════════════════════════════════════════════════════════════════════════════╗
+     ║  CHAPTER 11: HTTP 认证机制                                                                  ║
+     ╚══════════════════════════════════════════════════════════════════════════════════════════════╝ -->
+<section id="ch11">
+  <span class="section-label">Chapter 11</span>
+  <h2>HTTP 认证机制</h2>
+
+  <h3>11.1 认证方式对比</h3>
+  <div class="diagram"><span class="hl-cyan">四种 HTTP 认证方式对比：</span>
+
+┌──────────────┬──────────────────────────────────────────────────────┐
+│  <span class="hl-blue">BASIC</span>       │ 用户名:密码 → Base64 编码 → Authorization 头发送     │
+│  (HTTP/1.0)  │ <span class="hl-red">极不安全</span>：Base64 不是加密，可逆的！必须配合 HTTPS    │
+│              │ Authorization: Basic dXNlcjpwYXNz                    │
+├──────────────┼──────────────────────────────────────────────────────┤
+│  <span class="hl-green">DIGEST</span>      │ 密码不明文传输，使用 nonce + MD5 哈希                 │
+│  (HTTP/1.1)  │ 比 BASIC 安全，但 MD5 已不推荐，实际使用较少          │
+├──────────────┼──────────────────────────────────────────────────────┤
+│  <span class="hl-orange">Bearer</span>      │ 基于 Token（通常是 JWT）的认证                       │
+│  (OAuth 2.0) │ Authorization: Bearer eyJhbGci...                    │
+│              │ <span class="hl-green">目前最主流</span>的 REST API 认证方式                      │
+├──────────────┼──────────────────────────────────────────────────────┤
+│  <span class="hl-purple">表单认证</span>    │ HTML 表单提交用户名/密码 → 服务器验证 → 下发 Cookie  │
+│  (FormBase)  │ 配合 Session 使用，是网站登录的标准方式                │
+│              │ 与 HTTP 协议本身无关，是应用层实现                     │
+└──────────────┴──────────────────────────────────────────────────────┘</div>
+
+  <h3>11.2 CSRF 攻击与防御</h3>
+  <p><strong>CSRF</strong>（Cross-Site Request Forgery，跨站请求伪造）利用用户已登录的 Cookie，在用户不知情的情况下发送恶意请求。</p>
+
+  <div class="diagram"><span class="hl-red">CSRF 攻击原理：</span>
+
+① 用户登录 bank.com，浏览器保存了 Cookie
+② 用户访问恶意网站 evil.com
+③ evil.com 页面中暗藏代码：
+   <span class="hl-red">&lt;img src="https://bank.com/transfer?to=attacker&amount=10000"&gt;</span>
+④ 浏览器自动携带 bank.com 的 Cookie 发送请求！
+⑤ 银行服务器看到合法 Cookie，认为是用户本人操作 → 转账成功
+
+<span class="hl-green">防御措施：</span>
+┌────────────────────────────────────────────────────────┐
+│ ① <span class="hl-green">CSRF Token</span>                                          │
+│   服务器生成随机 Token 嵌入表单，提交时验证             │
+│   攻击者无法获得这个 Token                              │
+│                                                        │
+│ ② <span class="hl-green">SameSite Cookie</span>                                     │
+│   Set-Cookie: session=abc; SameSite=Strict             │
+│   浏览器不会在跨站请求中发送该 Cookie                   │
+│                                                        │
+│ ③ <span class="hl-green">检查 Referer/Origin 头</span>                               │
+│   服务器检查请求来源是否是自己的域名                    │
+└────────────────────────────────────────────────────────┘
+
+<span class="hl-cyan">XSS vs CSRF 区别：</span>
+XSS = 在你的网站注入恶意脚本（攻击用户浏览器）
+CSRF = 利用用户的身份在你的网站执行操作（攻击服务器）</div>
+
+  <h4>Python 实战：认证实现</h4>
+  <div class="code-block">
+    <div class="code-header"><span class="lang-tag">Python</span><span>auth_demo.py</span></div>
+    <pre><code class="language-python">import requests
+import base64
+
+# ── 1. Basic 认证 ──
+# 手动构造
+credentials = base64.b64encode(b"admin:password123").decode()
+resp = requests.get(
+    "https://httpbin.org/basic-auth/admin/password123",
+    headers={"Authorization": f"Basic {credentials}"}
+)
+# 或者用 requests 内置支持（推荐）
+resp = requests.get(
+    "https://httpbin.org/basic-auth/admin/password123",
+    auth=("admin", "password123")
+)
+print(f"Basic Auth: {resp.status_code}")  # 200
+
+# ── 2. Bearer Token (JWT) 认证 ──
+# 这是 REST API 最常用的认证方式
+JWT_TOKEN = "eyJhbGciOiJIUzI1NiJ9.eyJ1c2VyIjoiYWRtaW4ifQ.xxx"
+
+# 方式1：直接设置 Header
+resp = requests.get(
+    "https://httpbin.org/bearer",
+    headers={"Authorization": f"Bearer {JWT_TOKEN}"}
+)
+
+# 方式2：创建自定义 Auth 类（适合所有请求复用）
+class BearerAuth(requests.auth.AuthBase):
+    """自定义 Bearer Token 认证类"""
+    def __init__(self, token: str):
+        self.token = token
+
+    def __call__(self, r):
+        r.headers["Authorization"] = f"Bearer {self.token}"
+        return r
+
+# 使用自定义 Auth（代码更优雅）
+session = requests.Session()
+session.auth = BearerAuth(JWT_TOKEN)
+resp = session.get("https://httpbin.org/bearer")
+print(f"Bearer Auth: {resp.status_code}")
+
+# ── 3. 表单认证（Form-Based）+ CSRF Token ──
+"""
+Django 中的典型实现：
+
+# views.py
+from django.middleware.csrf import get_token
+
+def login_page(request):
+    if request.method == 'GET':
+        # 返回登录页面时，生成 CSRF Token
+        csrf_token = get_token(request)
+        return render(request, 'login.html', {'csrf_token': csrf_token})
+
+    elif request.method == 'POST':
+        # Django 自动验证 CSRF Token（通过中间件）
+        username = request.POST['username']
+        password = request.POST['password']
+        user = authenticate(username=username, password=password)
+        if user:
+            login(request, user)
+            return redirect('/dashboard/')
+        return HttpResponse('认证失败', status=401)
+"""
+
+# 用 requests 模拟表单登录（含 CSRF Token）
+session = requests.Session()
+# 1. 先 GET 登录页面，获取 CSRF Token
+login_page = session.get("https://example.com/login/")
+# 2. 从响应中提取 CSRF Token（实际中用 BeautifulSoup 解析 HTML）
+# csrf_token = extract_csrf_from_html(login_page.text)
+# 3. POST 登录，带上 CSRF Token
+# session.post("https://example.com/login/", data={
+#     "username": "admin",
+#     "password": "secret",
+#     "csrfmiddlewaretoken": csrf_token
+# })</code></pre>
+  </div>
+</section>
+
+<div class="sep"></div>
+
+<!-- ╔══════════════════════════════════════════════════════════════════════════════════════════════╗
+     ║  CHAPTER 12: CORS                                                                           ║
+     ╚══════════════════════════════════════════════════════════════════════════════════════════════╝ -->
+<section id="ch12">
+  <span class="section-label">Chapter 12</span>
+  <h2>CORS 跨域资源共享</h2>
+
+  <h3>12.1 同源策略与跨域问题</h3>
+  <p>浏览器的<strong>同源策略</strong>（Same-Origin Policy）规定：一个源（origin = 协议 + 域名 + 端口）下的 JavaScript 只能访问同源的资源。这是浏览器的安全机制。</p>
+  <p>当你的前端（如 React，运行在 <code>http://localhost:3000</code>）要请求后端 API（如 Django，运行在 <code>http://localhost:8000</code>）时，端口不同就是跨域，浏览器会阻止这个请求——除非后端明确允许。</p>
+
+  <div class="diagram"><span class="hl-cyan">CORS 预检请求（Preflight）流程：</span>
+
+<span class="hl-blue">浏览器 (React:3000)</span>                           <span class="hl-green">服务器 (Django:8000)</span>
+     │                                                │
+     │  ① <span class="hl-orange">预检请求（OPTIONS）</span>                           │
+     │  OPTIONS /api/circuits HTTP/1.1                 │
+     │  Origin: http://localhost:3000                  │
+     │  Access-Control-Request-Method: POST            │
+     │  Access-Control-Request-Headers: Content-Type   │
+     │  ──────────────────────────────────────▶        │
+     │                                                │
+     │  ② <span class="hl-green">预检响应</span>                                     │
+     │  ◀──────────────────────────────────────        │
+     │  HTTP/1.1 204 No Content                        │
+     │  <span class="hl-green">Access-Control-Allow-Origin: http://localhost:3000</span>│
+     │  <span class="hl-green">Access-Control-Allow-Methods: GET, POST, PUT</span>     │
+     │  <span class="hl-green">Access-Control-Allow-Headers: Content-Type</span>       │
+     │  <span class="hl-green">Access-Control-Max-Age: 86400</span>  (缓存预检24小时) │
+     │                                                │
+     │  ③ <span class="hl-blue">实际请求</span>（预检通过后才发送）                   │
+     │  POST /api/circuits HTTP/1.1                    │
+     │  Origin: http://localhost:3000                  │
+     │  Content-Type: application/json                 │
+     │  {"name": "SH-BJ-01", "bandwidth": "10G"}      │
+     │  ──────────────────────────────────────▶        │
+     │                                                │
+     │  ④ 响应                                         │
+     │  ◀──────────────────────────────────────        │
+     │  HTTP/1.1 201 Created                           │
+     │  Access-Control-Allow-Origin: http://localhost:3000│
+
+<span class="hl-red">注意：预检请求只在以下情况触发：</span>
+• 方法不是 GET/HEAD/POST
+• Content-Type 不是 application/x-www-form-urlencoded, multipart/form-data, text/plain
+• 使用了自定义 Header
+• 简单请求（Simple Request）不需要预检，直接发送</div>
+
+  <h3>12.2 CORS 响应头详解</h3>
+  <table>
+    <tr><th>响应头</th><th>说明</th></tr>
+    <tr><td><code>Access-Control-Allow-Origin</code></td><td>允许的源。<code>*</code> 允许所有，或指定具体域名</td></tr>
+    <tr><td><code>Access-Control-Allow-Methods</code></td><td>允许的 HTTP 方法</td></tr>
+    <tr><td><code>Access-Control-Allow-Headers</code></td><td>允许的自定义请求头</td></tr>
+    <tr><td><code>Access-Control-Allow-Credentials</code></td><td>是否允许携带 Cookie（设为 true 时，Allow-Origin 不能用 *）</td></tr>
+    <tr><td><code>Access-Control-Max-Age</code></td><td>预检请求的缓存时间（秒）</td></tr>
+  </table>
+
+  <div class="code-block">
+    <div class="code-header"><span class="lang-tag">Python</span><span>Django CORS 配置</span></div>
+    <pre><code class="language-python"># ── Django 中配置 CORS（使用 django-cors-headers）──
+# pip install django-cors-headers
+
+# settings.py
+INSTALLED_APPS = [
+    ...
+    'corsheaders',
+]
+
+MIDDLEWARE = [
+    'corsheaders.middleware.CorsMiddleware',  # 必须放在最前面
+    'django.middleware.common.CommonMiddleware',
+    ...
+]
+
+# 方式1：允许指定域名（推荐用于生产环境）
+CORS_ALLOWED_ORIGINS = [
+    "http://localhost:3000",       # React 开发服务器
+    "https://bandwidth.example.com",  # 生产环境前端
+]
+
+# 方式2：允许所有域名（仅限开发环境！）
+# CORS_ALLOW_ALL_ORIGINS = True
+
+# 允许携带 Cookie（跨域请求带 Session）
+CORS_ALLOW_CREDENTIALS = True
+
+# 允许的自定义请求头
+CORS_ALLOW_HEADERS = [
+    'accept', 'authorization', 'content-type',
+    'x-csrftoken', 'x-requested-with',
+]
+
+# 预检请求缓存时间
+CORS_PREFLIGHT_MAX_AGE = 86400  # 24小时</code></pre>
+  </div>
+</section>
+
+<div class="sep"></div>
+
+<!-- ╔══════════════════════════════════════════════════════════════════════════════════════════════╗
+     ║  CHAPTER 13: HTTP 连接管理与性能优化                                                        ║
+     ╚══════════════════════════════════════════════════════════════════════════════════════════════╝ -->
+<section id="ch13">
+  <span class="section-label">Chapter 13</span>
+  <h2>HTTP 连接管理与性能优化</h2>
+
+  <h3>13.1 HTTP/1.0 → HTTP/1.1 连接演进</h3>
+  <div class="diagram"><span class="hl-cyan">连接管理方式演进：</span>
+
+<span class="hl-red">HTTP/1.0 短连接</span>（每个请求都新建 TCP 连接）
+────────────────────────────────────────────────────
+客户端                              服务器
+  │── TCP 握手 ──▶│                    │
+  │── GET /a.html ▶│                   │
+  │◀── 响应 ──────│                    │
+  │── TCP 挥手 ──▶│                    │  ← 连接关闭！
+  │                                    │
+  │── TCP 握手 ──▶│                    │  ← 重新建立！
+  │── GET /b.css ──▶│                  │
+  │◀── 响应 ──────│                    │
+  │── TCP 挥手 ──▶│                    │  ← 又关闭！
+  │                                    │
+  <span class="hl-red">问题：每个请求都要 TCP 三次握手 + 四次挥手
+  加上 TLS 握手的话，延迟更严重</span>
+
+<span class="hl-green">HTTP/1.1 持久连接</span>（Keep-Alive，默认开启）
+────────────────────────────────────────────────────
+客户端                              服务器
+  │── TCP 握手 ──▶│                    │
+  │── TLS 握手 ──▶│                    │
+  │                                    │
+  │── GET /a.html ▶│                   │  ┐
+  │◀── 响应 ──────│                    │  │
+  │                                    │  │ 同一个
+  │── GET /b.css ──▶│                  │  │ TCP 连接
+  │◀── 响应 ──────│                    │  │
+  │                                    │  │
+  │── GET /c.js ───▶│                  │  │
+  │◀── 响应 ──────│                    │  ┘
+  │                                    │
+  │── TCP 挥手 ──▶│                    │  ← 一段时间无请求后才关闭
+
+  <span class="hl-green">优点：省去了大量 TCP/TLS 握手开销</span>
+
+<span class="hl-orange">HTTP/1.1 管道化</span>（Pipelining，理论上）
+────────────────────────────────────────────────────
+客户端                              服务器
+  │── GET /a ──▶│                      │
+  │── GET /b ──▶│   ← 不等 /a 响应     │
+  │── GET /c ──▶│     就发送后续请求    │
+  │◀── 响应 /a ──│                     │  ← 但响应必须按顺序返回！
+  │◀── 响应 /b ──│                     │
+  │◀── 响应 /c ──│                     │
+
+  <span class="hl-red">问题：队头阻塞（Head-of-Line Blocking）
+  如果 /a 响应很慢，/b 和 /c 必须等着
+  → 实际浏览器基本不使用管道化
+  → HTTP/2 的多路复用才真正解决了这个问题</span></div>
+
+  <h4>Python 实战：连接复用</h4>
+  <div class="code-block">
+    <div class="code-header"><span class="lang-tag">Python</span><span>connection_pooling.py</span></div>
+    <pre><code class="language-python">import requests
+from requests.adapters import HTTPAdapter
+from urllib3.util.retry import Retry
+import time
+
+# ── 不使用 Session（每次新建连接）──
+start = time.time()
+for i in range(10):
+    requests.get("https://httpbin.org/get")  # 每次都新建 TCP+TLS
+elapsed_no_session = time.time() - start
+
+# ── 使用 Session（连接复用）──
+session = requests.Session()
+start = time.time()
+for i in range(10):
+    session.get("https://httpbin.org/get")  # 复用同一个 TCP 连接
+elapsed_session = time.time() - start
+
+print(f"无 Session: {elapsed_no_session:.2f}s")
+print(f"有 Session: {elapsed_session:.2f}s")
+print(f"性能提升: {elapsed_no_session/elapsed_session:.1f}x")
+
+# ── 配置连接池和重试策略（生产环境推荐）──
+session = requests.Session()
+
+# 配置重试策略
+retry_strategy = Retry(
+    total=3,                    # 最多重试 3 次
+    backoff_factor=1,           # 重试间隔：1s, 2s, 4s（指数退避）
+    status_forcelist=[502, 503, 504],  # 这些状态码触发重试
+    allowed_methods=["GET", "HEAD"],   # 只有幂等方法才重试
+)
+
+# 配置连接池
+adapter = HTTPAdapter(
+    max_retries=retry_strategy,
+    pool_connections=10,     # 连接池大小（不同主机）
+    pool_maxsize=20,         # 每个主机的最大连接数
+    pool_block=True,         # 池满时阻塞等待
+)
+
+# 挂载 adapter
+session.mount("http://", adapter)
+session.mount("https://", adapter)
+
+# 现在这个 session 具备：连接复用 + 自动重试 + 连接池
+resp = session.get("https://httpbin.org/get")
+print(f"状态码: {resp.status_code}")</code></pre>
+  </div>
+</section>
+
+<div class="sep"></div>
+
+<!-- ╔══════════════════════════════════════════════════════════════════════════════════════════════╗
+     ║  CHAPTER 14: HTTP/2 & HTTP/3                                                                ║
+     ╚══════════════════════════════════════════════════════════════════════════════════════════════╝ -->
+<section id="ch14">
+  <span class="section-label">Chapter 14</span>
+  <h2>HTTP/2 & HTTP/3 演进</h2>
+
+  <h3>14.1 HTTP/2 核心特性</h3>
+  <p>HTTP/2 是对 HTTP/1.1 的重大性能升级。它没有改变 HTTP 的语义（方法、状态码、首部都没变），但彻底改变了数据在网络上的传输方式。</p>
+
+  <div class="diagram"><span class="hl-cyan">HTTP/2 五大核心特性：</span>
+
+<span class="hl-blue">① 二进制分帧层（Binary Framing Layer）</span>
+────────────────────────────────────────────────────────────
+HTTP/1.1: 纯文本协议      HTTP/2: 二进制帧协议
+
+GET /api HTTP/1.1         ┌────────┬──────────┐
+Host: example.com   →     │ Length │ Type     │
+Accept: */*               │ Flags  │ StreamID │
+                          │ Payload ...       │
+                          └───────────────────┘
+
+<span class="hl-purple">所有 HTTP 消息被拆分成更小的 "帧(Frame)"，每个帧都有流ID</span>
+
+<span class="hl-green">② 多路复用（Multiplexing）——最重要的特性！</span>
+────────────────────────────────────────────────────────────
+HTTP/1.1: 请求必须排队             HTTP/2: 请求并行交错
+
+  │── GET /a ──▶│                    │── <span class="hl-blue">帧A1</span> ──▶│
+  │◀── 响应 /a ──│                   │── <span class="hl-green">帧B1</span> ──▶│
+  │── GET /b ──▶│  ← 等 /a 完成     │── <span class="hl-blue">帧A2</span> ──▶│  ← 交错发送！
+  │◀── 响应 /b ──│                   │◀── <span class="hl-green">帧B1</span> ──│    不阻塞！
+  │── GET /c ──▶│  ← 等 /b 完成     │── <span class="hl-orange">帧C1</span> ──▶│
+  │◀── 响应 /c ──│                   │◀── <span class="hl-blue">帧A2</span> ──│
+                                     │◀── <span class="hl-orange">帧C1</span> ──│
+
+  <span class="hl-purple">一个 TCP 连接上同时承载多个 "流(Stream)"
+  每个流对应一个请求-响应对
+  不同流的帧可以交错传输 → 消除队头阻塞</span>
+
+<span class="hl-orange">③ 头部压缩（HPACK）</span>
+────────────────────────────────────────────────────────────
+HTTP/1.1 每次请求都发送完整的头部（常有冗余）：
+  Host: api.example.com          │ 每次都重复发送
+  Accept: application/json       │ 每次都重复发送
+  Cookie: session_id=abc123      │ 每次都重复发送
+
+HTTP/2 使用 HPACK 压缩：
+  • 静态表：61个常见头部（:method GET, :status 200 等）
+  • 动态表：连接期间自动索引已发送的头部
+  • 第二次请求相同头部时，只需发送索引号（1个字节）
+  → 头部大小减少 85%~90%
+
+<span class="hl-red">④ 服务器推送（Server Push）</span>
+────────────────────────────────────────────────────────────
+浏览器请求 index.html → 服务器不仅返回 HTML，
+还主动推送 CSS 和 JS（因为服务器知道你一定需要它们）
+
+  │── GET /index.html ──▶│
+  │◀── 响应 index.html ──│
+  │◀── 推送 style.css ───│  ← 浏览器还没请求呢！
+  │◀── 推送 app.js ──────│  ← 提前推送，省去请求时间
+
+  <span class="hl-red">注意：Server Push 实际使用有争议，Chrome 105 已移除支持</span>
+
+<span class="hl-purple">⑤ ALPN 协议协商</span>
+────────────────────────────────────────────────────────────
+在 TLS 握手期间通过 ALPN 扩展协商 HTTP 版本
+ClientHello → ALPN: [h2, http/1.1]  （客户端支持的协议列表）
+ServerHello → ALPN: h2              （服务器选择 h2）
+→ 无需额外往返即可确定使用 HTTP/2</div>
+
+  <h3>14.2 HTTP/2 的问题：TCP 层的队头阻塞</h3>
+  <div class="diagram"><span class="hl-red">HTTP/2 没有完全解决的问题：</span>
+
+虽然 HTTP/2 在应用层消除了队头阻塞，
+但 TCP 层的队头阻塞依然存在：
+
+TCP 是按序传输的——如果一个 TCP 包丢失，
+后续所有包都必须等待该包重传成功：
+
+  ┌─────┐ ┌─────┐ ┌─────┐ ┌─────┐ ┌─────┐
+  │ 包1 │ │ 包2 │ │<span class="hl-red">包3 ✗</span>│ │ 包4 │ │ 包5 │
+  └─────┘ └─────┘ └─────┘ └─────┘ └─────┘
+    OK      OK     <span class="hl-red">丢失!</span>   <span class="hl-orange">等待...</span>  <span class="hl-orange">等待...</span>
+
+包3 丢失 → 包4、包5 即使已到达，也不能交付给应用层
+→ 所有流都被阻塞（即使包4、包5属于不同的流）
+
+<span class="hl-green">这就是 HTTP/3 要解决的核心问题 →</span></div>
+
+  <h3>14.3 HTTP/3 与 QUIC</h3>
+  <div class="diagram"><span class="hl-cyan">HTTP/3 = HTTP + QUIC（基于 UDP）</span>
+
+┌─────────────────────────────────────────────────────────┐
+│                   协议栈对比                              │
+│                                                         │
+│     HTTP/1.1 & HTTP/2          HTTP/3                   │
+│   ┌─────────────────┐    ┌─────────────────┐           │
+│   │    HTTP          │    │    HTTP          │           │
+│   ├─────────────────┤    ├─────────────────┤           │
+│   │    TLS 1.2/1.3   │    │                 │           │
+│   ├─────────────────┤    │    <span class="hl-green">QUIC</span>          │           │
+│   │    TCP            │    │  (含TLS 1.3)   │           │
+│   ├─────────────────┤    ├─────────────────┤           │
+│   │    IP             │    │    <span class="hl-orange">UDP</span>          │           │
+│   └─────────────────┘    ├─────────────────┤           │
+│                          │    IP             │           │
+│                          └─────────────────┘           │
+│                                                         │
+│   QUIC 的关键优势：                                      │
+│                                                         │
+│   <span class="hl-green">1. 无队头阻塞</span>                                        │
+│      每个流独立传输，包丢失只影响自己的流               │
+│      （因为 QUIC 在 UDP 上自己实现了多路复用）          │
+│                                                         │
+│   <span class="hl-green">2. 0-RTT 连接建立</span>                                    │
+│      首次连接: 1-RTT（QUIC 握手 + TLS 握手合并）       │
+│      后续连接: 0-RTT（缓存了密钥，立即发送数据）        │
+│      对比 TCP+TLS: 需要 3-RTT                           │
+│                                                         │
+│   <span class="hl-green">3. 连接迁移</span>                                           │
+│      连接用 Connection ID 标识（不是 IP:Port 四元组）   │
+│      Wi-Fi ↔ 4G 切换时，连接不会断！                    │
+│                                                         │
+│   <span class="hl-green">4. 内置 TLS 1.3</span>                                      │
+│      加密是协议的一部分，不是可选的                      │
+└─────────────────────────────────────────────────────────┘</div>
+
+  <h4>Python 实战：检测 HTTP/2 支持</h4>
+  <div class="code-block">
+    <div class="code-header"><span class="lang-tag">Python</span><span>http2_check.py</span></div>
+    <pre><code class="language-python">import subprocess
+
+# ── 1. 使用 curl 检查 HTTP/2 支持 ──
+# （Python 的 requests 库默认不支持 HTTP/2，需要 httpx）
+def check_http2_with_curl(url: str) -> str:
+    """使用 curl 检查服务器支持的 HTTP 版本"""
+    result = subprocess.run(
+        ["curl", "-sI", "--http2", url],
+        capture_output=True, text=True
+    )
+    for line in result.stdout.split("\n"):
+        if line.startswith("HTTP/"):
+            return line.strip()
+    return "未知"
+
+# ── 2. 使用 httpx 发送 HTTP/2 请求（推荐）──
+# pip install httpx[http2]
+"""
+import httpx
+
+# HTTP/2 客户端
+async def http2_request():
+    async with httpx.AsyncClient(http2=True) as client:
+        resp = await client.get("https://www.google.com")
+        print(f"HTTP 版本: {resp.http_version}")  # HTTP/2
+        print(f"状态码: {resp.status_code}")
+"""
+
+# ── 3. 检查 ALPN 协商结果 ──
+import ssl
+import socket
+
+def check_alpn(hostname: str) -> str:
+    """检查 TLS ALPN 协商结果"""
+    ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+    ctx.load_default_certs()
+    ctx.set_alpn_protocols(["h2", "http/1.1"])  # 客户端偏好列表
+
+    with socket.create_connection((hostname, 443)) as sock:
+        with ctx.wrap_socket(sock, server_hostname=hostname) as ssock:
+            proto = ssock.selected_alpn_protocol()
+            print(f"TLS 版本: {ssock.version()}")
+            print(f"ALPN 协商结果: {proto}")
+            return proto
+
+check_alpn("www.google.com")</code></pre>
+  </div>
+</section>
+
+<div class="sep"></div>
+
+<!-- ╔══════════════════════════════════════════════════════════════════════════════════════════════╗
+     ║  CHAPTER 15: REST & RESTful API                                                             ║
+     ╚══════════════════════════════════════════════════════════════════════════════════════════════╝ -->
+<section id="ch15">
+  <span class="section-label">Chapter 15</span>
+  <h2>REST & RESTful API 设计</h2>
+
+  <p>REST（Representational State Transfer，表述性状态转移）是一种软件架构风格。符合 REST 原则设计的 API 就叫 <strong>RESTful API</strong>。它充分利用了 HTTP 协议本身的语义。</p>
+
+  <h3>15.1 REST 的核心约束</h3>
+  <div class="diagram"><span class="hl-cyan">REST 六大约束：</span>
+
+┌────────────────────────────────────────────────────────────────┐
+│ <span class="hl-blue">① 客户端-服务器分离</span>                                           │
+│    前端和后端独立开发、独立部署                                  │
+│                                                                │
+│ <span class="hl-green">② 无状态 (Stateless)</span>                                          │
+│    每个请求都包含所有必要信息，服务器不存储客户端状态            │
+│    （Token/API Key 随每次请求发送）                              │
+│                                                                │
+│ <span class="hl-orange">③ 可缓存 (Cacheable)</span>                                         │
+│    响应必须声明是否可缓存（通过 Cache-Control 等头部）          │
+│                                                                │
+│ <span class="hl-purple">④ 统一接口 (Uniform Interface)</span>  ← REST 的核心！               │
+│    • 资源标识 (URI)：每个资源有唯一的 URI                      │
+│    • 通过表述操作资源：JSON/XML 就是资源的"表述"               │
+│    • 自描述消息：每个消息都包含理解它所需的信息                 │
+│    • HATEOAS：超媒体驱动应用状态转移                            │
+│                                                                │
+│ <span class="hl-red">⑤ 分层系统 (Layered System)</span>                                   │
+│    客户端不需要知道连接的是真正的服务器还是负载均衡/CDN         │
+│                                                                │
+│ <span class="hl-pink">⑥ 按需代码 (Code on Demand)</span>  ← 唯一可选约束                   │
+│    服务器可以返回可执行代码（如 JavaScript）                    │
+└────────────────────────────────────────────────────────────────┘</div>
+
+  <h3>15.2 RESTful API 设计实践</h3>
+  <p>以你的带宽管理平台为例，设计一套 RESTful API：</p>
+
+  <div class="diagram"><span class="hl-cyan">带宽管理平台 RESTful API 设计：</span>
+
+<span class="hl-blue">资源URI设计（名词复数，层级关系）：</span>
+
+  /api/v1/<span class="hl-green">circuits</span>                          ← 电路资源集合
+  /api/v1/<span class="hl-green">circuits</span>/{id}                     ← 单个电路资源
+  /api/v1/<span class="hl-green">circuits</span>/{id}/<span class="hl-orange">traffic</span>              ← 电路的流量数据（子资源）
+  /api/v1/<span class="hl-green">circuits</span>/{id}/<span class="hl-orange">traffic</span>/history      ← 流量历史
+  /api/v1/<span class="hl-purple">providers</span>                          ← 运营商资源
+  /api/v1/<span class="hl-purple">providers</span>/{id}/circuits            ← 某运营商的电路
+
+<span class="hl-blue">HTTP 方法映射 CRUD 操作：</span>
+
+┌──────────────────────────────────┬────────┬────────┬───────────────┐
+│ URI                              │ 方法   │ 操作   │ 说明          │
+├──────────────────────────────────┼────────┼────────┼───────────────┤
+│ /api/v1/circuits                 │ <span class="hl-green">GET</span>    │ 查询   │ 获取电路列表  │
+│ /api/v1/circuits                 │ <span class="hl-orange">POST</span>   │ 创建   │ 新增电路      │
+│ /api/v1/circuits/42              │ <span class="hl-green">GET</span>    │ 查询   │ 获取单个电路  │
+│ /api/v1/circuits/42              │ <span class="hl-blue">PUT</span>    │ 全量更新│ 替换电路信息  │
+│ /api/v1/circuits/42              │ <span class="hl-purple">PATCH</span>  │ 部分更新│ 修改部分字段  │
+│ /api/v1/circuits/42              │ <span class="hl-red">DELETE</span> │ 删除   │ 删除电路      │
+│ /api/v1/circuits/42/traffic      │ <span class="hl-green">GET</span>    │ 查询   │ 获取流量数据  │
+└──────────────────────────────────┴────────┴────────┴───────────────┘
+
+<span class="hl-blue">查询参数设计：</span>
+
+  GET /api/v1/circuits?<span class="hl-green">status</span>=active            ← 过滤
+  GET /api/v1/circuits?<span class="hl-orange">sort</span>=bandwidth&order=desc ← 排序
+  GET /api/v1/circuits?<span class="hl-purple">page</span>=2&<span class="hl-purple">page_size</span>=20      ← 分页
+  GET /api/v1/circuits?<span class="hl-cyan">fields</span>=id,name,bandwidth  ← 字段筛选
+  GET /api/v1/circuits?<span class="hl-red">search</span>=beijing            ← 搜索
+
+<span class="hl-blue">响应格式规范：</span>
+
+  成功响应 (200):
+  {
+    "data": [...],
+    "meta": {"total": 42, "page": 2, "page_size": 20},
+    "links": {
+      "self": "/api/v1/circuits?page=2",
+      "next": "/api/v1/circuits?page=3",
+      "prev": "/api/v1/circuits?page=1"
+    }
+  }
+
+  错误响应 (400/404/500):
+  {
+    "error": {
+      "code": "CIRCUIT_NOT_FOUND",
+      "message": "电路 ID 42 不存在",
+      "details": [...]
+    }
+  }</div>
+
+  <h4>Python 实战：Django REST Framework 快速示例</h4>
+  <div class="code-block">
+    <div class="code-header"><span class="lang-tag">Python</span><span>drf_example.py — Django REST Framework</span></div>
+    <pre><code class="language-python"># ── models.py ──
+from django.db import models
+
+class Circuit(models.Model):
+    """电路模型（对应 NetBox 中的 Circuit）"""
+    name = models.CharField(max_length=100, verbose_name="电路名称")
+    cid = models.CharField(max_length=50, unique=True, verbose_name="电路ID")
+    bandwidth = models.CharField(max_length=20, verbose_name="带宽")
+    provider = models.CharField(max_length=100, verbose_name="运营商")
+    status = models.CharField(
+        max_length=20,
+        choices=[("active", "在用"), ("planned", "规划中"), ("decommissioned", "已下线")],
+        default="active"
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+
+# ── serializers.py ──
+from rest_framework import serializers
+
+class CircuitSerializer(serializers.ModelSerializer):
+    """电路序列化器：将 Model 实例 ↔ JSON"""
+    class Meta:
+        model = Circuit
+        fields = ["id", "name", "cid", "bandwidth", "provider", "status",
+                  "created_at", "updated_at"]
+        read_only_fields = ["id", "created_at", "updated_at"]
+
+
+# ── views.py ──
+from rest_framework import viewsets, filters
+from rest_framework.decorators import action
+from rest_framework.response import Response
+from django_filters.rest_framework import DjangoFilterBackend
+
+class CircuitViewSet(viewsets.ModelViewSet):
+    """
+    电路的 CRUD ViewSet —— DRF 自动映射 HTTP 方法到操作：
+
+    GET    /api/v1/circuits/       → list()    获取列表
+    POST   /api/v1/circuits/       → create()  创建
+    GET    /api/v1/circuits/{id}/  → retrieve() 获取详情
+    PUT    /api/v1/circuits/{id}/  → update()  全量更新
+    PATCH  /api/v1/circuits/{id}/  → partial_update() 部分更新
+    DELETE /api/v1/circuits/{id}/  → destroy() 删除
+    """
+    queryset = Circuit.objects.all()
+    serializer_class = CircuitSerializer
+
+    # 过滤、搜索、排序
+    filter_backends = [DjangoFilterBackend, filters.SearchFilter, filters.OrderingFilter]
+    filterset_fields = ["status", "provider"]       # ?status=active&provider=CT
+    search_fields = ["name", "cid"]                 # ?search=beijing
+    ordering_fields = ["bandwidth", "created_at"]   # ?ordering=-created_at
+
+    # 自定义动作：获取电路的流量数据
+    @action(detail=True, methods=["get"], url_path="traffic")
+    def get_traffic(self, request, pk=None):
+        """GET /api/v1/circuits/{id}/traffic/"""
+        circuit = self.get_object()
+        # 这里可以调用 Zabbix API 获取流量数据
+        traffic_data = {
+            "circuit": circuit.cid,
+            "current_in": "4.2 Gbps",
+            "current_out": "3.8 Gbps",
+            "peak_in_24h": "8.1 Gbps",
+            "utilization": "42%",
+        }
+        return Response(traffic_data)
+
+
+# ── urls.py ──
+from rest_framework.routers import DefaultRouter
+
+router = DefaultRouter()
+router.register(r"circuits", CircuitViewSet, basename="circuit")
+# 自动生成所有 CRUD URL！
+# /api/v1/circuits/
+# /api/v1/circuits/{id}/
+# /api/v1/circuits/{id}/traffic/
+
+urlpatterns = [
+    path("api/v1/", include(router.urls)),
+]</code></pre>
+  </div>
+</section>
+
+<div class="sep"></div>
+
+<!-- ╔══════════════════════════════════════════════════════════════════════════════════════════════╗
+     ║  CHAPTER 16: Python 实战综合                                                                ║
+     ╚══════════════════════════════════════════════════════════════════════════════════════════════╝ -->
+<section id="ch16">
+  <span class="section-label">Chapter 16</span>
+  <h2>Python 实战：构建 HTTP 应用</h2>
+
+  <h3>16.1 Python HTTP 生态全景</h3>
+  <div class="diagram"><span class="hl-cyan">Python HTTP 相关库与框架：</span>
+
+┌─────────────────────────────────────────────────────────────────────────┐
+│                          <span class="hl-blue">HTTP 客户端</span>                                │
+│                                                                         │
+│  <span class="hl-green">socket</span>      最底层：手动构造 TCP 连接和 HTTP 报文                     │
+│  <span class="hl-green">urllib3</span>     底层库：连接池、重试、SSL 验证（requests 的基础）           │
+│  <span class="hl-green">requests</span>    最流行：简洁易用，同步 HTTP 客户端                        │
+│  <span class="hl-green">httpx</span>       现代替代：支持同步/异步、HTTP/2、类 requests API           │
+│  <span class="hl-green">aiohttp</span>     异步：基于 asyncio 的高性能 HTTP 客户端+服务器            │
+│                                                                         │
+├─────────────────────────────────────────────────────────────────────────┤
+│                          <span class="hl-orange">Web 框架（HTTP 服务端）</span>                    │
+│                                                                         │
+│  <span class="hl-orange">Django</span>      全功能框架：ORM、Admin、Auth、模板引擎（你的首选!）       │
+│  <span class="hl-orange">DRF</span>         Django REST Framework：构建 RESTful API 的标配          │
+│  <span class="hl-orange">Flask</span>       微框架：轻量灵活，适合小项目和微服务                     │
+│  <span class="hl-orange">FastAPI</span>     现代框架：异步、自动文档、类型提示、高性能               │
+│  <span class="hl-orange">Starlette</span>   ASGI 框架：FastAPI 的底层                              │
+│                                                                         │
+├─────────────────────────────────────────────────────────────────────────┤
+│                          <span class="hl-purple">HTTP 工具</span>                                 │
+│                                                                         │
+│  <span class="hl-purple">http.server</span> 标准库：一行命令起 HTTP 服务 python -m http.server      │
+│  <span class="hl-purple">Gunicorn</span>    WSGI 服务器：生产环境部署 Django/Flask                   │
+│  <span class="hl-purple">Uvicorn</span>     ASGI 服务器：生产环境部署 FastAPI                       │
+│  <span class="hl-purple">mitmproxy</span>   HTTP 代理/抓包工具（Python 编写）                       │
+└─────────────────────────────────────────────────────────────────────────┘</div>
+
+  <h3>16.2 完整示例：带宽数据 API 客户端</h3>
+  <div class="code-block">
+    <div class="code-header"><span class="lang-tag">Python</span><span>bandwidth_api_client.py — 完整的 HTTP 客户端实现</span></div>
+    <pre><code class="language-python">"""
+带宽管理平台 HTTP API 客户端
+综合运用前面学到的所有 HTTP 知识
+"""
+import requests
+from requests.adapters import HTTPAdapter
+from urllib3.util.retry import Retry
+from typing import Optional
+import logging
+import time
+
+logging.basicConfig(level=logging.INFO)
+logger = logging.getLogger(__name__)
+
+
+class BandwidthAPIClient:
+    """
+    带宽管理平台 API 客户端。
+
+    体现的 HTTP 知识：
+    - Session 连接复用（Keep-Alive）
+    - Bearer Token 认证
+    - 连接池与自动重试
+    - 正确的状态码处理
+    - Content-Type 协商
+    - 超时控制
+    """
+
+    def __init__(self, base_url: str, token: str, timeout: int = 30):
+        self.base_url = base_url.rstrip("/")
+        self.timeout = timeout
+
+        # 创建 Session（连接复用 + Cookie 管理）
+        self.session = requests.Session()
+
+        # 设置认证头（Bearer Token）
+        self.session.headers.update({
+            "Authorization": f"Bearer {token}",
+            "Content-Type": "application/json",       # 告诉服务器发送的是 JSON
+            "Accept": "application/json",             # 告诉服务器期望的响应格式
+            "User-Agent": "BandwidthPlatform-CLI/1.0",
+        })
+
+        # 配置连接池和重试策略
+        retry = Retry(
+            total=3,
+            backoff_factor=1,                         # 1s, 2s, 4s 指数退避
+            status_forcelist=[502, 503, 504],          # 服务端错误才重试
+            allowed_methods=["GET", "HEAD", "PUT", "DELETE"],  # 幂等方法才重试
+            # POST 不重试（非幂等，可能创建重复数据）
+        )
+        adapter = HTTPAdapter(max_retries=retry, pool_connections=5, pool_maxsize=10)
+        self.session.mount("http://", adapter)
+        self.session.mount("https://", adapter)
+
+    def _request(self, method: str, path: str, **kwargs) -> Optional[dict]:
+        """统一的请求处理方法"""
+        url = f"{self.base_url}{path}"
+        try:
+            resp = self.session.request(method, url, timeout=self.timeout, **kwargs)
+
+            # 处理各类状态码
+            if resp.status_code == 200:
+                return resp.json()
+            elif resp.status_code == 201:
+                logger.info(f"资源创建成功: {resp.headers.get('Location', '')}")
+                return resp.json()
+            elif resp.status_code == 204:
+                logger.info("操作成功（无返回内容）")
+                return {}
+            elif resp.status_code == 304:
+                logger.info("资源未修改，使用缓存")
+                return None
+            elif resp.status_code == 401:
+                logger.error("Token 已过期，请重新获取")
+                raise PermissionError("认证失败")
+            elif resp.status_code == 403:
+                logger.error("无权限访问该资源")
+                raise PermissionError("权限不足")
+            elif resp.status_code == 404:
+                logger.warning(f"资源不存在: {path}")
+                return None
+            elif resp.status_code == 429:
+                retry_after = int(resp.headers.get("Retry-After", 60))
+                logger.warning(f"限流，{retry_after}秒后重试...")
+                time.sleep(retry_after)
+                return self._request(method, path, **kwargs)  # 递归重试
+            else:
+                resp.raise_for_status()
+
+        except requests.ConnectionError:
+            logger.error(f"连接失败: {url}")
+        except requests.Timeout:
+            logger.error(f"请求超时 ({self.timeout}s): {url}")
+        return None
+
+    # ── CRUD 操作 ──
+
+    def list_circuits(self, **params) -> list:
+        """GET /api/v1/circuits/ — 获取电路列表"""
+        data = self._request("GET", "/api/v1/circuits/", params=params)
+        return data.get("results", []) if data else []
+
+    def get_circuit(self, circuit_id: int) -> Optional[dict]:
+        """GET /api/v1/circuits/{id}/ — 获取单个电路"""
+        return self._request("GET", f"/api/v1/circuits/{circuit_id}/")
+
+    def create_circuit(self, circuit_data: dict) -> Optional[dict]:
+        """POST /api/v1/circuits/ — 创建电路"""
+        return self._request("POST", "/api/v1/circuits/", json=circuit_data)
+
+    def update_circuit(self, circuit_id: int, data: dict) -> Optional[dict]:
+        """PATCH /api/v1/circuits/{id}/ — 部分更新电路"""
+        return self._request("PATCH", f"/api/v1/circuits/{circuit_id}/", json=data)
+
+    def delete_circuit(self, circuit_id: int) -> bool:
+        """DELETE /api/v1/circuits/{id}/ — 删除电路"""
+        result = self._request("DELETE", f"/api/v1/circuits/{circuit_id}/")
+        return result is not None
+
+    def get_traffic(self, circuit_id: int, period: str = "24h") -> Optional[dict]:
+        """GET /api/v1/circuits/{id}/traffic/ — 获取流量数据"""
+        return self._request(
+            "GET",
+            f"/api/v1/circuits/{circuit_id}/traffic/",
+            params={"period": period}
+        )
+
+
+# ── 使用示例 ──
+if __name__ == "__main__":
+    client = BandwidthAPIClient(
+        base_url="https://bandwidth-api.example.com",
+        token="your-jwt-token-here"
+    )
+
+    # 查询所有在用的电路
+    circuits = client.list_circuits(status="active", page_size=50)
+
+    # 创建新电路
+    new = client.create_circuit({
+        "name": "Shanghai-Tokyo-01",
+        "cid": "CKT-SH-TK-001",
+        "bandwidth": "100Gbps",
+        "provider": "NTT",
+        "status": "planned"
+    })
+
+    # 部分更新（PATCH）
+    client.update_circuit(42, {"status": "active"})
+
+    # 获取流量
+    traffic = client.get_traffic(42, period="7d")</code></pre>
+  </div>
+
+  <h3>16.3 简单的 FastAPI HTTP 服务端</h3>
+  <div class="code-block">
+    <div class="code-header"><span class="lang-tag">Python</span><span>fastapi_server.py — 快速体验 HTTP 服务端</span></div>
+    <pre><code class="language-python">"""
+用 FastAPI 快速构建一个 HTTP API 服务器。
+运行方式: uvicorn fastapi_server:app --reload
+"""
+from fastapi import FastAPI, HTTPException, Query, Header
+from pydantic import BaseModel
+from typing import Optional
+from datetime import datetime
+
+app = FastAPI(title="带宽管理平台 API", version="1.0")
+
+# ── 数据模型（Pydantic 自动验证请求体）──
+class CircuitCreate(BaseModel):
+    name: str
+    cid: str
+    bandwidth: str
+    provider: str
+    status: str = "active"
+
+class CircuitResponse(CircuitCreate):
+    id: int
+    created_at: datetime
+
+# 模拟数据库
+circuits_db: dict[int, dict] = {}
+next_id = 1
+
+# ── API 路由 ──
+
+@app.get("/api/v1/circuits")
+def list_circuits(
+    status: Optional[str] = Query(None, description="按状态过滤"),
+    page: int = Query(1, ge=1),
+    page_size: int = Query(20, ge=1, le=100),
+):
+    """GET 获取电路列表（支持过滤和分页）"""
+    results = list(circuits_db.values())
+    if status:
+        results = [c for c in results if c["status"] == status]
+
+    # 分页
+    start = (page - 1) * page_size
+    end = start + page_size
+    return {
+        "results": results[start:end],
+        "meta": {"total": len(results), "page": page, "page_size": page_size}
+    }
+
+@app.post("/api/v1/circuits", status_code=201)  # 返回 201 Created
+def create_circuit(circuit: CircuitCreate):
+    """POST 创建电路"""
+    global next_id
+    data = circuit.model_dump()
+    data["id"] = next_id
+    data["created_at"] = datetime.now().isoformat()
+    circuits_db[next_id] = data
+    next_id += 1
+    return data
+
+@app.get("/api/v1/circuits/{circuit_id}")
+def get_circuit(circuit_id: int):
+    """GET 获取单个电路"""
+    if circuit_id not in circuits_db:
+        raise HTTPException(status_code=404, detail="电路不存在")
+    return circuits_db[circuit_id]
+
+@app.patch("/api/v1/circuits/{circuit_id}")
+def update_circuit(circuit_id: int, updates: dict):
+    """PATCH 部分更新电路"""
+    if circuit_id not in circuits_db:
+        raise HTTPException(status_code=404, detail="电路不存在")
+    circuits_db[circuit_id].update(updates)
+    return circuits_db[circuit_id]
+
+@app.delete("/api/v1/circuits/{circuit_id}", status_code=204)
+def delete_circuit(circuit_id: int):
+    """DELETE 删除电路（返回 204 No Content）"""
+    if circuit_id not in circuits_db:
+        raise HTTPException(status_code=404, detail="电路不存在")
+    del circuits_db[circuit_id]
+    # 204 响应无 body</code></pre>
+  </div>
+
+  <div class="info-card success">
+    <h5>✅ 学习路线总结</h5>
+    <p>至此，你已经完整学习了 HTTP 协议的所有核心知识。回顾一下学习路径：</p>
+    <p><strong>基础层：</strong>Web 概念 → URL 结构 → 请求-响应模型 → 无状态 → 报文结构</p>
+    <p><strong>方法与状态码：</strong>HTTP 方法（GET/POST/PUT/PATCH/DELETE）→ 状态码（1xx~5xx）</p>
+    <p><strong>首部与机制：</strong>首部字段 → Cookie/Session → 缓存机制 → CORS 跨域</p>
+    <p><strong>安全层：</strong>HTTPS/TLS 握手 → 证书体系 → 认证（Basic/Bearer/Form）→ CSRF 防御</p>
+    <p><strong>性能演进：</strong>Keep-Alive → 管道化 → HTTP/2 多路复用 → HTTP/3 QUIC</p>
+    <p><strong>实践层：</strong>RESTful API 设计 → Python 客户端实现 → Django/FastAPI 服务端</p>
+    <p>下一步建议：结合你的带宽管理平台项目，用 <strong>Django + DRF</strong> 实现后端 API，用这些 HTTP 知识指导你的 API 设计。</p>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <p>HTTP 协议完全指南 · 面向网络工程师与 Python 开发者</p>
+  <p>基于 RFC 7230-7235 / RFC 9110-9114 · 2026</p>
+</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-python.min.js"></script>
+</body>
+</html>

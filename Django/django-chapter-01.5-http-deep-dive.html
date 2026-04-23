@@ -1,0 +1,1709 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Django 零基础教程 · 第1.5章 — HTTP 请求-响应流程深度解析</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500;700;900&family=JetBrains+Mono:wght@400;500;600&family=Playfair+Display:wght@700;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg-primary: #0a0e17;
+    --bg-secondary: #111827;
+    --bg-card: #1a2235;
+    --bg-code: #0d1320;
+    --accent-green: #22d3a7;
+    --accent-blue: #3b82f6;
+    --accent-purple: #a78bfa;
+    --accent-orange: #f59e0b;
+    --accent-pink: #f472b6;
+    --accent-red: #ef4444;
+    --accent-cyan: #06b6d4;
+    --text-primary: #e2e8f0;
+    --text-secondary: #94a3b8;
+    --text-dim: #64748b;
+    --border: #1e293b;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: 'Noto Sans SC', sans-serif;
+    background: var(--bg-primary);
+    color: var(--text-primary);
+    line-height: 1.8;
+    font-size: 16px;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* ===== HERO ===== */
+  .hero {
+    position: relative;
+    min-height: 60vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    background: radial-gradient(ellipse at 20% 50%, #3b82f610 0%, transparent 60%),
+                radial-gradient(ellipse at 80% 30%, #a78bfa10 0%, transparent 60%),
+                var(--bg-primary);
+  }
+
+  .hero::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background-image:
+      repeating-linear-gradient(90deg, #3b82f606 0px, transparent 1px, transparent 80px),
+      repeating-linear-gradient(0deg, #3b82f606 0px, transparent 1px, transparent 80px);
+    animation: gridPulse 10s ease-in-out infinite;
+  }
+
+  @keyframes gridPulse {
+    0%, 100% { opacity: 0.3; }
+    50% { opacity: 0.7; }
+  }
+
+  .hero-content {
+    text-align: center;
+    z-index: 1;
+    padding: 2rem;
+    animation: fadeUp 1s ease-out;
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(30px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .hero-badge {
+    display: inline-block;
+    padding: 6px 18px;
+    border-radius: 100px;
+    background: var(--accent-blue);
+    color: var(--bg-primary);
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-bottom: 1.5rem;
+  }
+
+  .hero h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(2.2rem, 5vw, 3.8rem);
+    font-weight: 900;
+    line-height: 1.15;
+    margin-bottom: 1rem;
+    background: linear-gradient(135deg, var(--accent-blue), var(--accent-purple), var(--accent-pink));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .hero p {
+    font-size: 1.1rem;
+    color: var(--text-secondary);
+    max-width: 620px;
+    margin: 0 auto;
+  }
+
+  /* ===== CONTAINER ===== */
+  .container {
+    max-width: 920px;
+    margin: 0 auto;
+    padding: 0 1.5rem 6rem;
+  }
+
+  /* ===== TOC ===== */
+  .toc {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 1.5rem 2rem;
+    margin-top: -2.5rem;
+    position: relative;
+    z-index: 5;
+    box-shadow: 0 12px 40px #00000060;
+  }
+
+  .toc-title {
+    font-size: 0.8rem;
+    font-weight: 700;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--accent-blue);
+    margin-bottom: 1rem;
+  }
+
+  .toc ol {
+    list-style: none;
+    counter-reset: toc;
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px 24px;
+  }
+
+  .toc li {
+    counter-increment: toc;
+    padding: 4px 0;
+    font-size: 0.88rem;
+    color: var(--text-secondary);
+    position: relative;
+    padding-left: 28px;
+  }
+
+  .toc li::before {
+    content: counter(toc, decimal-leading-zero);
+    position: absolute;
+    left: 0;
+    top: 4px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.75rem;
+    color: var(--accent-blue);
+    font-weight: 600;
+  }
+
+  /* ===== SECTION ===== */
+  .section {
+    margin-top: 4rem;
+    scroll-margin-top: 2rem;
+  }
+
+  .section-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--accent-blue);
+    margin-bottom: 1rem;
+  }
+
+  .section-label::before {
+    content: '';
+    width: 24px;
+    height: 2px;
+    background: var(--accent-blue);
+  }
+
+  .section h2 {
+    font-size: 1.85rem;
+    font-weight: 900;
+    margin-bottom: 1.5rem;
+    color: var(--text-primary);
+  }
+
+  .section h3 {
+    font-size: 1.25rem;
+    font-weight: 700;
+    margin: 2rem 0 1rem;
+    color: var(--accent-purple);
+  }
+
+  .section h4 {
+    font-size: 1.05rem;
+    font-weight: 600;
+    margin: 1.5rem 0 0.75rem;
+    color: var(--accent-green);
+  }
+
+  .section p {
+    color: var(--text-secondary);
+    margin-bottom: 1rem;
+    font-weight: 300;
+  }
+
+  .section p strong {
+    color: var(--text-primary);
+    font-weight: 500;
+  }
+
+  .section code {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.85em;
+    background: var(--bg-code);
+    padding: 2px 6px;
+    border-radius: 4px;
+    color: var(--accent-orange);
+    border: 1px solid var(--border);
+  }
+
+  /* ===== BIG FLOW DIAGRAM ===== */
+  .mega-flow {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 2rem;
+    margin: 2rem 0;
+    overflow-x: auto;
+  }
+
+  .mega-flow .flow-title {
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: var(--accent-blue);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    text-align: center;
+    margin-bottom: 1.5rem;
+  }
+
+  .flow-steps {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+  }
+
+  .flow-step {
+    display: flex;
+    align-items: flex-start;
+    gap: 1.25rem;
+    padding: 1rem 0;
+    border-bottom: 1px dashed var(--border);
+    position: relative;
+  }
+
+  .flow-step:last-child { border-bottom: none; }
+
+  .flow-step .step-num {
+    flex-shrink: 0;
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    background: var(--bg-secondary);
+    border: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Playfair Display', serif;
+    font-size: 1.4rem;
+    font-weight: 900;
+    color: var(--accent-blue);
+  }
+
+  .flow-step:nth-child(odd) .step-num { color: var(--accent-green); }
+  .flow-step:nth-child(even) .step-num { color: var(--accent-purple); }
+
+  .flow-step .step-content {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .flow-step .step-title {
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--text-primary);
+    margin-bottom: 4px;
+  }
+
+  .flow-step .step-meta {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.75rem;
+    color: var(--text-dim);
+    margin-bottom: 6px;
+  }
+
+  .flow-step .step-desc {
+    font-size: 0.85rem;
+    color: var(--text-secondary);
+  }
+
+  /* ===== HTTP MESSAGE BOX ===== */
+  .http-msg {
+    background: var(--bg-code);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+    margin: 1.5rem 0;
+  }
+
+  .http-msg .msg-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 16px;
+    background: #0a0f1a;
+    border-bottom: 1px solid var(--border);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.75rem;
+  }
+
+  .http-msg .msg-type {
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-weight: 700;
+    font-size: 0.7rem;
+    letter-spacing: 1px;
+  }
+
+  .http-msg .msg-type.req { background: #3b82f620; color: var(--accent-blue); border: 1px solid #3b82f640; }
+  .http-msg .msg-type.res { background: #22d3a720; color: var(--accent-green); border: 1px solid #22d3a740; }
+
+  .http-msg .msg-meta { color: var(--text-dim); }
+
+  .http-msg pre {
+    padding: 1.25rem 1.5rem;
+    overflow-x: auto;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.82rem;
+    line-height: 1.7;
+    color: var(--text-secondary);
+  }
+
+  .http-msg pre .method { color: var(--accent-pink); font-weight: 700; }
+  .http-msg pre .path { color: var(--accent-orange); }
+  .http-msg pre .version { color: var(--accent-purple); }
+  .http-msg pre .status { color: var(--accent-green); font-weight: 700; }
+  .http-msg pre .header-name { color: var(--accent-cyan); }
+  .http-msg pre .header-val { color: var(--text-secondary); }
+  .http-msg pre .body { color: var(--accent-orange); }
+  .http-msg pre .comment { color: #475569; font-style: italic; }
+
+  /* ===== TERM CARD ===== */
+  .term-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--accent-purple);
+    border-radius: 10px;
+    padding: 1.25rem 1.5rem;
+    margin: 1.25rem 0;
+    transition: border-color 0.3s;
+  }
+
+  .term-card:hover { border-left-color: var(--accent-blue); }
+
+  .term-card .term-name {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: var(--accent-purple);
+    margin-bottom: 4px;
+  }
+
+  .term-card .term-en {
+    font-size: 0.75rem;
+    color: var(--text-dim);
+    margin-bottom: 8px;
+  }
+
+  .term-card .term-def {
+    color: var(--text-secondary);
+    font-size: 0.9rem;
+    line-height: 1.7;
+  }
+
+  /* ===== ANALOGY BOX ===== */
+  .analogy {
+    background: linear-gradient(135deg, #3b82f608, #a78bfa08);
+    border: 1px solid #3b82f630;
+    border-radius: 14px;
+    padding: 1.5rem 1.75rem;
+    margin: 1.5rem 0;
+    position: relative;
+  }
+
+  .analogy::before {
+    content: '💡';
+    position: absolute;
+    top: -12px;
+    left: 20px;
+    font-size: 22px;
+    background: var(--bg-primary);
+    padding: 0 8px;
+  }
+
+  .analogy .analogy-title {
+    font-weight: 700;
+    font-size: 0.9rem;
+    color: var(--accent-blue);
+    margin-bottom: 8px;
+  }
+
+  .analogy p { font-size: 0.92rem; }
+
+  /* ===== STATUS CODE GRID ===== */
+  .status-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 1rem;
+    margin: 1.5rem 0;
+  }
+
+  .status-box {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 1.25rem;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .status-box::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 3px;
+  }
+
+  .status-box.s1xx::before { background: var(--accent-cyan); }
+  .status-box.s2xx::before { background: var(--accent-green); }
+  .status-box.s3xx::before { background: var(--accent-purple); }
+  .status-box.s4xx::before { background: var(--accent-orange); }
+  .status-box.s5xx::before { background: var(--accent-red); }
+
+  .status-box .status-range {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 1.4rem;
+    font-weight: 700;
+    margin-bottom: 4px;
+  }
+
+  .status-box.s1xx .status-range { color: var(--accent-cyan); }
+  .status-box.s2xx .status-range { color: var(--accent-green); }
+  .status-box.s3xx .status-range { color: var(--accent-purple); }
+  .status-box.s4xx .status-range { color: var(--accent-orange); }
+  .status-box.s5xx .status-range { color: var(--accent-red); }
+
+  .status-box .status-title {
+    font-size: 0.88rem;
+    font-weight: 600;
+    color: var(--text-primary);
+    margin-bottom: 8px;
+  }
+
+  .status-box .status-list {
+    list-style: none;
+    font-size: 0.78rem;
+    color: var(--text-secondary);
+  }
+
+  .status-box .status-list li {
+    padding: 2px 0;
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  .status-box .status-list li strong {
+    color: var(--text-primary);
+    margin-right: 4px;
+  }
+
+  /* ===== METHOD TABLE ===== */
+  .method-table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    margin: 1.5rem 0;
+    border-radius: 12px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+  }
+
+  .method-table th {
+    background: var(--bg-card);
+    padding: 12px 14px;
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: var(--text-primary);
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .method-table td {
+    padding: 10px 14px;
+    font-size: 0.85rem;
+    color: var(--text-secondary);
+    border-bottom: 1px solid var(--border);
+    background: var(--bg-secondary);
+    vertical-align: top;
+  }
+
+  .method-table tr:last-child td { border-bottom: none; }
+
+  .method-badge {
+    display: inline-block;
+    padding: 2px 10px;
+    border-radius: 6px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.72rem;
+    font-weight: 700;
+  }
+
+  .method-badge.get { background: #22d3a720; color: var(--accent-green); }
+  .method-badge.post { background: #3b82f620; color: var(--accent-blue); }
+  .method-badge.put { background: #f59e0b20; color: var(--accent-orange); }
+  .method-badge.patch { background: #a78bfa20; color: var(--accent-purple); }
+  .method-badge.delete { background: #ef444420; color: var(--accent-red); }
+
+  /* ===== DNS DIAGRAM ===== */
+  .dns-diagram {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 1.5rem;
+    margin: 1.5rem 0;
+  }
+
+  .dns-diagram svg { width: 100%; height: auto; }
+
+  /* ===== NOTE BOX ===== */
+  .note {
+    background: var(--bg-card);
+    border-left: 3px solid var(--accent-orange);
+    border-radius: 8px;
+    padding: 1rem 1.25rem;
+    margin: 1rem 0;
+    font-size: 0.88rem;
+    color: var(--text-secondary);
+  }
+
+  .note strong {
+    color: var(--accent-orange);
+  }
+
+  /* ===== PRACTICE ===== */
+  .practice {
+    background: var(--bg-card);
+    border: 1px solid var(--accent-green);
+    border-radius: 14px;
+    padding: 1.75rem;
+    margin: 2rem 0;
+  }
+
+  .practice .practice-badge {
+    display: inline-block;
+    padding: 3px 12px;
+    border-radius: 6px;
+    background: var(--accent-green);
+    color: var(--bg-primary);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    margin-bottom: 1rem;
+  }
+
+  .practice h4 {
+    font-size: 1.08rem;
+    margin-bottom: 0.75rem;
+    color: var(--text-primary);
+  }
+
+  .practice ol, .practice ul {
+    padding-left: 1.5rem;
+    color: var(--text-secondary);
+    font-size: 0.9rem;
+  }
+
+  .practice li { margin-bottom: 0.5rem; }
+
+  .practice code {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.85em;
+    background: var(--bg-code);
+    padding: 2px 6px;
+    border-radius: 4px;
+    color: var(--accent-green);
+  }
+
+  /* ===== DIVIDER ===== */
+  .divider {
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--border), transparent);
+    margin: 3rem 0;
+  }
+
+  /* ===== RESPONSIVE ===== */
+  @media (max-width: 768px) {
+    .toc ol { grid-template-columns: 1fr; }
+    .hero { min-height: 50vh; }
+    .flow-step { flex-direction: column; gap: 0.75rem; }
+  }
+</style>
+</head>
+<body>
+
+<!-- =================== HERO =================== -->
+<header class="hero">
+  <div class="hero-content">
+    <div class="hero-badge">第 1.5 章 · 深度拓展</div>
+    <h1>HTTP 请求-响应流程<br>深度解析</h1>
+    <p>当你在浏览器地址栏输入 URL 并按下回车，在那不到一秒的时间里，发生了比你想象中复杂得多的事情。</p>
+  </div>
+</header>
+
+<main class="container">
+
+<!-- =================== TOC =================== -->
+<div class="toc">
+  <div class="toc-title">本章目录</div>
+  <ol>
+    <li>完整的 10 步流程总览</li>
+    <li>URL 的结构：地址的组成部分</li>
+    <li>DNS 解析：从域名到 IP</li>
+    <li>TCP 三次握手：建立连接</li>
+    <li>HTTPS 与 TLS 握手</li>
+    <li>HTTP 请求报文的结构</li>
+    <li>HTTP 方法详解（GET/POST/PUT...）</li>
+    <li>HTTP 响应报文的结构</li>
+    <li>HTTP 状态码全解析</li>
+    <li>请求头 & 响应头核心字段</li>
+    <li>无状态 & Cookie/Session</li>
+    <li>动手实验：用 curl 和浏览器观察</li>
+  </ol>
+</div>
+
+<!-- =================== SECTION 1: 10步总览 =================== -->
+<section class="section">
+  <div class="section-label">Section 01</div>
+  <h2>完整的 10 步流程总览</h2>
+
+  <p>假设你在浏览器中输入 <code>https://your-platform.com/api/circuits/</code> 并按下回车。以下是从那一刻到页面渲染完成的完整 10 步：</p>
+
+  <div class="mega-flow">
+    <div class="flow-title">🌐 从按下回车到看到页面：完整生命周期</div>
+    <div class="flow-steps">
+
+      <div class="flow-step">
+        <div class="step-num">1</div>
+        <div class="step-content">
+          <div class="step-title">浏览器解析 URL</div>
+          <div class="step-meta">https://your-platform.com/api/circuits/</div>
+          <div class="step-desc">浏览器把 URL 拆解成：协议（https）、域名（your-platform.com）、端口（默认 443）、路径（/api/circuits/）等部分。</div>
+        </div>
+      </div>
+
+      <div class="flow-step">
+        <div class="step-num">2</div>
+        <div class="step-content">
+          <div class="step-title">DNS 查询：域名 → IP 地址</div>
+          <div class="step-meta">your-platform.com → 192.0.2.42</div>
+          <div class="step-desc">浏览器问 DNS 服务器："your-platform.com 对应哪个 IP？" 因为计算机之间通信只认 IP 地址，不认域名。</div>
+        </div>
+      </div>
+
+      <div class="flow-step">
+        <div class="step-num">3</div>
+        <div class="step-content">
+          <div class="step-title">TCP 三次握手：建立可靠连接</div>
+          <div class="step-meta">SYN → SYN+ACK → ACK</div>
+          <div class="step-desc">浏览器和服务器通过三次"问好"确认双方都能正常收发数据，建立一条稳定的传输通道。</div>
+        </div>
+      </div>
+
+      <div class="flow-step">
+        <div class="step-num">4</div>
+        <div class="step-content">
+          <div class="step-title">TLS 握手：加密通道协商（HTTPS 专属）</div>
+          <div class="step-meta">证书验证 + 密钥协商</div>
+          <div class="step-desc">如果是 HTTPS，浏览器验证服务器证书，双方协商出一把只有彼此知道的"加密钥匙"。</div>
+        </div>
+      </div>
+
+      <div class="flow-step">
+        <div class="step-num">5</div>
+        <div class="step-content">
+          <div class="step-title">浏览器发送 HTTP 请求</div>
+          <div class="step-meta">GET /api/circuits/ HTTP/1.1</div>
+          <div class="step-desc">通过刚才建立的连接，浏览器发送一个结构化的文本消息（请求报文），告诉服务器"我要什么"。</div>
+        </div>
+      </div>
+
+      <div class="flow-step">
+        <div class="step-num">6</div>
+        <div class="step-content">
+          <div class="step-title">服务器接收请求并处理</div>
+          <div class="step-meta">Nginx → WSGI → Django</div>
+          <div class="step-desc">Web 服务器（Nginx）接收请求，转交给应用服务器（Gunicorn），最后交给 Django 处理业务逻辑。</div>
+        </div>
+      </div>
+
+      <div class="flow-step">
+        <div class="step-num">7</div>
+        <div class="step-content">
+          <div class="step-title">Django 查询数据库 / 调用外部 API</div>
+          <div class="step-meta">ORM → PostgreSQL / Zabbix / NetBox</div>
+          <div class="step-desc">在你的场景中，Django 通过 ORM 查询 PostgreSQL 中的电路数据，或调用 Zabbix API 获取实时流量。</div>
+        </div>
+      </div>
+
+      <div class="flow-step">
+        <div class="step-num">8</div>
+        <div class="step-content">
+          <div class="step-title">服务器返回 HTTP 响应</div>
+          <div class="step-meta">HTTP/1.1 200 OK</div>
+          <div class="step-desc">Django 把处理结果包装成 JSON（或 HTML），加上状态码和响应头，通过同一条连接返回给浏览器。</div>
+        </div>
+      </div>
+
+      <div class="flow-step">
+        <div class="step-num">9</div>
+        <div class="step-content">
+          <div class="step-title">浏览器解析响应</div>
+          <div class="step-meta">HTML 解析 / JSON 解析</div>
+          <div class="step-desc">浏览器根据 Content-Type 判断内容类型：HTML 会构建 DOM 树，JSON 会交给 JavaScript 处理。</div>
+        </div>
+      </div>
+
+      <div class="flow-step">
+        <div class="step-num">10</div>
+        <div class="step-content">
+          <div class="step-title">页面渲染 & 后续请求</div>
+          <div class="step-meta">CSS / JS / 图片 / API 调用</div>
+          <div class="step-desc">浏览器渲染页面，并继续发起后续请求加载 CSS、JS、图片等资源——每一个都是一次独立的 HTTP 请求。</div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <div class="analogy">
+    <div class="analogy-title">国际快递类比</div>
+    <p>把这个过程想象成<strong>国际快递</strong>：<br>
+    ① 你填写收件地址 → 解析 URL<br>
+    ② 快递公司查收件人的详细位置 → DNS 查询<br>
+    ③ 你和快递员确认"我在家吗？你能来吗？" → TCP 握手<br>
+    ④ 贵重物品加锁加密 → TLS 握手<br>
+    ⑤ 快递员把你的包裹（请求）送到对方 → HTTP 请求<br>
+    ⑥~⑧ 对方处理并准备回礼（响应）<br>
+    ⑨~⑩ 你收到回礼，拆开查看 → 浏览器渲染</p>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- =================== SECTION 2: URL结构 =================== -->
+<section class="section">
+  <div class="section-label">Section 02</div>
+  <h2>URL 的结构：地址的组成部分</h2>
+
+  <p>URL（统一资源定位符）不是一个整体——它由多个部分组成，每个部分都有明确含义。理解 URL 结构，是理解 HTTP 的第一步。</p>
+
+  <div class="mega-flow">
+    <div class="flow-title">🔍 URL 拆解</div>
+    <div style="font-family: 'JetBrains Mono', monospace; font-size: 0.95rem; text-align: center; padding: 1rem 0; overflow-x: auto; white-space: nowrap;">
+      <span style="color: var(--accent-green); font-weight: 700;">https://</span><span style="color: var(--accent-purple); font-weight: 700;">admin</span><span style="color: var(--text-dim);">:</span><span style="color: var(--accent-purple);">pass</span><span style="color: var(--text-dim);">@</span><span style="color: var(--accent-blue); font-weight: 700;">your-platform.com</span><span style="color: var(--text-dim);">:</span><span style="color: var(--accent-orange); font-weight: 700;">8000</span><span style="color: var(--accent-pink); font-weight: 700;">/api/circuits/</span><span style="color: var(--text-dim);">?</span><span style="color: var(--accent-cyan); font-weight: 700;">status=active&amp;page=2</span><span style="color: var(--text-dim);">#</span><span style="color: var(--accent-red);">top</span>
+    </div>
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 0.75rem; margin-top: 1.5rem; font-size: 0.82rem;">
+      <div style="padding: 8px 12px; background: var(--bg-secondary); border-radius: 8px; border-left: 3px solid var(--accent-green);"><strong style="color: var(--accent-green);">协议 (scheme)</strong><br><code>https</code> 使用加密的 HTTP</div>
+      <div style="padding: 8px 12px; background: var(--bg-secondary); border-radius: 8px; border-left: 3px solid var(--accent-purple);"><strong style="color: var(--accent-purple);">认证信息（少见）</strong><br><code>admin:pass</code> 用户名密码</div>
+      <div style="padding: 8px 12px; background: var(--bg-secondary); border-radius: 8px; border-left: 3px solid var(--accent-blue);"><strong style="color: var(--accent-blue);">域名 (host)</strong><br><code>your-platform.com</code> 服务器地址</div>
+      <div style="padding: 8px 12px; background: var(--bg-secondary); border-radius: 8px; border-left: 3px solid var(--accent-orange);"><strong style="color: var(--accent-orange);">端口 (port)</strong><br><code>8000</code> 服务端口号</div>
+      <div style="padding: 8px 12px; background: var(--bg-secondary); border-radius: 8px; border-left: 3px solid var(--accent-pink);"><strong style="color: var(--accent-pink);">路径 (path)</strong><br><code>/api/circuits/</code> 资源路径</div>
+      <div style="padding: 8px 12px; background: var(--bg-secondary); border-radius: 8px; border-left: 3px solid var(--accent-cyan);"><strong style="color: var(--accent-cyan);">查询参数 (query)</strong><br><code>?status=active</code> 附加参数</div>
+      <div style="padding: 8px 12px; background: var(--bg-secondary); border-radius: 8px; border-left: 3px solid var(--accent-red);"><strong style="color: var(--accent-red);">片段 (fragment)</strong><br><code>#top</code> 页面锚点（不发给服务器）</div>
+    </div>
+  </div>
+
+  <div class="term-card">
+    <div class="term-name">协议（Scheme / Protocol）</div>
+    <div class="term-en">http / https / ftp / ws</div>
+    <div class="term-def">告诉浏览器用哪种"语言"与服务器通信。<strong>http</strong> 是明文传输（数据裸奔，能被窥探）；<strong>https</strong> 是加密传输（数据被加密，安全），现代网站几乎都用 HTTPS。</div>
+  </div>
+
+  <div class="term-card">
+    <div class="term-name">端口（Port）</div>
+    <div class="term-en">数字标识，0~65535</div>
+    <div class="term-def">一台服务器可以同时运行多个服务，端口用来区分它们。就像一栋大楼有很多房间号——IP 是大楼地址，端口是房间号。<strong>HTTP 默认 80</strong>，<strong>HTTPS 默认 443</strong>，<strong>Django 开发服务器默认 8000</strong>。默认端口可以省略不写。</div>
+  </div>
+
+  <div class="term-card">
+    <div class="term-name">路径（Path）</div>
+    <div class="term-en">资源在服务器上的位置</div>
+    <div class="term-def">相当于在网站内部的"文件地址"。Django 通过 <code>urls.py</code> 决定不同路径对应什么处理函数。例如 <code>/api/circuits/</code> 由一个 View 处理，<code>/api/traffic/</code> 由另一个 View 处理。</div>
+  </div>
+
+  <div class="term-card">
+    <div class="term-name">查询参数（Query String）</div>
+    <div class="term-en">URL 中 ? 后面的部分</div>
+    <div class="term-def">用于传递额外参数，格式是 <code>?key1=value1&amp;key2=value2</code>。例如 <code>?status=active&amp;page=2</code> 表示"筛选 status 为 active 的数据，查看第 2 页"。Django 中可以通过 <code>request.GET.get('status')</code> 取到这些参数。</div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- =================== SECTION 3: DNS =================== -->
+<section class="section">
+  <div class="section-label">Section 03</div>
+  <h2>DNS 解析：从域名到 IP</h2>
+
+  <p>计算机在网络上通信用的是 IP 地址（比如 <code>192.0.2.42</code>），但人类记不住一堆数字，所以我们用域名（比如 <code>google.com</code>）。<strong>DNS（Domain Name System）</strong>就是负责"域名 ↔ IP"翻译的系统。</p>
+
+  <div class="term-card">
+    <div class="term-name">DNS（域名系统）</div>
+    <div class="term-en">Domain Name System</div>
+    <div class="term-def">互联网的"电话簿"。你只需要记住"张三"（域名），DNS 会告诉你张三的电话号码（IP 地址）。全球有成千上万台 DNS 服务器协同工作，构成一个分布式的查询系统。</div>
+  </div>
+
+  <div class="term-card">
+    <div class="term-name">IP 地址（Internet Protocol Address）</div>
+    <div class="term-en">网络上设备的唯一标识</div>
+    <div class="term-def">每台联网的设备都有一个 IP 地址，就像每个手机号都是唯一的。<strong>IPv4</strong> 格式：<code>192.168.1.1</code>（4 段数字）；<strong>IPv6</strong> 格式：<code>2001:0db8:...</code>（更长，应对 IPv4 地址不够用的问题）。作为网络工程师，你对这些应该比大多数开发者更熟悉。</div>
+  </div>
+
+  <h3>DNS 查询的层次结构</h3>
+  <p>DNS 查询不是一次搞定，而是<strong>逐级询问</strong>的过程。以查询 <code>www.example.com</code> 为例：</p>
+
+  <div class="mega-flow">
+    <div class="flow-title">🗺 DNS 递归查询流程</div>
+    <div class="flow-steps">
+      <div class="flow-step">
+        <div class="step-num">1</div>
+        <div class="step-content">
+          <div class="step-title">检查浏览器缓存</div>
+          <div class="step-meta">最近访问过？直接用缓存的 IP</div>
+          <div class="step-desc">如果你刚访问过这个网站，浏览器还记得它的 IP，直接用，不查询 DNS。</div>
+        </div>
+      </div>
+      <div class="flow-step">
+        <div class="step-num">2</div>
+        <div class="step-content">
+          <div class="step-title">检查操作系统 hosts 文件 & 系统 DNS 缓存</div>
+          <div class="step-meta">/etc/hosts (Linux) / C:\Windows\System32\drivers\etc\hosts</div>
+          <div class="step-desc">手动配置的域名映射优先级最高。开发时常用 hosts 文件把域名指向本机。</div>
+        </div>
+      </div>
+      <div class="flow-step">
+        <div class="step-num">3</div>
+        <div class="step-content">
+          <div class="step-title">询问本地 DNS 服务器（递归解析器）</div>
+          <div class="step-meta">通常是运营商提供，或 8.8.8.8（Google）、1.1.1.1（Cloudflare）</div>
+          <div class="step-desc">如果本地 DNS 有缓存就直接返回，没有就代你向上级递归查询。</div>
+        </div>
+      </div>
+      <div class="flow-step">
+        <div class="step-num">4</div>
+        <div class="step-content">
+          <div class="step-title">查询根 DNS 服务器</div>
+          <div class="step-meta">全球 13 组根服务器</div>
+          <div class="step-desc">根服务器不知道具体的 IP，但知道"去找 .com 的管理员"。</div>
+        </div>
+      </div>
+      <div class="flow-step">
+        <div class="step-num">5</div>
+        <div class="step-content">
+          <div class="step-title">查询顶级域名服务器（TLD）</div>
+          <div class="step-meta">.com / .cn / .org 等的管理服务器</div>
+          <div class="step-desc">TLD 服务器说："example.com 的权威服务器是 ns1.example.com"。</div>
+        </div>
+      </div>
+      <div class="flow-step">
+        <div class="step-num">6</div>
+        <div class="step-content">
+          <div class="step-title">查询权威 DNS 服务器</div>
+          <div class="step-meta">域名注册时配置的 DNS</div>
+          <div class="step-desc">权威服务器终于给出答案："www.example.com 的 IP 是 93.184.216.34"。</div>
+        </div>
+      </div>
+      <div class="flow-step">
+        <div class="step-num">7</div>
+        <div class="step-content">
+          <div class="step-title">结果返回并逐级缓存</div>
+          <div class="step-meta">TTL（Time To Live）决定缓存时长</div>
+          <div class="step-desc">结果沿路径返回浏览器，每一级都会缓存一段时间，下次查询就快了。</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="analogy">
+    <div class="analogy-title">类比：找人问路</div>
+    <p>你要找"北京市朝阳区建国路 88 号"的具体位置。<br>
+    → 问身边的人（浏览器缓存）：不知道<br>
+    → 看自己的笔记本（hosts 文件）：没记<br>
+    → 打电话问本地派出所（本地 DNS）：也不确定，帮你转接<br>
+    → 派出所联系市民政局（根服务器）：告诉你去问朝阳区<br>
+    → 朝阳区查到建国路归城管管（TLD 服务器）<br>
+    → 城管查到具体门牌号（权威服务器）<br>
+    → 答案一路传回你手里，中间每个人都记一下，下次问就快了</p>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- =================== SECTION 4: TCP握手 =================== -->
+<section class="section">
+  <div class="section-label">Section 04</div>
+  <h2>TCP 三次握手：建立连接</h2>
+
+  <p>拿到 IP 地址后，浏览器需要和服务器<strong>建立一条稳定的连接</strong>。HTTP 协议底层依赖 TCP 协议来保证数据可靠传输——而 TCP 连接的建立需要"三次握手"。</p>
+
+  <div class="term-card">
+    <div class="term-name">TCP（传输控制协议）</div>
+    <div class="term-en">Transmission Control Protocol</div>
+    <div class="term-def">一种<strong>可靠的、面向连接</strong>的网络协议。它保证数据：① 不丢失（丢了会重传）② 不乱序（按发送顺序到达）③ 不重复。HTTP 协议建立在 TCP 之上，所以 HTTP 的可靠性来自 TCP。对比：UDP 是"不可靠但快"，用于视频、游戏等场景。</div>
+  </div>
+
+  <div class="mega-flow">
+    <div class="flow-title">🤝 TCP 三次握手</div>
+    <svg viewBox="0 0 700 320" xmlns="http://www.w3.org/2000/svg" style="width:100%; height:auto;">
+      <!-- 定义箭头 -->
+      <defs>
+        <marker id="arrowR" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+          <path d="M 0 0 L 10 5 L 0 10 z" fill="#22d3a7"/>
+        </marker>
+        <marker id="arrowL" viewBox="0 0 10 10" refX="2" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+          <path d="M 10 0 L 0 5 L 10 10 z" fill="#a78bfa"/>
+        </marker>
+      </defs>
+
+      <!-- 浏览器 -->
+      <rect x="20" y="20" width="120" height="50" rx="10" fill="#3b82f620" stroke="#3b82f6" stroke-width="1.5"/>
+      <text x="80" y="42" text-anchor="middle" fill="#3b82f6" font-size="14" font-weight="700">🖥 浏览器</text>
+      <text x="80" y="60" text-anchor="middle" fill="#94a3b8" font-size="11">Client</text>
+
+      <!-- 服务器 -->
+      <rect x="560" y="20" width="120" height="50" rx="10" fill="#22d3a720" stroke="#22d3a7" stroke-width="1.5"/>
+      <text x="620" y="42" text-anchor="middle" fill="#22d3a7" font-size="14" font-weight="700">⚙ 服务器</text>
+      <text x="620" y="60" text-anchor="middle" fill="#94a3b8" font-size="11">Server</text>
+
+      <!-- 时间轴 -->
+      <line x1="80" y1="75" x2="80" y2="310" stroke="#1e293b" stroke-width="2" stroke-dasharray="3,3"/>
+      <line x1="620" y1="75" x2="620" y2="310" stroke="#1e293b" stroke-width="2" stroke-dasharray="3,3"/>
+
+      <!-- 第一次握手 -->
+      <line x1="80" y1="110" x2="615" y2="130" stroke="#22d3a7" stroke-width="2" marker-end="url(#arrowR)"/>
+      <text x="350" y="100" text-anchor="middle" fill="#22d3a7" font-size="13" font-weight="700">① SYN (seq=x)</text>
+      <text x="350" y="148" text-anchor="middle" fill="#64748b" font-size="10">"你好，我想建立连接"</text>
+
+      <!-- 第二次握手 -->
+      <line x1="615" y1="180" x2="85" y2="205" stroke="#a78bfa" stroke-width="2" marker-end="url(#arrowL)"/>
+      <text x="350" y="175" text-anchor="middle" fill="#a78bfa" font-size="13" font-weight="700">② SYN+ACK (seq=y, ack=x+1)</text>
+      <text x="350" y="223" text-anchor="middle" fill="#64748b" font-size="10">"收到，我也准备好了"</text>
+
+      <!-- 第三次握手 -->
+      <line x1="80" y1="255" x2="615" y2="275" stroke="#22d3a7" stroke-width="2" marker-end="url(#arrowR)"/>
+      <text x="350" y="245" text-anchor="middle" fill="#22d3a7" font-size="13" font-weight="700">③ ACK (ack=y+1)</text>
+      <text x="350" y="293" text-anchor="middle" fill="#64748b" font-size="10">"好的，连接建立！开始传数据"</text>
+    </svg>
+  </div>
+
+  <h3>为什么是三次，不是两次？</h3>
+  <p>这是经典面试题。两次握手的问题：如果浏览器发送的第一个 SYN 因网络延迟滞留了，浏览器超时后重发第二个 SYN 并完成连接，通信结束后关闭。这时第一个滞留的 SYN 到达服务器，服务器以为要建立新连接，返回 ACK 开始等数据——但浏览器早就走了。<strong>三次握手确保双方都确认对方"能发、能收"</strong>，避免这种资源浪费。</p>
+
+  <div class="analogy">
+    <div class="analogy-title">类比：打电话确认</div>
+    <p>A 打给 B：<br>
+    ① A："喂，听得到吗？"（发送 SYN）<br>
+    ② B："能听到，你能听到我吗？"（SYN+ACK）<br>
+    ③ A："能听到，开始说正事吧。"（ACK）<br>
+    通过三次确认，双方都确认了<strong>"我能发，你能收；你能发，我能收"</strong>，才开始传数据。</p>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- =================== SECTION 5: HTTPS & TLS =================== -->
+<section class="section">
+  <div class="section-label">Section 05</div>
+  <h2>HTTPS 与 TLS 握手</h2>
+
+  <p>如果你访问的是 HTTPS 网站（现代网站基本都是），在 TCP 握手之后、发送 HTTP 请求之前，还有一个关键步骤：<strong>TLS 握手</strong>——协商出一把加密密钥。</p>
+
+  <div class="term-card">
+    <div class="term-name">HTTPS</div>
+    <div class="term-en">HTTP Secure = HTTP + TLS/SSL</div>
+    <div class="term-def">加密版的 HTTP。数据在传输前被加密，即使被第三方截获，也是乱码。解决了明文 HTTP 的三大问题：<strong>① 窃听</strong>（数据被偷看）、<strong>② 篡改</strong>（数据被修改）、<strong>③ 冒充</strong>（假网站钓鱼）。</div>
+  </div>
+
+  <div class="term-card">
+    <div class="term-name">TLS / SSL</div>
+    <div class="term-en">Transport Layer Security / Secure Sockets Layer</div>
+    <div class="term-def">负责加密的协议。SSL 是旧版，TLS 是新版（TLS 1.2 / 1.3 是目前主流）。但习惯上大家还是混用这两个词。</div>
+  </div>
+
+  <div class="term-card">
+    <div class="term-name">SSL 证书</div>
+    <div class="term-en">数字证书，由 CA 颁发</div>
+    <div class="term-def">证明"这个网站确实是它声称的那个网站"的电子凭证。由<strong>证书颁发机构（CA）</strong>签发，比如 Let's Encrypt（免费）、DigiCert 等。浏览器地址栏的 🔒 图标，就是证书有效的标志。</div>
+  </div>
+
+  <h3>TLS 握手简化流程（TLS 1.2 版本）</h3>
+  <ol style="padding-left: 1.5rem; color: var(--text-secondary); font-size: 0.92rem; margin: 1rem 0;">
+    <li style="margin-bottom: 0.75rem;"><strong>Client Hello</strong>：浏览器发送支持的 TLS 版本、加密算法列表、随机数 A。</li>
+    <li style="margin-bottom: 0.75rem;"><strong>Server Hello + 证书</strong>：服务器选定算法，返回随机数 B 和 SSL 证书（含公钥）。</li>
+    <li style="margin-bottom: 0.75rem;"><strong>证书验证</strong>：浏览器验证证书是否由可信 CA 签发、是否过期、域名是否匹配。</li>
+    <li style="margin-bottom: 0.75rem;"><strong>密钥交换</strong>：浏览器生成随机数 C，用服务器的公钥加密后发送。三个随机数生成对称密钥。</li>
+    <li style="margin-bottom: 0.75rem;"><strong>完成握手</strong>：双方用对称密钥加密后续所有通信。</li>
+  </ol>
+
+  <div class="note">
+    <strong>💡 为什么要对称加密 + 非对称加密结合？</strong> 非对称加密（用公钥/私钥）安全但慢，对称加密（用同一把密钥）快但如何安全传递密钥是难题。TLS 巧妙结合：<strong>用非对称加密安全地传递对称密钥，然后用对称密钥加密实际数据</strong>——兼顾安全和性能。
+  </div>
+
+  <div class="note">
+    <strong>🚀 TLS 1.3 的改进</strong>：握手从 2-RTT（2 个往返）缩短到 1-RTT，甚至 0-RTT（恢复会话时）。你的生产服务器应该启用 TLS 1.3。
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- =================== SECTION 6: 请求报文结构 =================== -->
+<section class="section">
+  <div class="section-label">Section 06</div>
+  <h2>HTTP 请求报文的结构</h2>
+
+  <p>TCP 连接建立后，浏览器终于可以发送 HTTP 请求了。<strong>HTTP 请求报文本质上是一段格式化的文本</strong>，由四部分组成：请求行、请求头、空行、请求体。</p>
+
+  <h3>一个真实的 GET 请求</h3>
+  <div class="http-msg">
+    <div class="msg-header">
+      <span class="msg-type req">REQUEST</span>
+      <span class="msg-meta">GET 请求示例</span>
+    </div>
+    <pre>
+<span class="comment">┌─── 请求行 (Request Line) ─────────────────────────────┐</span>
+<span class="method">GET</span> <span class="path">/api/circuits/?status=active</span> <span class="version">HTTP/1.1</span>
+<span class="comment">└────────────────────────────────────────────────────────┘</span>
+
+<span class="comment">┌─── 请求头 (Headers) ───────────────────────────────────┐</span>
+<span class="header-name">Host</span>: <span class="header-val">your-platform.com</span>
+<span class="header-name">User-Agent</span>: <span class="header-val">Mozilla/5.0 (Chrome/120.0) ...</span>
+<span class="header-name">Accept</span>: <span class="header-val">application/json, text/plain, */*</span>
+<span class="header-name">Accept-Language</span>: <span class="header-val">zh-CN,zh;q=0.9</span>
+<span class="header-name">Accept-Encoding</span>: <span class="header-val">gzip, deflate, br</span>
+<span class="header-name">Cookie</span>: <span class="header-val">sessionid=abc123xyz; csrftoken=def456</span>
+<span class="header-name">Authorization</span>: <span class="header-val">Bearer eyJhbGciOiJIUzI1NiIs...</span>
+<span class="header-name">Connection</span>: <span class="header-val">keep-alive</span>
+<span class="comment">└────────────────────────────────────────────────────────┘</span>
+
+<span class="comment">(空行，表示请求头结束)</span>
+
+<span class="comment">(GET 请求通常没有请求体)</span>
+    </pre>
+  </div>
+
+  <h3>一个真实的 POST 请求</h3>
+  <div class="http-msg">
+    <div class="msg-header">
+      <span class="msg-type req">REQUEST</span>
+      <span class="msg-meta">POST 请求示例（创建一条电路）</span>
+    </div>
+    <pre>
+<span class="method">POST</span> <span class="path">/api/circuits/</span> <span class="version">HTTP/1.1</span>
+<span class="header-name">Host</span>: <span class="header-val">your-platform.com</span>
+<span class="header-name">Content-Type</span>: <span class="header-val">application/json</span>
+<span class="header-name">Content-Length</span>: <span class="header-val">128</span>
+<span class="header-name">Authorization</span>: <span class="header-val">Bearer eyJhbGciOiJIUzI1NiIs...</span>
+
+<span class="comment">(请求体 Body，与请求头之间有一个空行)</span>
+<span class="body">{
+  "circuit_id": "CTC-BJ-2026-001",
+  "provider": "中国电信",
+  "bandwidth": 1000,
+  "site_id": 42,
+  "status": "active"
+}</span>
+    </pre>
+  </div>
+
+  <h4>四部分详解</h4>
+  <table class="method-table">
+    <thead>
+      <tr>
+        <th>组成部分</th>
+        <th>内容</th>
+        <th>说明</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>请求行</strong></td>
+        <td><code>GET /api/circuits/ HTTP/1.1</code></td>
+        <td>包含方法、路径、协议版本三个元素，用空格分隔</td>
+      </tr>
+      <tr>
+        <td><strong>请求头</strong></td>
+        <td><code>Host: xxx<br>User-Agent: xxx</code></td>
+        <td>键值对形式的元数据，每行一个，用冒号分隔</td>
+      </tr>
+      <tr>
+        <td><strong>空行</strong></td>
+        <td><code>\r\n</code></td>
+        <td>分隔请求头和请求体的标志，必须有</td>
+      </tr>
+      <tr>
+        <td><strong>请求体</strong></td>
+        <td>JSON / 表单 / 文件</td>
+        <td>可选。GET 通常没有，POST/PUT 才有实际内容</td>
+      </tr>
+    </tbody>
+  </table>
+</section>
+
+<div class="divider"></div>
+
+<!-- =================== SECTION 7: HTTP方法 =================== -->
+<section class="section">
+  <div class="section-label">Section 07</div>
+  <h2>HTTP 方法详解</h2>
+
+  <p>HTTP 方法（也叫"动词"）告诉服务器<strong>你想对资源做什么操作</strong>。最常用的 5 个方法是 RESTful API 的核心——你的 DRF 项目会频繁用到它们。</p>
+
+  <table class="method-table">
+    <thead>
+      <tr>
+        <th>方法</th>
+        <th>语义</th>
+        <th>是否有请求体</th>
+        <th>是否幂等</th>
+        <th>典型场景</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><span class="method-badge get">GET</span></td>
+        <td>获取资源</td>
+        <td>否</td>
+        <td>✅ 是</td>
+        <td>查询电路列表、查看详情</td>
+      </tr>
+      <tr>
+        <td><span class="method-badge post">POST</span></td>
+        <td>创建资源 / 提交数据</td>
+        <td>是</td>
+        <td>❌ 否</td>
+        <td>新建一条电路、用户登录</td>
+      </tr>
+      <tr>
+        <td><span class="method-badge put">PUT</span></td>
+        <td>完整替换资源</td>
+        <td>是</td>
+        <td>✅ 是</td>
+        <td>更新整个电路对象</td>
+      </tr>
+      <tr>
+        <td><span class="method-badge patch">PATCH</span></td>
+        <td>部分更新资源</td>
+        <td>是</td>
+        <td>❌ 否（理论上）</td>
+        <td>只修改电路的带宽字段</td>
+      </tr>
+      <tr>
+        <td><span class="method-badge delete">DELETE</span></td>
+        <td>删除资源</td>
+        <td>通常否</td>
+        <td>✅ 是</td>
+        <td>删除一条电路</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="term-card">
+    <div class="term-name">幂等性（Idempotency）</div>
+    <div class="term-en">Idempotent</div>
+    <div class="term-def"><strong>重复执行多次，结果和执行一次一样</strong>。比如 DELETE /circuits/1/ 执行 10 次，结果都是"这条电路被删除"。而 POST 不幂等——重复提交会创建多个相同的记录。这个概念很重要：它决定了网络不稳定时能否安全重试。</div>
+  </div>
+
+  <div class="analogy">
+    <div class="analogy-title">幂等性类比</div>
+    <p><strong>GET</strong> = 看商品详情（看 100 次，商品没变）✅<br>
+    <strong>DELETE</strong> = 删除订单（删 100 次，订单还是"已删除"状态）✅<br>
+    <strong>POST</strong> = 下单（点 100 次"提交"，你就买了 100 件！）❌<br>
+    这就是为什么电商会对提交按钮做"防重复点击"——POST 不幂等。</p>
+  </div>
+
+  <h3>GET 和 POST 的关键区别</h3>
+  <table class="method-table">
+    <thead>
+      <tr>
+        <th>对比项</th>
+        <th>GET</th>
+        <th>POST</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>参数位置</td>
+        <td>URL 的 query string（?key=value）</td>
+        <td>请求体（body）</td>
+      </tr>
+      <tr>
+        <td>参数可见性</td>
+        <td>URL 里一览无余，会被浏览器历史记录</td>
+        <td>在请求体里，不显示在 URL</td>
+      </tr>
+      <tr>
+        <td>长度限制</td>
+        <td>URL 长度有限（浏览器通常 ~2000 字符）</td>
+        <td>基本无限制</td>
+      </tr>
+      <tr>
+        <td>能否缓存</td>
+        <td>✅ 可以被浏览器/CDN 缓存</td>
+        <td>❌ 默认不缓存</td>
+      </tr>
+      <tr>
+        <td>适用场景</td>
+        <td>获取数据、搜索、分页</td>
+        <td>创建数据、登录、上传文件</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="note">
+    <strong>⚠️ 敏感信息绝不能用 GET 传递！</strong> 因为 URL 会被记录在：浏览器历史、服务器日志、代理日志、Referer 头中。密码、Token 必须用 POST 放在请求体里。
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- =================== SECTION 8: 响应报文 =================== -->
+<section class="section">
+  <div class="section-label">Section 08</div>
+  <h2>HTTP 响应报文的结构</h2>
+
+  <p>服务器处理完请求后，返回一个 HTTP 响应报文。结构和请求类似，也是四部分：状态行、响应头、空行、响应体。</p>
+
+  <div class="http-msg">
+    <div class="msg-header">
+      <span class="msg-type res">RESPONSE</span>
+      <span class="msg-meta">200 OK 响应示例</span>
+    </div>
+    <pre>
+<span class="comment">┌─── 状态行 (Status Line) ──────────────────────────────┐</span>
+<span class="version">HTTP/1.1</span> <span class="status">200 OK</span>
+<span class="comment">└────────────────────────────────────────────────────────┘</span>
+
+<span class="comment">┌─── 响应头 (Headers) ───────────────────────────────────┐</span>
+<span class="header-name">Date</span>: <span class="header-val">Mon, 20 Apr 2026 10:30:45 GMT</span>
+<span class="header-name">Server</span>: <span class="header-val">nginx/1.24.0</span>
+<span class="header-name">Content-Type</span>: <span class="header-val">application/json; charset=utf-8</span>
+<span class="header-name">Content-Length</span>: <span class="header-val">342</span>
+<span class="header-name">Cache-Control</span>: <span class="header-val">no-cache, private</span>
+<span class="header-name">Set-Cookie</span>: <span class="header-val">sessionid=xyz789; HttpOnly; Secure; Path=/</span>
+<span class="header-name">X-Frame-Options</span>: <span class="header-val">DENY</span>
+<span class="header-name">Access-Control-Allow-Origin</span>: <span class="header-val">https://your-platform.com</span>
+<span class="comment">└────────────────────────────────────────────────────────┘</span>
+
+<span class="comment">(空行)</span>
+
+<span class="body">{
+  "count": 2,
+  "results": [
+    {
+      "id": 1,
+      "circuit_id": "CTC-BJ-2026-001",
+      "bandwidth": 1000,
+      "status": "active"
+    },
+    {
+      "id": 2,
+      "circuit_id": "CMC-SH-2026-002",
+      "bandwidth": 500,
+      "status": "active"
+    }
+  ]
+}</span>
+    </pre>
+  </div>
+
+  <table class="method-table">
+    <thead>
+      <tr>
+        <th>组成部分</th>
+        <th>内容</th>
+        <th>说明</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>状态行</strong></td>
+        <td><code>HTTP/1.1 200 OK</code></td>
+        <td>协议版本 + 状态码 + 状态描述</td>
+      </tr>
+      <tr>
+        <td><strong>响应头</strong></td>
+        <td>Content-Type、Set-Cookie 等</td>
+        <td>告诉浏览器响应内容的类型、编码、缓存策略等</td>
+      </tr>
+      <tr>
+        <td><strong>空行</strong></td>
+        <td><code>\r\n</code></td>
+        <td>分隔响应头和响应体</td>
+      </tr>
+      <tr>
+        <td><strong>响应体</strong></td>
+        <td>HTML / JSON / 图片二进制等</td>
+        <td>实际内容。根据 Content-Type 决定格式</td>
+      </tr>
+    </tbody>
+  </table>
+</section>
+
+<div class="divider"></div>
+
+<!-- =================== SECTION 9: 状态码 =================== -->
+<section class="section">
+  <div class="section-label">Section 09</div>
+  <h2>HTTP 状态码全解析</h2>
+
+  <p>状态码是服务器告诉客户端"请求处理结果"的<strong>三位数字代码</strong>。按首位数字分为 5 大类：</p>
+
+  <div class="status-grid">
+    <div class="status-box s1xx">
+      <div class="status-range">1xx</div>
+      <div class="status-title">信息性响应</div>
+      <ul class="status-list">
+        <li><strong>100</strong> Continue</li>
+        <li><strong>101</strong> Switching Protocols</li>
+        <li style="color: var(--text-dim); margin-top: 4px;">日常开发很少见到</li>
+      </ul>
+    </div>
+
+    <div class="status-box s2xx">
+      <div class="status-range">2xx</div>
+      <div class="status-title">成功 ✅</div>
+      <ul class="status-list">
+        <li><strong>200</strong> OK</li>
+        <li><strong>201</strong> Created</li>
+        <li><strong>204</strong> No Content</li>
+      </ul>
+    </div>
+
+    <div class="status-box s3xx">
+      <div class="status-range">3xx</div>
+      <div class="status-title">重定向 ↪</div>
+      <ul class="status-list">
+        <li><strong>301</strong> 永久重定向</li>
+        <li><strong>302</strong> 临时重定向</li>
+        <li><strong>304</strong> Not Modified</li>
+      </ul>
+    </div>
+
+    <div class="status-box s4xx">
+      <div class="status-range">4xx</div>
+      <div class="status-title">客户端错误 ⚠</div>
+      <ul class="status-list">
+        <li><strong>400</strong> Bad Request</li>
+        <li><strong>401</strong> Unauthorized</li>
+        <li><strong>403</strong> Forbidden</li>
+        <li><strong>404</strong> Not Found</li>
+        <li><strong>429</strong> Too Many Requests</li>
+      </ul>
+    </div>
+
+    <div class="status-box s5xx">
+      <div class="status-range">5xx</div>
+      <div class="status-title">服务器错误 🔥</div>
+      <ul class="status-list">
+        <li><strong>500</strong> Internal Error</li>
+        <li><strong>502</strong> Bad Gateway</li>
+        <li><strong>503</strong> Unavailable</li>
+        <li><strong>504</strong> Gateway Timeout</li>
+      </ul>
+    </div>
+  </div>
+
+  <h3>你最需要记住的 10 个状态码</h3>
+  <table class="method-table">
+    <thead>
+      <tr>
+        <th>状态码</th>
+        <th>含义</th>
+        <th>Django/DRF 场景</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong style="color:var(--accent-green);">200 OK</strong></td>
+        <td>请求成功</td>
+        <td>GET 查询成功、PUT 更新成功</td>
+      </tr>
+      <tr>
+        <td><strong style="color:var(--accent-green);">201 Created</strong></td>
+        <td>资源创建成功</td>
+        <td>POST 创建电路后，DRF 自动返回 201</td>
+      </tr>
+      <tr>
+        <td><strong style="color:var(--accent-green);">204 No Content</strong></td>
+        <td>成功但无返回内容</td>
+        <td>DELETE 删除成功后返回 204</td>
+      </tr>
+      <tr>
+        <td><strong style="color:var(--accent-purple);">301 / 302</strong></td>
+        <td>永久 / 临时重定向</td>
+        <td>HTTP 自动跳转到 HTTPS；旧 URL 跳新 URL</td>
+      </tr>
+      <tr>
+        <td><strong style="color:var(--accent-orange);">400 Bad Request</strong></td>
+        <td>请求参数错误</td>
+        <td>DRF Serializer 验证失败时返回</td>
+      </tr>
+      <tr>
+        <td><strong style="color:var(--accent-orange);">401 Unauthorized</strong></td>
+        <td>未认证（没登录）</td>
+        <td>请求需要 Token 但未提供</td>
+      </tr>
+      <tr>
+        <td><strong style="color:var(--accent-orange);">403 Forbidden</strong></td>
+        <td>已认证但无权限</td>
+        <td>普通用户试图访问管理员接口</td>
+      </tr>
+      <tr>
+        <td><strong style="color:var(--accent-orange);">404 Not Found</strong></td>
+        <td>资源不存在</td>
+        <td>查询一个不存在的电路 ID</td>
+      </tr>
+      <tr>
+        <td><strong style="color:var(--accent-red);">500 Internal Error</strong></td>
+        <td>服务器内部错误</td>
+        <td>Django 代码抛异常、数据库挂了</td>
+      </tr>
+      <tr>
+        <td><strong style="color:var(--accent-red);">502 / 504</strong></td>
+        <td>网关错误 / 超时</td>
+        <td>Nginx 连不上后端 Gunicorn；后端响应太慢</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="note">
+    <strong>🎯 401 vs 403 的区别</strong>：<br>
+    • <strong>401</strong>：你<strong>是谁</strong>都不知道（没登录 / Token 无效） → "请先出示身份证"<br>
+    • <strong>403</strong>：知道你是谁，但你<strong>没资格</strong>（权限不够） → "身份证有效，但您不是 VIP，不能进"
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- =================== SECTION 10: HTTP头 =================== -->
+<section class="section">
+  <div class="section-label">Section 10</div>
+  <h2>核心请求头 & 响应头字段</h2>
+
+  <p>HTTP 头是请求和响应中的"元数据"。你不需要记全部，但下面这些高频字段必须熟悉：</p>
+
+  <h3>📥 请求头（浏览器 → 服务器）</h3>
+  <table class="method-table">
+    <thead>
+      <tr><th>字段</th><th>作用</th><th>示例</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>Host</code></td><td>目标域名，必需</td><td><code>your-platform.com</code></td></tr>
+      <tr><td><code>User-Agent</code></td><td>客户端标识（浏览器/设备）</td><td><code>Mozilla/5.0 (Chrome...)</code></td></tr>
+      <tr><td><code>Accept</code></td><td>能接收的响应类型</td><td><code>application/json</code></td></tr>
+      <tr><td><code>Accept-Language</code></td><td>偏好语言</td><td><code>zh-CN,en;q=0.9</code></td></tr>
+      <tr><td><code>Accept-Encoding</code></td><td>支持的压缩格式</td><td><code>gzip, deflate, br</code></td></tr>
+      <tr><td><code>Content-Type</code></td><td>请求体的类型（POST/PUT 必需）</td><td><code>application/json</code></td></tr>
+      <tr><td><code>Authorization</code></td><td>身份认证信息</td><td><code>Bearer eyJhbGc...</code></td></tr>
+      <tr><td><code>Cookie</code></td><td>客户端携带的 Cookie</td><td><code>sessionid=abc123</code></td></tr>
+      <tr><td><code>Referer</code></td><td>来源页面 URL</td><td><code>https://google.com/</code></td></tr>
+    </tbody>
+  </table>
+
+  <h3>📤 响应头（服务器 → 浏览器）</h3>
+  <table class="method-table">
+    <thead>
+      <tr><th>字段</th><th>作用</th><th>示例</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>Content-Type</code></td><td>响应体类型</td><td><code>application/json; charset=utf-8</code></td></tr>
+      <tr><td><code>Content-Length</code></td><td>响应体长度（字节）</td><td><code>342</code></td></tr>
+      <tr><td><code>Set-Cookie</code></td><td>让浏览器保存 Cookie</td><td><code>sessionid=xyz; HttpOnly</code></td></tr>
+      <tr><td><code>Cache-Control</code></td><td>缓存策略</td><td><code>max-age=3600</code></td></tr>
+      <tr><td><code>Location</code></td><td>重定向目标（配合 3xx）</td><td><code>https://new-url.com/</code></td></tr>
+      <tr><td><code>Access-Control-Allow-Origin</code></td><td>CORS 跨域白名单</td><td><code>https://frontend.com</code></td></tr>
+      <tr><td><code>X-Frame-Options</code></td><td>防 iframe 嵌入攻击</td><td><code>DENY</code></td></tr>
+    </tbody>
+  </table>
+
+  <div class="note">
+    <strong>🔑 Content-Type 最常见的几个值</strong>：<br>
+    • <code>application/json</code> — JSON 数据，API 最常用<br>
+    • <code>application/x-www-form-urlencoded</code> — 传统表单提交<br>
+    • <code>multipart/form-data</code> — 文件上传<br>
+    • <code>text/html</code> — HTML 网页<br>
+    • <code>text/plain</code> — 纯文本
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- =================== SECTION 11: 无状态 =================== -->
+<section class="section">
+  <div class="section-label">Section 11</div>
+  <h2>HTTP 的"无状态"特性</h2>
+
+  <div class="term-card">
+    <div class="term-name">无状态（Stateless）</div>
+    <div class="term-en">HTTP 的核心特性</div>
+    <div class="term-def">HTTP 协议<strong>不记得"你是谁"</strong>。每次请求都是独立的，服务器处理完就忘了，下次请求时又是"陌生人"。这种设计让服务器不用记忆每个用户的状态，可以轻松水平扩展。</div>
+  </div>
+
+  <div class="analogy">
+    <div class="analogy-title">类比：严重失忆的服务员</div>
+    <p>想象一个服务员每次见你都完全不记得你是谁。你第一次点了咖啡，第二次去他问"请问需要什么？"——仿佛你们从未见过。<br>
+    那怎么解决？两个办法：<br>
+    ① <strong>Cookie 方案</strong>：给你一张带编号的会员卡（Cookie），每次进门出示，服务员查本子（Session）认出你。<br>
+    ② <strong>Token 方案</strong>：给你一个签名的身份证，上面直接写着你的信息，服务员看一眼就知道你是谁（JWT）。</p>
+  </div>
+
+  <h3>Cookie & Session（传统方案）</h3>
+
+  <div class="term-card">
+    <div class="term-name">Cookie</div>
+    <div class="term-en">浏览器保存的小数据</div>
+    <div class="term-def">服务器通过 <code>Set-Cookie</code> 响应头让浏览器保存一段数据（通常是一个 Session ID）。浏览器之后每次请求都会自动在 <code>Cookie</code> 请求头里把它带上，服务器就能识别"这是谁"。</div>
+  </div>
+
+  <div class="term-card">
+    <div class="term-name">Session</div>
+    <div class="term-en">服务器端的用户状态</div>
+    <div class="term-def">服务器为每个登录用户建立一份"档案"（Session），存着用户信息。Cookie 里只存一个 Session ID，像是"档案柜的钥匙"。Django 默认提供完整的 Session 机制。</div>
+  </div>
+
+  <div class="mega-flow">
+    <div class="flow-title">🔐 Cookie + Session 认证流程</div>
+    <div class="flow-steps">
+      <div class="flow-step">
+        <div class="step-num">1</div>
+        <div class="step-content">
+          <div class="step-title">用户登录</div>
+          <div class="step-meta">POST /login/ { username, password }</div>
+          <div class="step-desc">用户提交账号密码。</div>
+        </div>
+      </div>
+      <div class="flow-step">
+        <div class="step-num">2</div>
+        <div class="step-content">
+          <div class="step-title">服务器验证 & 创建 Session</div>
+          <div class="step-meta">Session Store: { "abc123": {user_id: 42} }</div>
+          <div class="step-desc">验证成功后，服务器在自己的数据库/Redis 中创建一条 Session 记录。</div>
+        </div>
+      </div>
+      <div class="flow-step">
+        <div class="step-num">3</div>
+        <div class="step-content">
+          <div class="step-title">返回 Set-Cookie</div>
+          <div class="step-meta">Set-Cookie: sessionid=abc123</div>
+          <div class="step-desc">响应头里告诉浏览器保存一个 Cookie，值就是 Session ID。</div>
+        </div>
+      </div>
+      <div class="flow-step">
+        <div class="step-num">4</div>
+        <div class="step-content">
+          <div class="step-title">浏览器后续请求自动带 Cookie</div>
+          <div class="step-meta">Cookie: sessionid=abc123</div>
+          <div class="step-desc">每次请求 Chrome 自动加上 Cookie 头。</div>
+        </div>
+      </div>
+      <div class="flow-step">
+        <div class="step-num">5</div>
+        <div class="step-content">
+          <div class="step-title">服务器查 Session 识别用户</div>
+          <div class="step-meta">Session Store → user_id=42</div>
+          <div class="step-desc">拿 Session ID 去查存储，找到用户身份，处理请求。</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="note">
+    <strong>🎟 Token 方案（JWT）</strong>：另一种方案是"无状态认证"——服务器不存 Session，而是签发一个加密的 Token（如 JWT），把用户信息直接写在 Token 里。客户端每次请求带上 Token，服务器验签即可。DRF 常配合 JWT 使用，更适合前后端分离和微服务架构。第 9 章会详细讲。
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- =================== PRACTICE =================== -->
+<section class="section">
+  <div class="section-label">Section 12</div>
+  <h2>动手实验</h2>
+
+  <div class="practice">
+    <div class="practice-badge">🧪 实验 1</div>
+    <h4>用 curl 命令发一个 HTTP 请求，观察完整报文</h4>
+    <p>打开你的 Ubuntu 终端，运行：</p>
+    <div class="http-msg">
+      <div class="msg-header">
+        <span class="msg-type req">SHELL</span>
+        <span class="msg-meta">curl 命令</span>
+      </div>
+      <pre>
+<span class="comment"># -v 参数显示详细的请求和响应过程</span>
+curl -v https://httpbin.org/get
+
+<span class="comment"># 带查询参数</span>
+curl -v <span class="string">"https://httpbin.org/get?name=fujiangfeng&amp;role=engineer"</span>
+
+<span class="comment"># 发送 POST 请求，带 JSON</span>
+curl -v -X POST https://httpbin.org/post \
+  -H <span class="string">"Content-Type: application/json"</span> \
+  -d <span class="string">'{"circuit_id":"CTC-001","bandwidth":1000}'</span>
+      </pre>
+    </div>
+    <p>观察输出中：</p>
+    <ul>
+      <li><code>&gt;</code> 开头的行是<strong>请求报文</strong>（你发出去的）</li>
+      <li><code>&lt;</code> 开头的行是<strong>响应报文</strong>（服务器返回的）</li>
+      <li><code>*</code> 开头的行是 <strong>curl 的调试信息</strong>（DNS 解析、TCP 握手等）</li>
+    </ul>
+  </div>
+
+  <div class="practice">
+    <div class="practice-badge">🧪 实验 2</div>
+    <h4>浏览器 DevTools 抓包分析</h4>
+    <ol>
+      <li>打开 Chrome，按 <code>F12</code> 打开 DevTools</li>
+      <li>切到 <strong>Network</strong> 标签页，勾选 <strong>Preserve log</strong>（保留日志）</li>
+      <li>访问任意网站（比如 GitHub）</li>
+      <li>点击任意一个请求，观察以下标签页：
+        <ul>
+          <li><strong>Headers</strong> — 请求头和响应头</li>
+          <li><strong>Payload</strong> — 请求参数（POST 请求体）</li>
+          <li><strong>Preview / Response</strong> — 响应内容</li>
+          <li><strong>Timing</strong> — 各阶段耗时（DNS、TCP、TLS、Waiting、Download）</li>
+        </ul>
+      </li>
+      <li>思考：<strong>Timing</strong> 面板里的各段耗时，对应了本章讲的哪些阶段？</li>
+    </ol>
+  </div>
+
+  <div class="practice">
+    <div class="practice-badge">🧪 实验 3</div>
+    <h4>nslookup 查看 DNS 解析</h4>
+    <div class="http-msg">
+      <div class="msg-header">
+        <span class="msg-type req">SHELL</span>
+        <span class="msg-meta">Ubuntu / macOS</span>
+      </div>
+      <pre>
+<span class="comment"># 查询域名对应的 IP</span>
+nslookup google.com
+
+<span class="comment"># 查询详细的 DNS 解析过程</span>
+dig google.com +trace
+
+<span class="comment"># 测试网络连通性（ping 会用 DNS 解析域名）</span>
+ping -c 4 github.com
+      </pre>
+    </div>
+    <p>作为网络工程师，这些工具你应该很熟悉——现在从 Web 开发的视角重新理解一遍：这就是浏览器访问网站的第一步。</p>
+  </div>
+
+  <div class="practice">
+    <div class="practice-badge">🎯 总结</div>
+    <h4>本章核心要点</h4>
+    <ul>
+      <li><strong>10 步完整流程</strong>：URL 解析 → DNS → TCP → TLS → HTTP 请求 → 服务器处理 → 响应 → 浏览器渲染</li>
+      <li><strong>HTTP 是文本协议</strong>：请求/响应都是格式化的文本消息，由请求行/状态行、头、空行、体组成</li>
+      <li><strong>5 个核心方法</strong>：GET / POST / PUT / PATCH / DELETE，对应 RESTful API 的 CRUD 操作</li>
+      <li><strong>5 类状态码</strong>：1xx 信息 / 2xx 成功 / 3xx 重定向 / 4xx 客户端错 / 5xx 服务器错</li>
+      <li><strong>HTTP 无状态</strong>：靠 Cookie+Session 或 Token 实现"记住用户"</li>
+      <li><strong>HTTPS = HTTP + TLS</strong>：通过证书+密钥协商实现加密传输</li>
+    </ul>
+  </div>
+
+  <div class="note">
+    <strong>📖 下一步</strong>：现在你已经彻底理解了 HTTP。接下来回到第 2 章——我们将搭建 Django 开发环境，创建第一个项目，并亲手让 Django 处理你发出的 HTTP 请求。
+  </div>
+</section>
+
+</main>
+
+</body>
+</html>

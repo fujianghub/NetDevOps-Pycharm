@@ -1,0 +1,2238 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HTTP 协议完全指南 — 面向网络工程师与 Python 开发者</title>
+<link href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css" rel="stylesheet">
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500;700;900&family=JetBrains+Mono:wght@400;500;700&family=DM+Serif+Display&display=swap');
+
+:root {
+  --bg-deep: #06090f;
+  --bg-primary: #0b1120;
+  --bg-card: #111a2e;
+  --bg-card-alt: #0f1629;
+  --bg-code: #0a0f1a;
+  --bg-surface: #162033;
+  --text-primary: #e2e8f0;
+  --text-secondary: #8899b4;
+  --text-muted: #566a88;
+  --accent-blue: #4d8ef7;
+  --accent-cyan: #22d3ee;
+  --accent-teal: #14b8a6;
+  --accent-green: #22c55e;
+  --accent-lime: #84cc16;
+  --accent-orange: #fb923c;
+  --accent-amber: #fbbf24;
+  --accent-red: #f87171;
+  --accent-pink: #f472b6;
+  --accent-purple: #a78bfa;
+  --border-subtle: rgba(99,130,180,0.12);
+  --border-medium: rgba(99,130,180,0.2);
+  --glow-blue: rgba(77,142,247,0.08);
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+
+body {
+  font-family: 'Noto Sans SC', -apple-system, sans-serif;
+  background: var(--bg-deep);
+  color: var(--text-primary);
+  line-height: 1.9;
+  font-size: 16px;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ═══════ HERO ═══════ */
+.hero {
+  min-height: 55vh;
+  display: flex; align-items: center; justify-content: center;
+  text-align: center; position: relative; overflow: hidden;
+  background: radial-gradient(ellipse 80% 50% at 50% 20%, rgba(77,142,247,0.1), transparent),
+              radial-gradient(ellipse 50% 40% at 80% 80%, rgba(34,211,238,0.06), transparent),
+              var(--bg-deep);
+}
+.hero::before {
+  content: ''; position: absolute; inset: 0;
+  background-image:
+    radial-gradient(circle at 1px 1px, rgba(77,142,247,0.08) 1px, transparent 0);
+  background-size: 32px 32px;
+}
+.hero-inner { position: relative; z-index: 1; max-width: 780px; padding: 2rem; }
+.hero h1 {
+  font-family: 'DM Serif Display', serif;
+  font-size: clamp(2.2rem, 5.5vw, 4rem);
+  font-weight: 400; letter-spacing: 0.01em;
+  background: linear-gradient(135deg, #e2e8f0 20%, #4d8ef7 60%, #22d3ee 100%);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  margin-bottom: 1rem;
+}
+.hero .sub {
+  font-size: 1.05rem; color: var(--text-secondary);
+  font-weight: 300; max-width: 620px; margin: 0 auto 1.5rem; line-height: 1.8;
+}
+.hero .tag {
+  display: inline-block; padding: 0.35rem 1rem;
+  background: rgba(77,142,247,0.08); border: 1px solid rgba(77,142,247,0.25);
+  border-radius: 999px; font-size: 0.8rem; color: var(--accent-blue); font-weight: 500;
+}
+
+/* ═══════ LAYOUT ═══════ */
+.container { max-width: 920px; margin: 0 auto; padding: 0 1.5rem; }
+
+/* ═══════ TOC ═══════ */
+.toc {
+  background: var(--bg-card); border: 1px solid var(--border-subtle);
+  border-radius: 16px; padding: 2rem 2.5rem; margin: -2.5rem auto 4rem;
+  position: relative; z-index: 2; max-width: 920px;
+}
+.toc h2 { font-size: 1.2rem; margin-bottom: 1.2rem; color: var(--accent-cyan); font-weight: 700; }
+.toc-grid {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 0.4rem 2rem;
+}
+.toc a {
+  display: flex; align-items: baseline; gap: 0.6rem;
+  color: var(--text-secondary); text-decoration: none; font-size: 0.9rem;
+  padding: 0.25rem 0; transition: color 0.2s;
+}
+.toc a:hover { color: var(--text-primary); }
+.toc a .num {
+  font-family: 'JetBrains Mono', monospace; font-size: 0.7rem;
+  color: var(--accent-blue); font-weight: 700; min-width: 1.6rem;
+}
+
+/* ═══════ SECTIONS ═══════ */
+section { margin-bottom: 4.5rem; scroll-margin-top: 2rem; }
+.ch-label {
+  font-family: 'JetBrains Mono', monospace; font-size: 0.7rem;
+  text-transform: uppercase; letter-spacing: 0.15em;
+  color: var(--accent-blue); margin-bottom: 0.4rem; display: block;
+}
+h2 { font-size: 1.8rem; font-weight: 900; margin-bottom: 1.2rem; line-height: 1.35; }
+h3 {
+  font-size: 1.25rem; font-weight: 700; margin: 2.2rem 0 0.8rem;
+  color: var(--accent-cyan); padding-bottom: 0.4rem; border-bottom: 1px solid var(--border-subtle);
+}
+h4 { font-size: 1.05rem; font-weight: 700; margin: 1.8rem 0 0.6rem; color: var(--accent-teal); }
+p { margin-bottom: 1rem; color: var(--text-secondary); }
+p strong, li strong { color: var(--text-primary); font-weight: 600; }
+
+/* ═══════ SVG DIAGRAMS ═══════ */
+.diagram-wrap {
+  margin: 1.5rem 0; border-radius: 14px; overflow: hidden;
+  border: 1px solid var(--border-subtle); background: var(--bg-card-alt);
+}
+.diagram-wrap svg {
+  display: block; width: 100%; height: auto;
+}
+.diagram-caption {
+  padding: 0.6rem 1rem; font-size: 0.78rem; color: var(--text-muted);
+  border-top: 1px solid var(--border-subtle); text-align: center;
+  font-family: 'JetBrains Mono', monospace;
+}
+/* SVG colors */
+svg .fill-blue { fill: #1e3a5f; }  svg .stroke-blue { stroke: #4d8ef7; }
+svg .fill-teal { fill: #0f3d3a; }  svg .stroke-teal { stroke: #14b8a6; }
+svg .fill-purple { fill: #2d1f54; } svg .stroke-purple { stroke: #a78bfa; }
+svg .fill-orange { fill: #3d2510; } svg .stroke-orange { stroke: #fb923c; }
+svg .fill-red { fill: #3d1515; }   svg .stroke-red { stroke: #f87171; }
+svg .fill-green { fill: #0f3d1a; } svg .stroke-green { stroke: #22c55e; }
+svg .fill-amber { fill: #3d3010; } svg .stroke-amber { stroke: #fbbf24; }
+svg .fill-pink { fill: #3d1530; }  svg .stroke-pink { stroke: #f472b6; }
+svg .fill-gray { fill: #1e2433; }  svg .stroke-gray { stroke: #566a88; }
+svg .fill-card { fill: #111a2e; }
+svg .t-primary { fill: #e2e8f0; }  svg .t-secondary { fill: #8899b4; }
+svg .t-muted { fill: #566a88; }
+svg .t-blue { fill: #6da3f9; }     svg .t-teal { fill: #5eead4; }
+svg .t-purple { fill: #c4b5fd; }   svg .t-orange { fill: #fdba74; }
+svg .t-red { fill: #fca5a5; }      svg .t-green { fill: #86efac; }
+svg .t-amber { fill: #fde68a; }    svg .t-pink { fill: #f9a8d4; }
+svg .t-cyan { fill: #67e8f9; }
+svg text { font-family: 'Noto Sans SC', sans-serif; }
+svg text.mono { font-family: 'JetBrains Mono', monospace; }
+svg .dashed { stroke-dasharray: 6 4; }
+svg .dotted { stroke-dasharray: 2 3; }
+
+/* ═══════ CODE BLOCKS ═══════ */
+.code-wrap {
+  margin: 1.5rem 0; border-radius: 12px; overflow: hidden;
+  border: 1px solid var(--border-subtle);
+}
+.code-bar {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0.5rem 1rem; background: #0f1520; border-bottom: 1px solid var(--border-subtle);
+  font-family: 'JetBrains Mono', monospace; font-size: 0.72rem; color: var(--text-muted);
+}
+.code-bar .lang {
+  background: rgba(77,142,247,0.12); color: var(--accent-blue);
+  padding: 0.12rem 0.5rem; border-radius: 4px; font-weight: 600;
+}
+.code-wrap pre {
+  margin: 0; padding: 1rem 1.2rem; background: var(--bg-code);
+  overflow-x: auto; font-size: 0.82rem; line-height: 1.75;
+}
+.code-wrap code { font-family: 'JetBrains Mono', monospace; }
+
+/* ═══════ INFO CARDS ═══════ */
+.note {
+  background: var(--bg-card); border-radius: 12px;
+  padding: 1.2rem 1.5rem; margin: 1.5rem 0;
+  border-left: 3px solid var(--accent-blue);
+}
+.note.warn { border-left-color: var(--accent-orange); }
+.note.ok   { border-left-color: var(--accent-green); }
+.note.err  { border-left-color: var(--accent-red); }
+.note.tip  { border-left-color: var(--accent-purple); }
+.note h5 { font-size: 0.92rem; font-weight: 700; margin-bottom: 0.4rem; color: var(--text-primary); }
+.note p { margin-bottom: 0.4rem; font-size: 0.9rem; }
+.note p:last-child { margin-bottom: 0; }
+
+/* ═══════ TABLES ═══════ */
+.table-wrap { overflow-x: auto; margin: 1.5rem 0; border-radius: 12px; border: 1px solid var(--border-subtle); }
+table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+th {
+  background: rgba(77,142,247,0.08); color: var(--accent-blue);
+  font-weight: 700; text-align: left; padding: 0.7rem 1rem;
+  border-bottom: 2px solid var(--border-subtle); white-space: nowrap;
+}
+td { padding: 0.6rem 1rem; border-bottom: 1px solid var(--border-subtle); color: var(--text-secondary); }
+tr:last-child td { border-bottom: none; }
+tr:hover td { background: rgba(255,255,255,0.015); }
+td code, p code, li code, h4 code {
+  font-family: 'JetBrains Mono', monospace; font-size: 0.82em;
+  background: rgba(77,142,247,0.08); color: var(--accent-cyan);
+  padding: 0.1em 0.35em; border-radius: 3px;
+}
+
+/* ═══════ SEPARATOR ═══════ */
+.sep { height: 1px; background: linear-gradient(90deg, transparent, var(--border-medium), transparent); margin: 3.5rem 0; }
+
+/* ═══════ FOOTER ═══════ */
+footer {
+  text-align: center; padding: 2.5rem 1rem; color: var(--text-muted);
+  font-size: 0.8rem; border-top: 1px solid var(--border-subtle); margin-top: 3rem;
+}
+
+@media (max-width: 768px) {
+  .toc-grid { grid-template-columns: 1fr; }
+  .hero h1 { font-size: 2rem; }
+  h2 { font-size: 1.5rem; }
+  .diagram-wrap svg { min-height: auto; }
+}
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="hero-inner">
+    <div class="tag">面向网络工程师 & Python 开发者</div>
+    <h1>HTTP 协议完全指南</h1>
+    <p class="sub">从底层 socket 到 TLS 握手，从报文结构到 HTTP/3，从状态码到 RESTful API 设计。配合完整的 SVG 原理图与 Python 实战代码，全面而深入地掌握 HTTP 协议。</p>
+  </div>
+</header>
+
+<nav class="toc container">
+  <h2>目录</h2>
+  <div class="toc-grid">
+    <a href="#ch1"><span class="num">01</span>Web 与 HTTP 概述</a>
+    <a href="#ch2"><span class="num">02</span>URL / URI / URN 详解</a>
+    <a href="#ch3"><span class="num">03</span>客户端-服务器模型与无状态</a>
+    <a href="#ch4"><span class="num">04</span>HTTP 请求方法详解</a>
+    <a href="#ch5"><span class="num">05</span>HTTP 报文结构</a>
+    <a href="#ch6"><span class="num">06</span>HTTP 状态码全览</a>
+    <a href="#ch7"><span class="num">07</span>HTTP 首部字段详解</a>
+    <a href="#ch8"><span class="num">08</span>Cookie 与 Session 机制</a>
+    <a href="#ch9"><span class="num">09</span>HTTP 缓存机制</a>
+    <a href="#ch10"><span class="num">10</span>HTTPS 与 TLS 握手</a>
+    <a href="#ch11"><span class="num">11</span>HTTP 认证与安全</a>
+    <a href="#ch12"><span class="num">12</span>CORS 跨域资源共享</a>
+    <a href="#ch13"><span class="num">13</span>连接管理与性能优化</a>
+    <a href="#ch14"><span class="num">14</span>HTTP/2 与 HTTP/3 演进</a>
+    <a href="#ch15"><span class="num">15</span>REST 与 RESTful API 设计</a>
+    <a href="#ch16"><span class="num">16</span>Python 实战综合</a>
+  </div>
+</nav>
+
+<main class="container">
+
+<!-- ═══════════════════════ 第1章 ═══════════════════════ -->
+<section id="ch1">
+  <span class="ch-label">Chapter 01</span>
+  <h2>Web 与 HTTP 概述</h2>
+
+  <h3>1.1 万维网（World Wide Web）是什么？</h3>
+  <p>万维网由 Tim Berners-Lee 于 1989 年在 CERN（欧洲核子研究组织）提出，它不是互联网本身，而是运行在互联网之上的一个<strong>信息系统</strong>。互联网是"路"（基础网络设施），而万维网是"路上跑的车和货物"（基于超文本的信息交换系统）。</p>
+  <p>万维网的三大核心技术支柱是：<strong>HTML</strong>——描述信息内容和结构的标记语言；<strong>HTTP</strong>——在客户端和服务器之间传输信息的应用层协议；<strong>URL</strong>——唯一标识和定位互联网上任何资源的地址体系。浏览器（如 Chrome、Firefox）就是通过这三者协作来完成"上网"这件事的。</p>
+
+  <h3>1.2 HTTP 协议的本质</h3>
+  <p>HTTP（HyperText Transfer Protocol，超文本传输协议）是一种<strong>应用层协议</strong>，它定义了客户端（通常是浏览器或程序）和服务器之间如何交换数据的规则。你可以把 HTTP 理解为浏览器和服务器之间"对话"的语法——它规定了"请求"应该长什么样、"响应"应该长什么样、用什么方式表达"我想要什么"和"给你什么"。</p>
+  <p>HTTP 协议有几个本质特征需要深入理解：第一，它是<strong>基于请求-响应模型</strong>的——总是由客户端先发起请求，服务器被动响应，服务器永远不会主动联系客户端（WebSocket 等推送技术是另外的协议）。第二，它是<strong>无状态的</strong>——服务器不会记住你上一次请求的任何信息，每次请求都像是第一次见面（这个特性在第3章会深入讲解）。第三，HTTP 是一个<strong>纯文本协议</strong>（在 HTTP/2 之前）——请求和响应都是人类可读的文本，你甚至可以用 telnet 手动输入一个 HTTP 请求。</p>
+
+  <h3>1.3 HTTP 在网络协议栈中的位置</h3>
+  <p>作为网络工程师，你一定对 OSI 七层模型和 TCP/IP 四层模型非常熟悉。HTTP 工作在最顶层——<strong>应用层</strong>。它不关心数据如何在物理链路上传输，也不关心 IP 路由如何寻址。它只需要依赖下层协议提供可靠的、有序的数据传输服务——这就是 TCP 的工作。</p>
+  <p>具体来说，一次完整的 HTTP 通信，在协议栈中的传递过程是这样的：应用层（HTTP）产生一段格式化的文本报文，交给传输层（TCP）分段打包，TCP 段再交给网络层（IP）加上源和目的 IP 地址封装成数据包，数据包再交给数据链路层加上 MAC 地址封装成帧，最后通过物理层（光纤、电缆、无线电波）发出去。对方收到后逐层拆封，最终应用层取出原始的 HTTP 报文。</p>
+
+  <!-- ═══ SVG: OSI模型图 ═══ -->
+  <div class="diagram-wrap">
+    <svg viewBox="0 0 800 340" xmlns="http://www.w3.org/2000/svg">
+      <!-- 七层方块 -->
+      <rect x="40" y="20" width="360" height="38" rx="6" class="fill-blue stroke-blue" stroke-width="1.2" opacity="0.9"/>
+      <text x="220" y="44" text-anchor="middle" class="t-blue" font-size="13" font-weight="700">第7层 应用层 — HTTP / HTTPS / DNS / FTP</text>
+
+      <rect x="40" y="64" width="360" height="38" rx="6" class="fill-purple stroke-purple" stroke-width="0.8" opacity="0.5"/>
+      <text x="220" y="88" text-anchor="middle" class="t-purple" font-size="12">第6层 表示层 — SSL/TLS 加密、数据编码转换</text>
+
+      <rect x="40" y="108" width="360" height="38" rx="6" class="fill-purple stroke-purple" stroke-width="0.8" opacity="0.4"/>
+      <text x="220" y="132" text-anchor="middle" class="t-purple" font-size="12">第5层 会话层 — 连接建立 / 维持 / 断开管理</text>
+
+      <rect x="40" y="152" width="360" height="38" rx="6" class="fill-teal stroke-teal" stroke-width="1.2" opacity="0.8"/>
+      <text x="220" y="176" text-anchor="middle" class="t-teal" font-size="13" font-weight="700">第4层 传输层 — TCP (端口 80/443) / UDP</text>
+
+      <rect x="40" y="196" width="360" height="38" rx="6" class="fill-green stroke-green" stroke-width="1.2" opacity="0.7"/>
+      <text x="220" y="220" text-anchor="middle" class="t-green" font-size="13" font-weight="700">第3层 网络层 — IP / ICMP / OSPF / BGP</text>
+
+      <rect x="40" y="240" width="360" height="38" rx="6" class="fill-gray stroke-gray" stroke-width="0.8" opacity="0.5"/>
+      <text x="220" y="264" text-anchor="middle" class="t-secondary" font-size="12">第2层 数据链路层 — Ethernet / Wi-Fi / PPP</text>
+
+      <rect x="40" y="284" width="360" height="38" rx="6" class="fill-gray stroke-gray" stroke-width="0.8" opacity="0.4"/>
+      <text x="220" y="308" text-anchor="middle" class="t-secondary" font-size="12">第1层 物理层 — 光纤 / 双绞线 / 无线电波</text>
+
+      <!-- 右侧标注箭头 -->
+      <line x1="420" y1="39" x2="460" y2="39" stroke="#4d8ef7" stroke-width="1.5" marker-end="url(#arrowBlue)"/>
+      <text x="468" y="36" class="t-blue" font-size="12" font-weight="700">← HTTP 在此层</text>
+      <text x="468" y="52" class="t-secondary" font-size="11">浏览器/requests 库工作的层</text>
+
+      <line x1="420" y1="171" x2="460" y2="171" stroke="#14b8a6" stroke-width="1.5"/>
+      <text x="468" y="168" class="t-teal" font-size="12" font-weight="700">← TCP 可靠传输</text>
+      <text x="468" y="184" class="t-secondary" font-size="11">保证数据完整有序交付</text>
+
+      <line x1="420" y1="215" x2="460" y2="215" stroke="#22c55e" stroke-width="1.5"/>
+      <text x="468" y="212" class="t-green" font-size="12" font-weight="700">← IP 寻址路由</text>
+      <text x="468" y="228" class="t-secondary" font-size="11">你日常工作最熟悉的层</text>
+
+      <!-- TCP/IP 四层对照 -->
+      <rect x="610" y="20" width="150" height="126" rx="8" fill="none" stroke="#4d8ef7" stroke-width="0.8" stroke-dasharray="5 3"/>
+      <text x="685" y="86" text-anchor="middle" class="t-blue" font-size="11">TCP/IP: 应用层</text>
+      <text x="685" y="100" text-anchor="middle" class="t-muted" font-size="10">(合并5-7层)</text>
+
+      <defs>
+        <marker id="arrowBlue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+          <path d="M2 2L8 5L2 8" fill="none" stroke="#4d8ef7" stroke-width="1.5" stroke-linecap="round"/>
+        </marker>
+      </defs>
+    </svg>
+    <div class="diagram-caption">OSI 七层模型与 HTTP 的位置关系 — TCP/IP 四层模型中第5-7层合并为"应用层"</div>
+  </div>
+
+  <h3>1.4 一次完整的 HTTP 通信过程</h3>
+  <p>当你在浏览器地址栏输入 <code>https://api.example.com/bandwidth</code> 并按下回车，背后经历了一系列精密的步骤。理解这个完整过程，是理解后续所有 HTTP 知识的基础：</p>
+  <p><strong>第一步：DNS 解析。</strong>浏览器首先要把域名 <code>api.example.com</code> 翻译成 IP 地址。它会依次检查浏览器缓存、操作系统缓存、本地 hosts 文件，如果都没有命中，就向 DNS 递归解析器发出查询。最终获得 IP 地址，比如 <code>93.184.216.34</code>。</p>
+  <p><strong>第二步：TCP 三次握手。</strong>有了 IP 地址后，浏览器向服务器的 443 端口（HTTPS）发起 TCP 连接。三次握手的过程是：客户端发 SYN（"我想建立连接"），服务器回 SYN+ACK（"好的，我也准备好了"），客户端发 ACK（"连接建立"）。至此，一条可靠的 TCP 通道就建立了。</p>
+  <p><strong>第三步：TLS 握手（如果是 HTTPS）。</strong>TCP 连接建立后，如果是 HTTPS，还需要进行 TLS 握手来建立加密通道。这个过程包括协商加密算法、验证服务器证书、交换密钥等步骤（详见第10章）。</p>
+  <p><strong>第四步：发送 HTTP 请求。</strong>加密通道建立后，浏览器构造 HTTP 请求报文并发送。报文包括请求行（如 <code>GET /bandwidth HTTP/1.1</code>）、各种首部字段、以及可能的请求体。</p>
+  <p><strong>第五步：服务器处理请求。</strong>服务器（比如 Nginx）收到请求后，根据 URL 路由到对应的后端处理程序（比如 Django 的 View 函数）。后端执行业务逻辑——可能是查询数据库、调用 Zabbix API 获取流量数据等。</p>
+  <p><strong>第六步：返回 HTTP 响应。</strong>服务器构造响应报文——包括状态行（如 <code>HTTP/1.1 200 OK</code>）、响应首部、以及响应体（如 JSON 数据）——通过同一条加密通道发回给浏览器。</p>
+  <p><strong>第七步：浏览器处理响应。</strong>浏览器收到响应后，根据 Content-Type 解析数据。如果是 HTML，就渲染页面；如果是 JSON，就交给 JavaScript 处理。</p>
+
+  <!-- ═══ SVG: 请求-响应完整生命周期 ═══ -->
+  <div class="diagram-wrap">
+    <svg viewBox="0 0 800 520" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <marker id="arrR" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+          <path d="M1 1L9 5L1 9" fill="none" stroke="#4d8ef7" stroke-width="1.5" stroke-linecap="round"/>
+        </marker>
+        <marker id="arrL" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+          <path d="M9 1L1 5L9 9" fill="none" stroke="#14b8a6" stroke-width="1.5" stroke-linecap="round"/>
+        </marker>
+        <marker id="arrG" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+          <path d="M1 1L9 5L1 9" fill="none" stroke="#566a88" stroke-width="1.5" stroke-linecap="round"/>
+        </marker>
+        <marker id="arrGl" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+          <path d="M9 1L1 5L9 9" fill="none" stroke="#566a88" stroke-width="1.5" stroke-linecap="round"/>
+        </marker>
+      </defs>
+      <!-- 两个端点 -->
+      <rect x="60" y="20" width="140" height="44" rx="8" class="fill-blue stroke-blue" stroke-width="1"/>
+      <text x="130" y="46" text-anchor="middle" class="t-blue" font-size="13" font-weight="700">客户端（浏览器）</text>
+      <rect x="560" y="20" width="160" height="44" rx="8" class="fill-teal stroke-teal" stroke-width="1"/>
+      <text x="640" y="46" text-anchor="middle" class="t-teal" font-size="13" font-weight="700">服务器（Nginx）</text>
+      <!-- 生命线 -->
+      <line x1="130" y1="64" x2="130" y2="500" stroke="#566a88" stroke-width="0.6" stroke-dasharray="5 4"/>
+      <line x1="640" y1="64" x2="640" y2="500" stroke="#566a88" stroke-width="0.6" stroke-dasharray="5 4"/>
+
+      <!-- ① DNS -->
+      <rect x="170" y="84" width="420" height="28" rx="5" class="fill-card" stroke="#4d8ef7" stroke-width="0.5" opacity="0.5"/>
+      <text x="380" y="103" text-anchor="middle" class="t-blue" font-size="11" font-weight="600">① DNS 解析：api.example.com → 93.184.216.34</text>
+
+      <!-- ② TCP 三次握手 -->
+      <line x1="145" y1="140" x2="625" y2="140" stroke="#4d8ef7" stroke-width="1" marker-end="url(#arrR)"/>
+      <line x1="625" y1="155" x2="145" y2="155" stroke="#14b8a6" stroke-width="1" marker-end="url(#arrL)"/>
+      <line x1="145" y1="170" x2="625" y2="170" stroke="#4d8ef7" stroke-width="1" marker-end="url(#arrR)"/>
+      <text x="380" y="133" text-anchor="middle" class="t-secondary" font-size="11">② TCP 三次握手 (SYN → SYN-ACK → ACK)</text>
+
+      <!-- ③ TLS 握手 -->
+      <rect x="170" y="190" width="420" height="40" rx="5" class="fill-purple" stroke="#a78bfa" stroke-width="0.6"/>
+      <line x1="145" y1="200" x2="625" y2="200" stroke="#a78bfa" stroke-width="0.8" opacity="0.6"/>
+      <line x1="625" y1="215" x2="145" y2="215" stroke="#a78bfa" stroke-width="0.8" opacity="0.6"/>
+      <text x="380" y="210" text-anchor="middle" class="t-purple" font-size="11" font-weight="600">③ TLS 握手（协商加密算法、验证证书、交换密钥）</text>
+
+      <!-- ④ HTTP 请求 -->
+      <line x1="145" y1="262" x2="625" y2="262" stroke="#4d8ef7" stroke-width="1.5" marker-end="url(#arrR)"/>
+      <text x="380" y="255" text-anchor="middle" class="t-blue" font-size="12" font-weight="700">④ HTTP 请求</text>
+      <text x="380" y="280" text-anchor="middle" font-size="11" class="mono t-secondary">GET /api/bandwidth HTTP/1.1</text>
+      <text x="380" y="295" text-anchor="middle" font-size="11" class="mono t-muted">Host: api.example.com</text>
+
+      <!-- ⑤ 服务器处理 -->
+      <rect x="575" y="310" width="130" height="55" rx="8" class="fill-teal stroke-teal" stroke-width="0.8"/>
+      <text x="640" y="332" text-anchor="middle" class="t-teal" font-size="11" font-weight="600">⑤ 处理请求</text>
+      <text x="640" y="348" text-anchor="middle" class="t-secondary" font-size="10">路由 → 逻辑 → 数据库</text>
+      <text x="640" y="360" text-anchor="middle" class="t-secondary" font-size="10">→ Zabbix API</text>
+
+      <!-- ⑥ HTTP 响应 -->
+      <line x1="625" y1="390" x2="145" y2="390" stroke="#14b8a6" stroke-width="1.5" marker-end="url(#arrL)"/>
+      <text x="380" y="383" text-anchor="middle" class="t-teal" font-size="12" font-weight="700">⑥ HTTP 响应</text>
+      <text x="380" y="408" text-anchor="middle" font-size="11" class="mono t-secondary">HTTP/1.1 200 OK</text>
+      <text x="380" y="423" text-anchor="middle" font-size="11" class="mono t-muted">Content-Type: application/json</text>
+
+      <!-- ⑦ 渲染 -->
+      <rect x="60" y="440" width="140" height="36" rx="6" class="fill-blue stroke-blue" stroke-width="0.6" opacity="0.6"/>
+      <text x="130" y="463" text-anchor="middle" class="t-secondary" font-size="11">⑦ 渲染 / 解析数据</text>
+
+      <!-- ⑧ TCP 关闭 -->
+      <line x1="145" y1="495" x2="625" y2="495" stroke="#566a88" stroke-width="0.8" marker-end="url(#arrG)"/>
+      <text x="380" y="488" text-anchor="middle" class="t-muted" font-size="10">⑧ TCP 四次挥手（如果 Connection: close）</text>
+    </svg>
+    <div class="diagram-caption">HTTP 通信完整生命周期：DNS → TCP 握手 → TLS 握手 → 请求 → 处理 → 响应 → 关闭</div>
+  </div>
+
+  <h4>Python 实战：用最底层的 socket 发送原始 HTTP 请求</h4>
+  <p>理解 HTTP 的最好方式是用最原始的方法手动构造请求。下面这段代码用 Python 的 <code>socket</code> 模块直接建立 TCP 连接，然后手动拼出 HTTP 请求报文的每一行。这样你就能看到，HTTP 请求的本质就是一段<strong>格式化的纯文本</strong>通过 TCP 连接发送给服务器：</p>
+
+  <div class="code-wrap">
+    <div class="code-bar"><span class="lang">Python</span><span>raw_http_request.py — 用 socket 发送原始 HTTP 请求</span></div>
+    <pre><code class="language-python">import socket
+
+def raw_http_get(host: str, path: str = "/", port: int = 80) -> str:
+    """
+    用原始 TCP socket 手动发送 HTTP GET 请求。
+    这就是 requests 库和浏览器底层做的事情——只不过它们帮你封装好了。
+
+    参数:
+        host: 目标服务器的域名或 IP
+        path: 要请求的资源路径
+        port: 目标端口（HTTP 默认 80，HTTPS 默认 443）
+    """
+    # ─── 第一步：建立 TCP 连接 ───
+    # socket.AF_INET    = IPv4 地址族
+    # socket.SOCK_STREAM = TCP 流式套接字（如果用 UDP 就是 SOCK_DGRAM）
+    sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    sock.settimeout(10)  # 10 秒连接超时
+
+    # connect() 执行 TCP 三次握手
+    # 对应上面图中的第②步
+    sock.connect((host, port))
+
+    # ─── 第二步：手动构造 HTTP 请求报文 ───
+    # HTTP 报文的格式非常严格：
+    # - 第一行是"请求行"：方法 + 空格 + URI + 空格 + 协议版本 + CRLF
+    # - 后面是首部字段：每个字段一行，格式为 "字段名: 值\r\n"
+    # - 空行（\r\n）：标志首部结束，后面开始是报文主体
+    # - 报文主体：GET 请求通常没有主体
+    request_text = (
+        f"GET {path} HTTP/1.1\r\n"          # 请求行
+        f"Host: {host}\r\n"                  # Host 首部（HTTP/1.1 唯一必需的首部）
+        f"Connection: close\r\n"             # 告诉服务器：响应完就关闭连接
+        f"User-Agent: PythonRawSocket/1.0\r\n"  # 标识自己是什么客户端
+        f"Accept: */*\r\n"                   # 接受任何类型的响应
+        f"\r\n"                              # 空行！这一行不能少！
+    )
+
+    # ─── 第三步：发送请求 ───
+    # TCP 传输的是字节流，所以要把字符串编码成 bytes
+    sock.sendall(request_text.encode("utf-8"))
+
+    # ─── 第四步：接收响应 ───
+    # 分块读取，直到服务器关闭连接（因为我们发了 Connection: close）
+    response_bytes = b""
+    while True:
+        chunk = sock.recv(4096)  # 每次最多读 4KB
+        if not chunk:
+            break
+        response_bytes += chunk
+
+    sock.close()
+    return response_bytes.decode("utf-8", errors="replace")
+
+
+if __name__ == "__main__":
+    response = raw_http_get("httpbin.org", "/get")
+
+    # HTTP 响应的首部和主体之间用 \r\n\r\n 分隔
+    header_part, _, body_part = response.partition("\r\n\r\n")
+
+    print("═══ 响应首部 ═══")
+    print(header_part)
+    print("\n═══ 响应主体（前 500 字符）═══")
+    print(body_part[:500])</code></pre>
+  </div>
+
+  <div class="note tip">
+    <h5>为什么网络工程师要理解 socket 层？</h5>
+    <p>虽然日常开发中用 <code>requests</code> 库就够了，但理解 socket 层面的通信有几个重要好处：当你排查网络问题时（比如 Zabbix 拉取数据超时、Nginx 返回 502），你可以用 <code>tcpdump</code> 或 Wireshark 直接抓取并阅读原始的 HTTP 报文文本；当你理解了 HTTP 报文就是纯文本这个事实，你就能更准确地判断问题出在哪一层——是应用层（HTTP 报文格式错误）、传输层（TCP 连接失败）、还是网络层（路由不通）。</p>
+  </div>
+</section>
+
+<div class="sep"></div>
+
+<!-- ═══════════════════════ 第2章 ═══════════════════════ -->
+<section id="ch2">
+  <span class="ch-label">Chapter 02</span>
+  <h2>URL / URI / URN 详解</h2>
+
+  <h3>2.1 三者的关系——集合与子集</h3>
+  <p>这三个概念是 Web 架构的基础标识体系，经常被混淆。让我们用集合关系来彻底说清楚：</p>
+  <p><strong>URI</strong>（Uniform Resource Identifier，统一资源标识符）是最大的概念——它是"能唯一标识一个资源的字符串"的统称。URI 有两种形式：<strong>URL</strong>（Uniform Resource Locator，统一资源定位符）通过"位置"来标识资源——它不仅告诉你资源是谁，还告诉你资源在哪里、如何获取它；<strong>URN</strong>（Uniform Resource Name，统一资源名称）通过"名字"来标识资源——它只给资源一个全球唯一的名字，不关心资源存放在哪里。</p>
+  <p>一个生活中的类比：URI 就像是"标识一个人"的方式，URL 相当于"住在北京市朝阳区xx街xx号的那个人"（通过位置找到人），URN 相当于"身份证号 310xxxxxxxxxx 的那个人"（通过唯一名称标识人）。在实际的 Web 中，我们几乎只使用 URL，URN 主要用于书籍编号（如 <code>urn:isbn:0451450523</code>）或 RFC 文档编号等场景。</p>
+
+  <!-- ═══ SVG: URI/URL/URN 集合关系图 ═══ -->
+  <div class="diagram-wrap">
+    <svg viewBox="0 0 800 200" xmlns="http://www.w3.org/2000/svg">
+      <!-- 外层 URI 框 -->
+      <rect x="30" y="15" width="740" height="170" rx="20" fill="none" stroke="#566a88" stroke-width="1" stroke-dasharray="6 3"/>
+      <text x="400" y="38" text-anchor="middle" class="t-secondary" font-size="13" font-weight="700">URI（统一资源标识符）</text>
+
+      <!-- URL -->
+      <rect x="60" y="55" width="340" height="110" rx="14" class="fill-blue stroke-blue" stroke-width="1"/>
+      <text x="230" y="80" text-anchor="middle" class="t-blue" font-size="13" font-weight="700">URL（定位符）</text>
+      <text x="230" y="100" text-anchor="middle" class="t-secondary" font-size="11">通过"位置"标识 — 告诉你怎么获取资源</text>
+      <text x="230" y="125" text-anchor="middle" font-size="11" class="mono t-muted">https://example.com/page</text>
+      <text x="230" y="143" text-anchor="middle" font-size="11" class="mono t-muted">ftp://files.example.com/data.csv</text>
+
+      <!-- URN -->
+      <rect x="430" y="55" width="320" height="110" rx="14" class="fill-orange stroke-orange" stroke-width="1"/>
+      <text x="590" y="80" text-anchor="middle" class="t-orange" font-size="13" font-weight="700">URN（名称）</text>
+      <text x="590" y="100" text-anchor="middle" class="t-secondary" font-size="11">通过"名字"标识 — 只给一个唯一标识</text>
+      <text x="590" y="125" text-anchor="middle" font-size="11" class="mono t-muted">urn:isbn:0451450523</text>
+      <text x="590" y="143" text-anchor="middle" font-size="11" class="mono t-muted">urn:ietf:rfc:7230</text>
+    </svg>
+    <div class="diagram-caption">URI 是总称，URL 和 URN 是 URI 的两种形式 — 日常 Web 中几乎只使用 URL</div>
+  </div>
+
+  <h3>2.2 URL 的结构——逐段拆解</h3>
+  <p>每一段都有明确的含义和作用。理解 URL 结构对于 API 设计、Nginx 配置、以及网络排查都至关重要：</p>
+
+  <!-- ═══ SVG: URL 结构拆解图 ═══ -->
+  <div class="diagram-wrap">
+    <svg viewBox="0 0 800 260" xmlns="http://www.w3.org/2000/svg">
+      <!-- URL 各段色块 -->
+      <rect x="30" y="20" width="62" height="32" rx="5" class="fill-blue stroke-blue" stroke-width="0.8"/>
+      <text x="61" y="41" text-anchor="middle" class="t-blue" font-size="12" font-weight="600">https</text>
+
+      <text x="98" y="41" class="t-muted" font-size="13">://</text>
+
+      <rect x="118" y="20" width="168" height="32" rx="5" class="fill-teal stroke-teal" stroke-width="0.8"/>
+      <text x="202" y="41" text-anchor="middle" class="t-teal" font-size="12" font-weight="600">www.example.com</text>
+
+      <text x="291" y="41" class="t-muted" font-size="13">:</text>
+
+      <rect x="299" y="20" width="38" height="32" rx="5" class="fill-red stroke-red" stroke-width="0.8"/>
+      <text x="318" y="41" text-anchor="middle" class="t-red" font-size="12" font-weight="600">443</text>
+
+      <rect x="344" y="20" width="122" height="32" rx="5" class="fill-purple stroke-purple" stroke-width="0.8"/>
+      <text x="405" y="41" text-anchor="middle" class="t-purple" font-size="12" font-weight="600">/api/v1/users</text>
+
+      <text x="471" y="41" class="t-muted" font-size="13">?</text>
+
+      <rect x="479" y="20" width="130" height="32" rx="5" class="fill-amber stroke-amber" stroke-width="0.8"/>
+      <text x="544" y="41" text-anchor="middle" class="t-amber" font-size="12" font-weight="600">page=2&amp;limit=10</text>
+
+      <text x="614" y="41" class="t-muted" font-size="13">#</text>
+
+      <rect x="622" y="20" width="72" height="32" rx="5" class="fill-pink stroke-pink" stroke-width="0.8"/>
+      <text x="658" y="41" text-anchor="middle" class="t-pink" font-size="12" font-weight="600">section1</text>
+
+      <!-- 连接线和标签 -->
+      <line x1="61" y1="52" x2="61" y2="72" stroke="#566a88" stroke-width="0.5"/>
+      <text x="61" y="88" text-anchor="middle" class="t-blue" font-size="11" font-weight="600">scheme</text>
+      <text x="61" y="104" text-anchor="middle" class="t-muted" font-size="10">协议方案</text>
+
+      <line x1="202" y1="52" x2="202" y2="72" stroke="#566a88" stroke-width="0.5"/>
+      <text x="202" y="88" text-anchor="middle" class="t-teal" font-size="11" font-weight="600">host</text>
+      <text x="202" y="104" text-anchor="middle" class="t-muted" font-size="10">主机名/域名</text>
+
+      <line x1="318" y1="52" x2="318" y2="72" stroke="#566a88" stroke-width="0.5"/>
+      <text x="318" y="88" text-anchor="middle" class="t-red" font-size="11" font-weight="600">port</text>
+      <text x="318" y="104" text-anchor="middle" class="t-muted" font-size="10">端口号</text>
+
+      <line x1="405" y1="52" x2="405" y2="72" stroke="#566a88" stroke-width="0.5"/>
+      <text x="405" y="88" text-anchor="middle" class="t-purple" font-size="11" font-weight="600">path</text>
+      <text x="405" y="104" text-anchor="middle" class="t-muted" font-size="10">资源路径</text>
+
+      <line x1="544" y1="52" x2="544" y2="72" stroke="#566a88" stroke-width="0.5"/>
+      <text x="544" y="88" text-anchor="middle" class="t-amber" font-size="11" font-weight="600">query</text>
+      <text x="544" y="104" text-anchor="middle" class="t-muted" font-size="10">查询参数</text>
+
+      <line x1="658" y1="52" x2="658" y2="72" stroke="#566a88" stroke-width="0.5"/>
+      <text x="658" y="88" text-anchor="middle" class="t-pink" font-size="11" font-weight="600">fragment</text>
+      <text x="658" y="104" text-anchor="middle" class="t-muted" font-size="10">片段锚点</text>
+
+      <!-- 各部分详细说明 -->
+      <text x="40" y="140" class="t-blue" font-size="11"><tspan font-weight="600">scheme</tspan> — http / https / ftp / ssh 等协议类型。https 表示使用 TLS 加密的 HTTP</text>
+      <text x="40" y="160" class="t-teal" font-size="11"><tspan font-weight="600">host</tspan> — 域名（由 DNS 解析为 IP）或直接使用 IP 地址。Nginx 用它做虚拟主机路由</text>
+      <text x="40" y="180" class="t-red" font-size="11"><tspan font-weight="600">port</tspan> — 端口号。HTTP 默认 80，HTTPS 默认 443。省略时使用默认端口</text>
+      <text x="40" y="200" class="t-purple" font-size="11"><tspan font-weight="600">path</tspan> — 服务器上的资源路径。RESTful API 中通常表示资源层级，如 /api/v1/circuits/42</text>
+      <text x="40" y="220" class="t-amber" font-size="11"><tspan font-weight="600">query</tspan> — 查询字符串，key=value 对，用 &amp; 分隔。常用于过滤、分页、搜索参数</text>
+      <text x="40" y="240" class="t-pink" font-size="11"><tspan font-weight="600">fragment</tspan> — 片段标识符（锚点）。<tspan class="t-red" font-weight="600">注意：它仅在客户端使用，不会发送给服务器！</tspan></text>
+    </svg>
+    <div class="diagram-caption">完整 URL 结构拆解 — 每个部分在 HTTP 通信中扮演不同角色</div>
+  </div>
+
+  <h4>Python 实战：URL 解析与构造</h4>
+  <div class="code-wrap">
+    <div class="code-bar"><span class="lang">Python</span><span>url_parsing.py — URL 的解析、构造和编码</span></div>
+    <pre><code class="language-python">from urllib.parse import urlparse, urlencode, parse_qs, quote, unquote
+
+# ═══ 1. 解析 URL 的各个组成部分 ═══
+url = "https://www.example.com:443/api/v1/users?page=2&limit=10#section1"
+parsed = urlparse(url)
+
+print(f"协议 (scheme):   {parsed.scheme}")      # → https
+print(f"主机 (hostname): {parsed.hostname}")     # → www.example.com
+print(f"端口 (port):     {parsed.port}")         # → 443
+print(f"路径 (path):     {parsed.path}")         # → /api/v1/users
+print(f"查询 (query):    {parsed.query}")        # → page=2&limit=10
+print(f"片段 (fragment): {parsed.fragment}")      # → section1
+
+# ═══ 2. 解析查询参数为字典 ═══
+params = parse_qs(parsed.query)
+print(f"查询参数: {params}")  # → {'page': ['2'], 'limit': ['10']}
+# 注意：parse_qs 的值是列表，因为同一个 key 可能出现多次
+# 比如 ?tag=python&tag=http → {'tag': ['python', 'http']}
+
+# ═══ 3. 构造 URL（常用于构建 API 请求地址）═══
+# 场景：构建 Zabbix API 的查询 URL
+base_url = "https://zabbix.example.com"
+api_path = "/api_jsonrpc.php"
+query_params = urlencode({
+    "output": "extend",
+    "limit": 100,
+    "sortfield": "clock",
+    "sortorder": "DESC"
+})
+full_url = f"{base_url}{api_path}?{query_params}"
+print(f"构造的完整 URL: {full_url}")
+
+# ═══ 4. URL 编码——处理中文和特殊字符 ═══
+# URL 中只允许 ASCII 字符，中文和特殊字符必须经过"百分号编码"
+raw_text = "带宽/流量 报告"
+encoded = quote(raw_text)
+print(f"编码前: {raw_text}")
+print(f"编码后: {encoded}")   # → %E5%B8%A6%E5%AE%BD%2F%E6%B5%81%E9%87%8F%20%E6%8A%A5%E5%91%8A
+print(f"解码后: {unquote(encoded)}")  # → 带宽/流量 报告
+# 每个非 ASCII 字符被转换为 %XX 的形式，其中 XX 是 UTF-8 编码的十六进制</code></pre>
+  </div>
+</section>
+
+<div class="sep"></div>
+
+<!-- ═══════════════════════ 第3章 ═══════════════════════ -->
+<section id="ch3">
+  <span class="ch-label">Chapter 03</span>
+  <h2>客户端-服务器模型与无状态协议</h2>
+
+  <h3>3.1 客户端-服务器模型（C/S 架构）</h3>
+  <p>HTTP 采用经典的<strong>请求-响应</strong>（Request-Response）模式，这是一种严格的主从关系：客户端（Client，通常是浏览器或你的 Python 脚本）永远是<strong>主动</strong>发起请求的一方，服务器（Server，如 Nginx、Apache、Django）永远是<strong>被动</strong>等待请求并做出响应的一方。</p>
+  <p>这意味着几个重要的事实：服务器永远不会主动联系客户端（这就是为什么需要 WebSocket 来实现实时推送）；客户端必须知道服务器的地址（通过 URL），但服务器不需要提前知道客户端是谁；一个服务器可以同时服务成千上万个客户端（通过并发处理请求）。</p>
+  <p>在你的带宽管理平台项目中，"客户端"可能是前端 React 应用（在浏览器中运行），也可能是你的 Python 脚本（从 Zabbix 拉取数据）；"服务器"就是你的 Django 后端。</p>
+
+  <h3>3.2 HTTP 的无状态特性</h3>
+  <p>HTTP 是<strong>无状态协议</strong>（Stateless Protocol）——这是 HTTP 最重要的设计特征之一。"无状态"的意思是：<strong>服务器不会在两次请求之间保存任何关于客户端的信息</strong>。每一次请求对服务器来说都像是一个陌生人第一次来访。</p>
+  <p>举一个具体的例子来说明无状态的含义：你先发一个请求 <code>POST /login</code> 成功登录了，紧接着发 <code>GET /dashboard</code> 想看控制面板——但服务器不知道第二个请求和第一个有任何关系。它不记得你刚刚登录过。对它来说，<code>GET /dashboard</code> 就是一个全新的、没有任何上下文的请求。</p>
+
+  <div class="note warn">
+    <h5>为什么要设计成无状态？</h5>
+    <p><strong>最大的好处是可扩展性：</strong>因为服务器不保存客户端状态，所以任何一台服务器都能处理任何一个请求。这在负载均衡场景下极其重要——你的请求可以被随机分发到后端集群的任意一台机器上，不需要"粘性会话"（Sticky Session）。这让水平扩展变得非常简单。</p>
+    <p><strong>代价是：</strong>无法直接维持用户会话（登录状态、购物车、偏好设置等）。解决方案就是 Cookie + Session 机制（详见第8章）——让每个请求都自带身份标识。</p>
+  </div>
+
+  <h4>Python 演示：无状态的本质与解决方案</h4>
+  <div class="code-wrap">
+    <div class="code-bar"><span class="lang">Python</span><span>stateless_demo.py</span></div>
+    <pre><code class="language-python">import requests
+
+# ═══ 无状态的本质 ═══
+# 两次独立的 requests.get() 之间没有任何关联
+# 服务器把每次请求都当作全新的来处理
+resp1 = requests.get("https://httpbin.org/get", headers={"X-Req-ID": "001"})
+resp2 = requests.get("https://httpbin.org/get", headers={"X-Req-ID": "002"})
+# 服务器完全不知道 001 和 002 来自同一个程序
+
+# ═══ 用 Session 维持状态（Cookie 的自动管理）═══
+# requests.Session() 内部维护一个 Cookie 罐（Cookie Jar），
+# 会自动保存服务器返回的 Set-Cookie，并在后续请求中自动带上
+session = requests.Session()
+
+# 第一步：访问一个会设置 Cookie 的 URL
+session.get("https://httpbin.org/cookies/set/session_id/abc123")
+# 服务器响应中包含: Set-Cookie: session_id=abc123
+# Session 对象自动保存了这个 Cookie
+
+# 第二步：后续请求自动携带 Cookie
+resp = session.get("https://httpbin.org/cookies")
+print(f"自动携带的 Cookie: {resp.json()}")
+# 输出: {'cookies': {'session_id': 'abc123'}}
+# → 这就是解决无状态问题的方式：让每个请求都自带身份标识</code></pre>
+  </div>
+</section>
+
+<div class="sep"></div>
+
+<!-- ═══════════════════════ 第4章 ═══════════════════════ -->
+<section id="ch4">
+  <span class="ch-label">Chapter 04</span>
+  <h2>HTTP 请求方法详解</h2>
+
+  <p>HTTP 请求方法（也叫"动词"，Verb）告诉服务器：你想对指定的资源做什么操作。理解每个方法的<strong>语义</strong>（Semantics）、<strong>安全性</strong>（Safety）和<strong>幂等性</strong>（Idempotency）是掌握 HTTP 和设计 RESTful API 的基础。</p>
+
+  <h3>4.1 核心方法一览</h3>
+
+  <!-- ═══ SVG: HTTP 方法卡片图 ═══ -->
+  <div class="diagram-wrap">
+    <svg viewBox="0 0 800 420" xmlns="http://www.w3.org/2000/svg">
+      <!-- GET -->
+      <rect x="30" y="20" width="170" height="110" rx="10" class="fill-green stroke-green" stroke-width="1"/>
+      <text x="115" y="48" text-anchor="middle" class="t-green" font-size="16" font-weight="700">GET</text>
+      <text x="115" y="68" text-anchor="middle" class="t-secondary" font-size="11">获取资源</text>
+      <text x="115" y="88" text-anchor="middle" class="t-muted" font-size="10">安全 ✓  幂等 ✓  可缓存 ✓</text>
+      <text x="115" y="108" text-anchor="middle" class="t-muted" font-size="10">无请求体 · 有响应体</text>
+      <text x="115" y="122" text-anchor="middle" class="t-secondary" font-size="9">类比：去图书馆借书看</text>
+
+      <!-- POST -->
+      <rect x="215" y="20" width="170" height="110" rx="10" class="fill-orange stroke-orange" stroke-width="1"/>
+      <text x="300" y="48" text-anchor="middle" class="t-orange" font-size="16" font-weight="700">POST</text>
+      <text x="300" y="68" text-anchor="middle" class="t-secondary" font-size="11">创建/提交数据</text>
+      <text x="300" y="88" text-anchor="middle" class="t-muted" font-size="10">安全 ✗  幂等 ✗  可缓存 ✗</text>
+      <text x="300" y="108" text-anchor="middle" class="t-muted" font-size="10">有请求体 · 有响应体</text>
+      <text x="300" y="122" text-anchor="middle" class="t-secondary" font-size="9">类比：填表提交申请</text>
+
+      <!-- PUT -->
+      <rect x="400" y="20" width="170" height="110" rx="10" class="fill-blue stroke-blue" stroke-width="1"/>
+      <text x="485" y="48" text-anchor="middle" class="t-blue" font-size="16" font-weight="700">PUT</text>
+      <text x="485" y="68" text-anchor="middle" class="t-secondary" font-size="11">整体替换资源</text>
+      <text x="485" y="88" text-anchor="middle" class="t-muted" font-size="10">安全 ✗  幂等 ✓  可缓存 ✗</text>
+      <text x="485" y="108" text-anchor="middle" class="t-muted" font-size="10">有请求体 · 可选响应体</text>
+      <text x="485" y="122" text-anchor="middle" class="t-secondary" font-size="9">类比：换一份全新的文档</text>
+
+      <!-- PATCH -->
+      <rect x="585" y="20" width="170" height="110" rx="10" class="fill-purple stroke-purple" stroke-width="1"/>
+      <text x="670" y="48" text-anchor="middle" class="t-purple" font-size="16" font-weight="700">PATCH</text>
+      <text x="670" y="68" text-anchor="middle" class="t-secondary" font-size="11">部分更新资源</text>
+      <text x="670" y="88" text-anchor="middle" class="t-muted" font-size="10">安全 ✗  幂等 ✗*  可缓存 ✗</text>
+      <text x="670" y="108" text-anchor="middle" class="t-muted" font-size="10">有请求体 · 有响应体</text>
+      <text x="670" y="122" text-anchor="middle" class="t-secondary" font-size="9">类比：只修改文档中的一段</text>
+
+      <!-- DELETE -->
+      <rect x="30" y="150" width="170" height="110" rx="10" class="fill-red stroke-red" stroke-width="1"/>
+      <text x="115" y="178" text-anchor="middle" class="t-red" font-size="16" font-weight="700">DELETE</text>
+      <text x="115" y="198" text-anchor="middle" class="t-secondary" font-size="11">删除资源</text>
+      <text x="115" y="218" text-anchor="middle" class="t-muted" font-size="10">安全 ✗  幂等 ✓  可缓存 ✗</text>
+      <text x="115" y="238" text-anchor="middle" class="t-muted" font-size="10">通常无请求体</text>
+      <text x="115" y="252" text-anchor="middle" class="t-secondary" font-size="9">类比：销毁一份文件</text>
+
+      <!-- HEAD -->
+      <rect x="215" y="150" width="170" height="110" rx="10" class="fill-teal stroke-teal" stroke-width="1"/>
+      <text x="300" y="178" text-anchor="middle" class="t-teal" font-size="16" font-weight="700">HEAD</text>
+      <text x="300" y="198" text-anchor="middle" class="t-secondary" font-size="11">只获取元信息</text>
+      <text x="300" y="218" text-anchor="middle" class="t-muted" font-size="10">安全 ✓  幂等 ✓  可缓存 ✓</text>
+      <text x="300" y="238" text-anchor="middle" class="t-muted" font-size="10">无请求体 · 无响应体</text>
+      <text x="300" y="252" text-anchor="middle" class="t-secondary" font-size="9">类比：只看书的封面不翻开</text>
+
+      <!-- OPTIONS -->
+      <rect x="400" y="150" width="170" height="110" rx="10" class="fill-amber stroke-amber" stroke-width="1"/>
+      <text x="485" y="178" text-anchor="middle" class="t-amber" font-size="16" font-weight="700">OPTIONS</text>
+      <text x="485" y="198" text-anchor="middle" class="t-secondary" font-size="11">查询支持的方法</text>
+      <text x="485" y="218" text-anchor="middle" class="t-muted" font-size="10">安全 ✓  幂等 ✓  可缓存 ✗</text>
+      <text x="485" y="238" text-anchor="middle" class="t-muted" font-size="10">CORS 预检请求使用</text>
+      <text x="485" y="252" text-anchor="middle" class="t-secondary" font-size="9">类比：问"你这里能做什么？"</text>
+
+      <!-- 关键概念 -->
+      <rect x="30" y="290" width="725" height="118" rx="10" class="fill-card" stroke="#566a88" stroke-width="0.5"/>
+      <text x="50" y="315" class="t-primary" font-size="12" font-weight="700">关键概念解释</text>
+      <text x="50" y="340" class="t-green" font-size="11"><tspan font-weight="600">安全（Safe）</tspan><tspan class="t-secondary"> — 该方法不会修改服务器上的资源。GET 只"读"不"写"，所以安全。POST 会"写"，所以不安全。</tspan></text>
+      <text x="50" y="362" class="t-blue" font-size="11"><tspan font-weight="600">幂等（Idempotent）</tspan><tspan class="t-secondary"> — 执行一次和执行N次的效果完全相同。PUT 替换资源，替换1次和10次结果一样。</tspan></text>
+      <text x="50" y="384" class="t-orange" font-size="11"><tspan font-weight="600">POST 不幂等</tspan><tspan class="t-secondary"> — 每次 POST 都可能创建一条新记录。调用3次就会有3条记录，这就是"不幂等"。</tspan></text>
+      <text x="50" y="400" class="t-purple" font-size="11"><tspan font-weight="600">*PATCH 幂等性</tspan><tspan class="t-secondary"> — 规范本身不要求幂等，但实际实现中通常设计为幂等的（"把带宽改为 10G"执行几次都一样）。</tspan></text>
+    </svg>
+    <div class="diagram-caption">HTTP 八种请求方法的语义、安全性和幂等性对比</div>
+  </div>
+
+  <h3>4.2 GET 与 POST 的深入对比</h3>
+  <p>GET 和 POST 是使用最广泛的两个方法，它们的区别也是面试中最常考的知识点。让我们从<strong>本质</strong>而非表面来理解它们的区别：</p>
+  <p>GET 的语义是"获取资源"——它只用来读取数据，不应该对服务器状态产生任何副作用。参数通过 URL 的查询字符串传递（<code>?key=value</code>），因此参数对所有人可见（在地址栏、浏览历史、服务器日志中都能看到），受 URL 长度限制（浏览器通常限制在 2KB~8KB），可以被浏览器缓存和收藏为书签。</p>
+  <p>POST 的语义是"提交数据"——它用来发送数据给服务器处理（创建新资源、提交表单等）。参数放在请求体（Body）中传递，不受 URL 长度限制（但服务器可能有限制，如 Nginx 的 <code>client_max_body_size</code> 默认 1MB），不会出现在地址栏和浏览历史中，不可缓存，不可收藏为书签，可以传输二进制数据（如文件上传）。</p>
+
+  <div class="note err">
+    <h5>常见误解：POST 比 GET 更安全？</h5>
+    <p>不！POST 的请求体<strong>不是加密的</strong>——它只是不显示在地址栏里而已。如果不使用 HTTPS，POST 的参数和 GET 一样是明文传输的。用抓包工具（如 Wireshark、tcpdump）可以轻松看到 POST 请求体的全部内容。<strong>真正的安全来自 HTTPS（TLS 加密）</strong>，而不是 HTTP 方法的选择。</p>
+  </div>
+
+  <h3>4.3 PUT 与 PATCH 的区别</h3>
+  <p>PUT 是<strong>整体替换</strong>——你必须发送资源的完整表示。就像你把一份文档完整地换成了另一份。即使只有一个字段变了，你也要把所有字段都发过去。如果某个字段你没发，服务器应该把它设为空/默认值。</p>
+  <p>PATCH 是<strong>部分更新</strong>——你只发送需要修改的字段。就像你用红笔在文档上标注"把第三段改成..."。其他字段保持不变。</p>
+
+  <h4>Python 实战：所有 HTTP 方法演示</h4>
+  <div class="code-wrap">
+    <div class="code-bar"><span class="lang">Python</span><span>http_methods_demo.py — 完整方法演示</span></div>
+    <pre><code class="language-python">import requests
+
+BASE = "https://httpbin.org"
+
+# ═══ GET：获取资源 ═══
+# 参数通过 URL 查询字符串传递
+resp = requests.get(f"{BASE}/get", params={
+    "circuit_id": "CKT-001",  # 自动拼接为 ?circuit_id=CKT-001&period=7d
+    "period": "7d"
+})
+print(f"GET 状态码: {resp.status_code}")  # → 200
+# 最终请求 URL: https://httpbin.org/get?circuit_id=CKT-001&period=7d
+
+# ═══ POST：创建资源 ═══
+# 参数放在请求体中，用 json= 自动设置 Content-Type: application/json
+new_circuit = {
+    "name": "上海-北京-01",
+    "bandwidth": "10Gbps",
+    "provider": "中国电信",
+    "status": "active"
+}
+resp = requests.post(f"{BASE}/post", json=new_circuit)
+print(f"POST 状态码: {resp.status_code}")  # → 200
+# 真实 API 应返回 201 Created
+
+# ═══ PUT：整体替换 ═══
+# 注意：所有字段都要发，即使没变
+updated_circuit = {
+    "name": "上海-北京-01",      # 没变也要发
+    "bandwidth": "20Gbps",       # ← 变了
+    "provider": "中国电信",      # 没变也要发
+    "status": "active"           # 没变也要发
+}
+resp = requests.put(f"{BASE}/put", json=updated_circuit)
+print(f"PUT 状态码: {resp.status_code}")
+
+# ═══ PATCH：部分更新 ═══
+# 只发送需要修改的字段
+resp = requests.patch(f"{BASE}/patch", json={
+    "bandwidth": "40Gbps"  # 只更新带宽，其他字段不动
+})
+print(f"PATCH 状态码: {resp.status_code}")
+
+# ═══ DELETE：删除资源 ═══
+resp = requests.delete(f"{BASE}/delete")
+print(f"DELETE 状态码: {resp.status_code}")
+
+# ═══ HEAD：只要响应头，不要响应体 ═══
+# 典型用途：检查资源是否存在、获取文件大小（不下载文件本身）
+resp = requests.head(f"{BASE}/get")
+print(f"HEAD 状态码: {resp.status_code}")
+print(f"Content-Length: {resp.headers.get('Content-Length')}")
+print(f"响应体为空: {len(resp.content) == 0}")  # → True
+
+# ═══ OPTIONS：查询服务器支持哪些方法 ═══
+# 浏览器在发送跨域请求前会自动发 OPTIONS（CORS 预检，详见第12章）
+resp = requests.options(f"{BASE}/get")
+print(f"服务器允许的方法: {resp.headers.get('Allow')}")</code></pre>
+  </div>
+</section>
+
+<div class="sep"></div>
+
+<!-- ═══════════════════════ 第5章 ═══════════════════════ -->
+<section id="ch5">
+  <span class="ch-label">Chapter 05</span>
+  <h2>HTTP 报文结构</h2>
+
+  <p>HTTP 报文（Message）是客户端和服务器之间通信的基本单元。无论是请求还是响应，都遵循一个统一的结构：<strong>起始行 + 首部字段 + 空行 + 报文主体</strong>。理解这个结构是理解 HTTP 所有机制（缓存、认证、内容协商等）的前提。</p>
+
+  <h3>5.1 请求报文（Request Message）</h3>
+  <p>请求报文由四部分组成：<strong>请求行</strong>（Request Line）告诉服务器"我想做什么、对哪个资源、用什么协议版本"；<strong>首部字段</strong>（Headers）携带请求的元信息——认证信息、能接受什么格式的响应、缓存指令等；<strong>空行</strong>（CRLF，即 <code>\r\n</code>）严格分隔首部和主体，这是报文解析器判断"首部结束"的唯一依据；<strong>报文主体</strong>（Body）承载实际数据，GET 请求通常没有主体，POST/PUT/PATCH 请求在这里放 JSON、表单数据或文件。</p>
+
+  <!-- ═══ SVG: 请求报文结构 ═══ -->
+  <div class="diagram-wrap">
+    <svg viewBox="0 0 800 360" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <marker id="arrD" viewBox="0 0 10 10" refX="5" refY="9" markerWidth="6" markerHeight="6" orient="auto">
+          <path d="M1 1L5 9L9 1" fill="none" stroke="#566a88" stroke-width="1.5" stroke-linecap="round"/>
+        </marker>
+      </defs>
+      <!-- 请求行 -->
+      <rect x="40" y="15" width="520" height="48" rx="8" class="fill-blue stroke-blue" stroke-width="1.2"/>
+      <text x="300" y="36" text-anchor="middle" class="t-primary" font-size="13" font-weight="700">请求行（Request Line）</text>
+      <text x="300" y="54" text-anchor="middle" font-size="12" class="mono t-blue">GET  /api/v1/circuits?status=active  HTTP/1.1</text>
+      <!-- 请求行标注 -->
+      <text x="600" y="30" class="t-blue" font-size="10">← 方法</text>
+      <text x="600" y="44" class="t-blue" font-size="10">← 请求 URI（含查询参数）</text>
+      <text x="600" y="58" class="t-blue" font-size="10">← 协议版本</text>
+
+      <!-- 首部字段 -->
+      <rect x="40" y="72" width="520" height="155" rx="8" class="fill-card" stroke="#566a88" stroke-width="0.6"/>
+      <text x="55" y="93" class="t-primary" font-size="12" font-weight="700">首部字段（Headers）</text>
+
+      <text x="55" y="115" font-size="11" class="mono"><tspan class="t-teal">Host</tspan><tspan class="t-muted">: api.bandwidth-platform.com</tspan></text>
+      <rect x="370" y="105" width="62" height="16" rx="3" class="fill-red" stroke="#f87171" stroke-width="0.5"/>
+      <text x="401" y="116" text-anchor="middle" class="t-red" font-size="9" font-weight="600">必需</text>
+      <text x="440" y="116" class="t-muted" font-size="9">← 请求首部</text>
+
+      <text x="55" y="135" font-size="11" class="mono"><tspan class="t-teal">User-Agent</tspan><tspan class="t-muted">: Python-requests/2.31</tspan></text>
+      <text x="440" y="135" class="t-muted" font-size="9">← 请求首部</text>
+
+      <text x="55" y="155" font-size="11" class="mono"><tspan class="t-green">Connection</tspan><tspan class="t-muted">: keep-alive</tspan></text>
+      <text x="440" y="155" class="t-muted" font-size="9">← 通用首部</text>
+
+      <text x="55" y="175" font-size="11" class="mono"><tspan class="t-green">Cache-Control</tspan><tspan class="t-muted">: no-cache</tspan></text>
+      <text x="440" y="175" class="t-muted" font-size="9">← 通用首部</text>
+
+      <text x="55" y="195" font-size="11" class="mono"><tspan class="t-orange">Content-Type</tspan><tspan class="t-muted">: application/json</tspan></text>
+      <text x="440" y="195" class="t-muted" font-size="9">← 实体首部</text>
+
+      <text x="55" y="215" font-size="11" class="mono"><tspan class="t-orange">Authorization</tspan><tspan class="t-muted">: Bearer eyJhbGci...</tspan></text>
+      <text x="440" y="215" class="t-muted" font-size="9">← 请求首部</text>
+
+      <!-- 空行 -->
+      <rect x="40" y="236" width="520" height="28" rx="4" class="fill-amber stroke-amber" stroke-width="1"/>
+      <text x="300" y="255" text-anchor="middle" class="t-amber" font-size="12" font-weight="600">空行（\r\n）— 标志首部结束，下面开始是主体</text>
+
+      <!-- 报文主体 -->
+      <rect x="40" y="273" width="520" height="70" rx="8" class="fill-purple stroke-purple" stroke-width="0.8"/>
+      <text x="300" y="294" text-anchor="middle" class="t-primary" font-size="12" font-weight="700">报文主体（Body）</text>
+      <text x="300" y="316" text-anchor="middle" font-size="11" class="mono t-purple">{"name": "SH-BJ-01", "bandwidth": "10G"}</text>
+      <text x="300" y="334" text-anchor="middle" class="t-muted" font-size="10">GET 请求通常无主体 · POST/PUT/PATCH 在这里放数据</text>
+    </svg>
+    <div class="diagram-caption">HTTP 请求报文的四部分结构 — 首部和主体之间有且仅有一个空行（\r\n）分隔</div>
+  </div>
+
+  <h3>5.2 响应报文（Response Message）</h3>
+  <p>响应报文的结构和请求报文类似，区别在于第一行从"请求行"变成了<strong>状态行</strong>（Status Line）：包含协议版本、状态码（如 200）和原因短语（如 OK）。状态码用三位数字告诉客户端"你的请求处理结果如何"（详见第6章）。</p>
+
+  <!-- ═══ SVG: 响应报文结构 ═══ -->
+  <div class="diagram-wrap">
+    <svg viewBox="0 0 800 310" xmlns="http://www.w3.org/2000/svg">
+      <!-- 状态行 -->
+      <rect x="40" y="15" width="520" height="48" rx="8" class="fill-teal stroke-teal" stroke-width="1.2"/>
+      <text x="300" y="36" text-anchor="middle" class="t-primary" font-size="13" font-weight="700">状态行（Status Line）</text>
+      <text x="300" y="54" text-anchor="middle" font-size="12" class="mono t-teal">HTTP/1.1  200  OK</text>
+      <text x="600" y="30" class="t-teal" font-size="10">← 协议版本</text>
+      <text x="600" y="44" class="t-teal" font-size="10">← 状态码（三位数字）</text>
+      <text x="600" y="58" class="t-teal" font-size="10">← 原因短语（可自定义）</text>
+
+      <!-- 响应首部 -->
+      <rect x="40" y="72" width="520" height="118" rx="8" class="fill-card" stroke="#566a88" stroke-width="0.6"/>
+      <text x="55" y="93" class="t-primary" font-size="12" font-weight="700">响应首部（Headers）</text>
+      <text x="55" y="115" font-size="11" class="mono"><tspan class="t-teal">Server</tspan><tspan class="t-muted">: nginx/1.24.0</tspan></text>
+      <text x="55" y="135" font-size="11" class="mono"><tspan class="t-teal">Set-Cookie</tspan><tspan class="t-muted">: session=abc123; Path=/; HttpOnly</tspan></text>
+      <text x="55" y="155" font-size="11" class="mono"><tspan class="t-orange">Content-Type</tspan><tspan class="t-muted">: application/json; charset=utf-8</tspan></text>
+      <text x="55" y="175" font-size="11" class="mono"><tspan class="t-orange">Content-Length</tspan><tspan class="t-muted">: 1234</tspan></text>
+
+      <!-- 空行 -->
+      <rect x="40" y="198" width="520" height="24" rx="4" class="fill-amber stroke-amber" stroke-width="0.8"/>
+      <text x="300" y="215" text-anchor="middle" class="t-amber" font-size="11" font-weight="600">空行 \r\n</text>
+
+      <!-- 响应体 -->
+      <rect x="40" y="230" width="520" height="65" rx="8" class="fill-purple stroke-purple" stroke-width="0.8"/>
+      <text x="300" y="251" text-anchor="middle" class="t-primary" font-size="12" font-weight="700">响应主体（Body）</text>
+      <text x="300" y="273" text-anchor="middle" font-size="10" class="mono t-purple">{"circuits": [{"id":1,"name":"SH-BJ-01","bw":"10G"}], "total":1}</text>
+      <text x="300" y="290" text-anchor="middle" class="t-muted" font-size="9">格式由 Content-Type 声明：JSON / HTML / 二进制流等</text>
+    </svg>
+    <div class="diagram-caption">HTTP 响应报文结构 — 状态行中的状态码是最关键的信息</div>
+  </div>
+
+  <h4>Python 实战：查看完整 HTTP 报文</h4>
+  <div class="code-wrap">
+    <div class="code-bar"><span class="lang">Python</span><span>inspect_message.py</span></div>
+    <pre><code class="language-python">import requests
+
+# ═══ 检查请求报文的每一部分 ═══
+req = requests.Request(
+    "POST",
+    "https://httpbin.org/post",
+    headers={"Content-Type": "application/json"},
+    json={"circuit": "CKT-001", "bandwidth": "10G"}
+)
+prepared = req.prepare()
+
+print("═══ 请求报文各部分 ═══")
+print(f"请求行: {prepared.method} {prepared.url} HTTP/1.1")
+print(f"\n首部字段:")
+for key, value in prepared.headers.items():
+    print(f"  {key}: {value}")
+print(f"\n报文主体: {prepared.body}")
+
+# ═══ 检查响应报文的每一部分 ═══
+resp = requests.get("https://httpbin.org/get")
+
+print("\n═══ 响应报文各部分 ═══")
+print(f"状态行: HTTP/1.1 {resp.status_code} {resp.reason}")
+print(f"\n响应首部:")
+for key, value in resp.headers.items():
+    print(f"  {key}: {value}")
+print(f"\n响应主体长度: {len(resp.content)} 字节")
+print(f"响应内容类型: {resp.headers.get('Content-Type')}")</code></pre>
+  </div>
+</section>
+
+<div class="sep"></div>
+
+<!-- ═══════════════════════ 第6章 ═══════════════════════ -->
+<section id="ch6">
+  <span class="ch-label">Chapter 06</span>
+  <h2>HTTP 状态码全览</h2>
+
+  <p>状态码是服务器告诉客户端"你的请求我处理得怎么样"的三位数字代码。它是 HTTP 响应中最关键的信息之一。状态码的第一位数字决定了响应的类别：</p>
+
+  <!-- ═══ SVG: 状态码分类 ═══ -->
+  <div class="diagram-wrap">
+    <svg viewBox="0 0 800 160" xmlns="http://www.w3.org/2000/svg">
+      <!-- 5 个分类色块 -->
+      <rect x="20" y="20" width="140" height="60" rx="10" class="fill-purple stroke-purple" stroke-width="1"/>
+      <text x="90" y="46" text-anchor="middle" class="t-purple" font-size="15" font-weight="700">1xx</text>
+      <text x="90" y="66" text-anchor="middle" class="t-secondary" font-size="10">信息性</text>
+
+      <rect x="175" y="20" width="140" height="60" rx="10" class="fill-green stroke-green" stroke-width="1"/>
+      <text x="245" y="46" text-anchor="middle" class="t-green" font-size="15" font-weight="700">2xx</text>
+      <text x="245" y="66" text-anchor="middle" class="t-secondary" font-size="10">成功</text>
+
+      <rect x="330" y="20" width="140" height="60" rx="10" class="fill-amber stroke-amber" stroke-width="1"/>
+      <text x="400" y="46" text-anchor="middle" class="t-amber" font-size="15" font-weight="700">3xx</text>
+      <text x="400" y="66" text-anchor="middle" class="t-secondary" font-size="10">重定向</text>
+
+      <rect x="485" y="20" width="140" height="60" rx="10" class="fill-red stroke-red" stroke-width="1"/>
+      <text x="555" y="46" text-anchor="middle" class="t-red" font-size="15" font-weight="700">4xx</text>
+      <text x="555" y="66" text-anchor="middle" class="t-secondary" font-size="10">客户端错误</text>
+
+      <rect x="640" y="20" width="140" height="60" rx="10" class="fill-pink stroke-pink" stroke-width="1"/>
+      <text x="710" y="46" text-anchor="middle" class="t-pink" font-size="15" font-weight="700">5xx</text>
+      <text x="710" y="66" text-anchor="middle" class="t-secondary" font-size="10">服务器错误</text>
+
+      <!-- 说明文字 -->
+      <text x="90" y="108" text-anchor="middle" class="t-secondary" font-size="10">"收到了，继续"</text>
+      <text x="245" y="108" text-anchor="middle" class="t-secondary" font-size="10">"搞定了！"</text>
+      <text x="400" y="108" text-anchor="middle" class="t-secondary" font-size="10">"资源搬家了"</text>
+      <text x="555" y="108" text-anchor="middle" class="t-secondary" font-size="10">"你的请求有问题"</text>
+      <text x="710" y="108" text-anchor="middle" class="t-secondary" font-size="10">"我自己出错了"</text>
+
+      <text x="400" y="145" text-anchor="middle" class="t-muted" font-size="10">记忆技巧：2=成功 · 3=重定向 · 4=客户端的错 · 5=服务器的错</text>
+    </svg>
+    <div class="diagram-caption">HTTP 状态码五大类别 — 第一位数字决定响应类型</div>
+  </div>
+
+  <h3>6.1 2xx 成功状态码</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>状态码</th><th>名称</th><th>含义与使用场景</th></tr>
+    <tr><td><code>200</code></td><td>OK</td><td>请求成功。GET 返回资源数据，POST 返回操作结果。最常见的成功状态码</td></tr>
+    <tr><td><code>201</code></td><td>Created</td><td>成功创建了新资源。POST 创建记录后应返回 201 而非 200，通常响应头中包含 <code>Location</code> 指向新资源地址</td></tr>
+    <tr><td><code>204</code></td><td>No Content</td><td>成功处理但无返回内容。DELETE 删除成功后的标准响应。响应体必须为空</td></tr>
+    <tr><td><code>206</code></td><td>Partial Content</td><td>客户端发起了 Range 请求，服务器返回部分内容。用于<strong>断点续传</strong>和<strong>视频流播放</strong>，配合 <code>Content-Range</code> 头使用</td></tr>
+    <tr><td><code>202</code></td><td>Accepted</td><td>请求已接受，但尚未处理完成。用于异步任务：服务器收到请求后返回 202，后台慢慢处理</td></tr>
+  </table>
+  </div>
+
+  <h3>6.2 3xx 重定向状态码</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>状态码</th><th>名称</th><th>含义与关键区别</th></tr>
+    <tr><td><code>301</code></td><td>Moved Permanently</td><td><strong>永久重定向</strong>。浏览器会缓存该重定向，下次直接访问新地址。搜索引擎会更新索引。<code>http://</code> → <code>https://</code> 通常用 301</td></tr>
+    <tr><td><code>302</code></td><td>Found</td><td><strong>临时重定向</strong>。历史上有歧义——浏览器可能把 POST 改成 GET（规范没说可以，但大家都这么实现了）。所以后来拆分成了 303 和 307</td></tr>
+    <tr><td><code>303</code></td><td>See Other</td><td>临时重定向，且<strong>必须用 GET 方法</strong>访问新地址。典型场景：POST 提交表单后，用 303 重定向到结果页（PRG 模式）</td></tr>
+    <tr><td><code>307</code></td><td>Temporary Redirect</td><td>临时重定向，且<strong>必须保持原请求方法</strong>。POST 重定向后还是 POST。HSTS（HTTP 严格传输安全）使用 307 重定向到 HTTPS</td></tr>
+    <tr><td><code>304</code></td><td>Not Modified</td><td>资源未修改，使用本地缓存。配合 <code>If-None-Match</code>（ETag）或 <code>If-Modified-Since</code> 使用。不传输响应体，节省带宽</td></tr>
+  </table>
+  </div>
+
+  <h3>6.3 4xx 客户端错误状态码</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>状态码</th><th>名称</th><th>含义与排查要点</th></tr>
+    <tr><td><code>400</code></td><td>Bad Request</td><td>请求语法错误——JSON 格式不对、缺少必需字段、参数类型错误等。服务器无法理解请求内容</td></tr>
+    <tr><td><code>401</code></td><td>Unauthorized</td><td><strong>"请出示证件"</strong>——未认证。没有提供认证信息或 Token 已过期。响应头通常带 <code>WWW-Authenticate</code> 告诉你怎么认证</td></tr>
+    <tr><td><code>403</code></td><td>Forbidden</td><td><strong>"你的权限不够"</strong>——已认证但无权限。服务器知道你是谁，但你没有访问这个资源的权限</td></tr>
+    <tr><td><code>404</code></td><td>Not Found</td><td>请求的资源不存在。URL 路径错误或资源已被删除</td></tr>
+    <tr><td><code>405</code></td><td>Method Not Allowed</td><td>请求方法不被允许——比如对只允许 GET 的端点发了 PUT 请求</td></tr>
+    <tr><td><code>413</code></td><td>Payload Too Large</td><td>请求体超过服务器限制——Nginx 默认 <code>client_max_body_size</code> 为 1MB，上传大文件时经常遇到</td></tr>
+    <tr><td><code>429</code></td><td>Too Many Requests</td><td>请求频率超限（限流/限速）。配合 <code>Retry-After</code> 头告知等待时间</td></tr>
+  </table>
+  </div>
+
+  <div class="note">
+    <h5>实战重点：401 与 403 的区别</h5>
+    <p><strong>401 Unauthorized</strong>：你还没告诉我你是谁。解决方法——提供有效的 Token/密码。</p>
+    <p><strong>403 Forbidden</strong>：我知道你是谁了，但你没权限。解决方法——联系管理员提升权限。</p>
+    <p>类比：401 就像门卫说"请出示证件"；403 就像门卫说"我认识你，但这个区域你不能进"。</p>
+  </div>
+
+  <h3>6.4 5xx 服务器错误状态码</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>状态码</th><th>名称</th><th>含义与网络工程师视角的排查</th></tr>
+    <tr><td><code>500</code></td><td>Internal Server Error</td><td>服务器内部错误。代码抛异常、数据库连接断开等。查看应用日志定位问题</td></tr>
+    <tr><td><code>502</code></td><td>Bad Gateway</td><td>Nginx 能连上后端（Django/Gunicorn），但后端返回了无效响应——<strong>通常是后端进程崩溃</strong>。检查后端进程是否存活、查看后端日志</td></tr>
+    <tr><td><code>503</code></td><td>Service Unavailable</td><td>服务暂时不可用——过载或正在维护。负载均衡健康检查失败时也会出现。配合 <code>Retry-After</code> 头</td></tr>
+    <tr><td><code>504</code></td><td>Gateway Timeout</td><td>网关等待后端响应超时——Nginx 的 <code>proxy_read_timeout</code> 到期（默认 60秒）。<strong>从 Zabbix 拉取大量数据时经常遇到</strong>，需要增大超时时间</td></tr>
+  </table>
+  </div>
+
+  <div class="note tip">
+    <h5>502 / 503 / 504 怎么区分？</h5>
+    <p><strong>502</strong>：Nginx 说"我联系到了后端，但它给我的回复有问题（后端挂了）"。</p>
+    <p><strong>503</strong>：Nginx 或后端主动说"我现在太忙了/在维护，稍后再来"。</p>
+    <p><strong>504</strong>：Nginx 说"我等了很久，后端还没给我回复（超时了）"。</p>
+    <p>排查顺序：502 → 检查后端进程是否正常运行；503 → 检查负载和健康检查；504 → 检查后端处理时间和 Nginx 超时配置。</p>
+  </div>
+
+  <h4>Python 实战：健壮的状态码处理</h4>
+  <div class="code-wrap">
+    <div class="code-bar"><span class="lang">Python</span><span>status_handler.py — 生产级状态码处理</span></div>
+    <pre><code class="language-python">import requests
+import time
+from requests.exceptions import HTTPError
+
+def robust_api_call(url: str, max_retries: int = 3, **kwargs) -> dict | None:
+    """
+    健壮的 API 调用函数——正确处理各类 HTTP 状态码。
+
+    带宽管理平台中，从 Zabbix/NetBox 拉取数据时应该这样处理。
+    包含了自动重试、限流退避、错误分类等生产级逻辑。
+    """
+    for attempt in range(max_retries):
+        try:
+            resp = requests.get(url, timeout=30, **kwargs)
+            resp.raise_for_status()  # 4xx/5xx 时抛出 HTTPError
+
+            # 处理各种成功状态码
+            if resp.status_code == 200:
+                return resp.json()
+            elif resp.status_code == 204:
+                return {}  # 无内容
+            elif resp.status_code == 206:
+                print("收到部分内容（Range 请求）")
+                return resp.json()
+
+        except HTTPError as e:
+            code = e.response.status_code
+
+            if code == 401:
+                print("❌ 认证失败：Token 过期，需要重新获取")
+                return None  # 不重试
+
+            elif code == 403:
+                print("❌ 权限不足：当前用户无法访问")
+                return None  # 不重试
+
+            elif code == 404:
+                print(f"❌ 资源不存在：{url}")
+                return None  # 不重试
+
+            elif code == 429:
+                # 限流：读取 Retry-After 头，等待后重试
+                wait = int(e.response.headers.get("Retry-After", 60))
+                print(f"⚠️ 限流，等待 {wait} 秒后重试...")
+                time.sleep(wait)
+                continue  # 重试
+
+            elif code in (502, 503, 504):
+                # 服务器暂时问题：指数退避重试
+                wait = 2 ** attempt
+                print(f"⚠️ 服务器错误 {code}，{wait}秒后重试 ({attempt+1}/{max_retries})")
+                time.sleep(wait)
+                continue  # 重试
+
+            else:
+                print(f"❌ HTTP 错误 {code}")
+                return None
+
+        except requests.ConnectionError:
+            print("❌ 连接失败：检查 DNS 和网络")
+        except requests.Timeout:
+            print("❌ 请求超时（30秒）")
+
+    print("❌ 所有重试均失败")
+    return None</code></pre>
+  </div>
+</section>
+
+<div class="sep"></div>
+
+<!-- ═══════════════════════ 第7章 ═══════════════════════ -->
+<section id="ch7">
+  <span class="ch-label">Chapter 07</span>
+  <h2>HTTP 首部字段详解</h2>
+
+  <p>HTTP 首部（Headers）是请求和响应中携带<strong>元信息</strong>的键值对。它们控制着 HTTP 通信的方方面面：缓存、认证、连接管理、内容协商、CORS 等。首部分为四大类：</p>
+
+  <!-- ═══ SVG: 首部分类图 ═══ -->
+  <div class="diagram-wrap">
+    <svg viewBox="0 0 800 180" xmlns="http://www.w3.org/2000/svg">
+      <rect x="30" y="20" width="170" height="80" rx="10" class="fill-green stroke-green" stroke-width="1"/>
+      <text x="115" y="48" text-anchor="middle" class="t-green" font-size="13" font-weight="700">通用首部</text>
+      <text x="115" y="66" text-anchor="middle" class="t-secondary" font-size="10">General Headers</text>
+      <text x="115" y="86" text-anchor="middle" class="t-muted" font-size="9">请求和响应都可使用</text>
+
+      <rect x="215" y="20" width="170" height="80" rx="10" class="fill-blue stroke-blue" stroke-width="1"/>
+      <text x="300" y="48" text-anchor="middle" class="t-blue" font-size="13" font-weight="700">请求首部</text>
+      <text x="300" y="66" text-anchor="middle" class="t-secondary" font-size="10">Request Headers</text>
+      <text x="300" y="86" text-anchor="middle" class="t-muted" font-size="9">只出现在请求报文中</text>
+
+      <rect x="400" y="20" width="170" height="80" rx="10" class="fill-teal stroke-teal" stroke-width="1"/>
+      <text x="485" y="48" text-anchor="middle" class="t-teal" font-size="13" font-weight="700">响应首部</text>
+      <text x="485" y="66" text-anchor="middle" class="t-secondary" font-size="10">Response Headers</text>
+      <text x="485" y="86" text-anchor="middle" class="t-muted" font-size="9">只出现在响应报文中</text>
+
+      <rect x="585" y="20" width="170" height="80" rx="10" class="fill-orange stroke-orange" stroke-width="1"/>
+      <text x="670" y="48" text-anchor="middle" class="t-orange" font-size="13" font-weight="700">实体首部</text>
+      <text x="670" y="66" text-anchor="middle" class="t-secondary" font-size="10">Entity Headers</text>
+      <text x="670" y="86" text-anchor="middle" class="t-muted" font-size="9">描述报文主体的元信息</text>
+
+      <!-- 示例 -->
+      <text x="115" y="125" text-anchor="middle" class="t-muted" font-size="9">Cache-Control</text>
+      <text x="115" y="139" text-anchor="middle" class="t-muted" font-size="9">Connection, Date</text>
+      <text x="300" y="125" text-anchor="middle" class="t-muted" font-size="9">Host, Accept</text>
+      <text x="300" y="139" text-anchor="middle" class="t-muted" font-size="9">Authorization, UA</text>
+      <text x="485" y="125" text-anchor="middle" class="t-muted" font-size="9">Server, ETag</text>
+      <text x="485" y="139" text-anchor="middle" class="t-muted" font-size="9">Set-Cookie, Location</text>
+      <text x="670" y="125" text-anchor="middle" class="t-muted" font-size="9">Content-Type</text>
+      <text x="670" y="139" text-anchor="middle" class="t-muted" font-size="9">Content-Length</text>
+    </svg>
+    <div class="diagram-caption">HTTP 首部字段四大分类 — 每类首部在不同场景下发挥作用</div>
+  </div>
+
+  <h3>7.1 Host 首部——HTTP/1.1 唯一必需的首部</h3>
+  <p><code>Host</code> 指定了请求要发送到的目标主机名和端口。它为什么如此重要？因为在现代互联网中，一台物理服务器（一个 IP 地址）通常会托管多个网站——这叫做<strong>虚拟主机</strong>（Virtual Host）。Nginx 就是通过读取请求中的 <code>Host</code> 头来决定把请求路由到哪个 <code>server</code> 块的。同样，Kubernetes 的 Ingress 也是通过 <code>host</code> 字段来做路由分发的。</p>
+
+  <!-- ═══ SVG: Host 虚拟主机路由图 ═══ -->
+  <div class="diagram-wrap">
+    <svg viewBox="0 0 800 260" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <marker id="arrB2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+          <path d="M1 2L9 5L1 8" fill="none" stroke="#566a88" stroke-width="1.5" stroke-linecap="round"/>
+        </marker>
+      </defs>
+      <!-- 三个请求 -->
+      <rect x="20" y="20" width="180" height="40" rx="6" class="fill-blue stroke-blue" stroke-width="0.8"/>
+      <text x="110" y="45" text-anchor="middle" font-size="10" class="mono t-blue">Host: api.example.com</text>
+
+      <rect x="20" y="80" width="180" height="40" rx="6" class="fill-teal stroke-teal" stroke-width="0.8"/>
+      <text x="110" y="105" text-anchor="middle" font-size="10" class="mono t-teal">Host: www.example.com</text>
+
+      <rect x="20" y="140" width="180" height="40" rx="6" class="fill-purple stroke-purple" stroke-width="0.8"/>
+      <text x="110" y="165" text-anchor="middle" font-size="10" class="mono t-purple">Host: zabbix.local</text>
+
+      <!-- Nginx 中心 -->
+      <rect x="280" y="30" width="200" height="165" rx="14" class="fill-card" stroke="#566a88" stroke-width="1"/>
+      <text x="380" y="55" text-anchor="middle" class="t-primary" font-size="12" font-weight="700">Nginx (10.0.1.100)</text>
+      <text x="380" y="75" text-anchor="middle" class="t-muted" font-size="10">根据 Host 首部路由</text>
+
+      <rect x="300" y="92" width="160" height="26" rx="4" class="fill-blue" stroke="#4d8ef7" stroke-width="0.5"/>
+      <text x="380" y="110" text-anchor="middle" class="t-blue" font-size="10">api → Django :8000</text>
+      <rect x="300" y="124" width="160" height="26" rx="4" class="fill-teal" stroke="#14b8a6" stroke-width="0.5"/>
+      <text x="380" y="142" text-anchor="middle" class="t-teal" font-size="10">www → React :3000</text>
+      <rect x="300" y="156" width="160" height="26" rx="4" class="fill-purple" stroke="#a78bfa" stroke-width="0.5"/>
+      <text x="380" y="174" text-anchor="middle" class="t-purple" font-size="10">zabbix → Zabbix :80</text>
+
+      <!-- 箭头 -->
+      <line x1="200" y1="40" x2="298" y2="105" stroke="#566a88" stroke-width="0.8" marker-end="url(#arrB2)"/>
+      <line x1="200" y1="100" x2="298" y2="137" stroke="#566a88" stroke-width="0.8" marker-end="url(#arrB2)"/>
+      <line x1="200" y1="160" x2="298" y2="169" stroke="#566a88" stroke-width="0.8" marker-end="url(#arrB2)"/>
+
+      <!-- 后端服务 -->
+      <rect x="560" y="80" width="110" height="36" rx="6" class="fill-blue stroke-blue" stroke-width="0.8"/>
+      <text x="615" y="103" text-anchor="middle" class="t-blue" font-size="11">Django :8000</text>
+      <rect x="560" y="125" width="110" height="36" rx="6" class="fill-teal stroke-teal" stroke-width="0.8"/>
+      <text x="615" y="148" text-anchor="middle" class="t-teal" font-size="11">React :3000</text>
+      <rect x="560" y="170" width="110" height="36" rx="6" class="fill-purple stroke-purple" stroke-width="0.8"/>
+      <text x="615" y="193" text-anchor="middle" class="t-purple" font-size="11">Zabbix :80</text>
+
+      <line x1="460" y1="105" x2="558" y2="98" stroke="#566a88" stroke-width="0.8" marker-end="url(#arrB2)"/>
+      <line x1="460" y1="137" x2="558" y2="143" stroke="#566a88" stroke-width="0.8" marker-end="url(#arrB2)"/>
+      <line x1="460" y1="169" x2="558" y2="188" stroke="#566a88" stroke-width="0.8" marker-end="url(#arrB2)"/>
+
+      <!-- 配置说明 -->
+      <text x="400" y="230" text-anchor="middle" class="t-secondary" font-size="10">Nginx 配置：server { server_name api.example.com; proxy_pass http://127.0.0.1:8000; }</text>
+      <text x="400" y="248" text-anchor="middle" class="t-secondary" font-size="10">K8s Ingress：rules: [{ host: api.example.com, backend: django-api:8000 }]</text>
+    </svg>
+    <div class="diagram-caption">Host 首部实现虚拟主机路由 — 同一 IP 上托管多个服务，由 Host 头决定分发</div>
+  </div>
+
+  <h3>7.2 Content-Type——告诉对方数据是什么格式</h3>
+  <p><code>Content-Type</code> 声明请求体或响应体的 MIME 类型（Multipurpose Internet Mail Extensions），让对方知道如何正确解析数据。在 REST API 开发中，最常用的类型是 <code>application/json</code>。</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th>Content-Type</th><th>数据格式</th><th>典型使用场景</th></tr>
+    <tr><td><code>application/json</code></td><td>JSON</td><td>RESTful API 的标准数据格式（你的带宽平台 API 用这个）</td></tr>
+    <tr><td><code>application/x-www-form-urlencoded</code></td><td>URL 编码表单</td><td>HTML 表单默认提交方式，数据格式为 <code>key=value&key2=value2</code></td></tr>
+    <tr><td><code>multipart/form-data</code></td><td>多部分数据</td><td>文件上传——允许同时传输文本字段和二进制文件</td></tr>
+    <tr><td><code>text/html</code></td><td>HTML 文档</td><td>网页内容</td></tr>
+    <tr><td><code>application/octet-stream</code></td><td>二进制流</td><td>通用二进制数据下载（服务器不知道文件类型时使用）</td></tr>
+  </table>
+  </div>
+
+  <h3>7.3 内容协商（Accept 系列首部）</h3>
+  <p>客户端通过 <code>Accept</code> 系列首部告诉服务器"我能接受什么格式的响应"，服务器根据客户端的偏好选择最合适的格式返回。这个过程叫做<strong>内容协商</strong>（Content Negotiation）：</p>
+  <p><code>Accept</code>——我优先要 JSON，也能接受 XML：<code>Accept: application/json;q=1.0, application/xml;q=0.9</code>（q 值范围 0~1，越大优先级越高）。</p>
+  <p><code>Accept-Encoding</code>——我支持 gzip 和 Brotli 压缩：<code>Accept-Encoding: gzip, br</code>。服务器会选择双方都支持的压缩算法来压缩响应体，节省传输带宽。</p>
+  <p><code>Accept-Language</code>——我优先要中文：<code>Accept-Language: zh-CN;q=1.0, en-US;q=0.8</code>。</p>
+
+  <h4>Python 实战：首部字段操作</h4>
+  <div class="code-wrap">
+    <div class="code-bar"><span class="lang">Python</span><span>headers_demo.py</span></div>
+    <pre><code class="language-python">import requests
+
+# ═══ 内容协商 ═══
+resp = requests.get("https://httpbin.org/get", headers={
+    "Accept": "application/json;q=1.0, text/html;q=0.5",
+    "Accept-Encoding": "gzip, deflate, br",
+    "Accept-Language": "zh-CN;q=1.0, en-US;q=0.8",
+})
+print(f"响应格式: {resp.headers['Content-Type']}")
+print(f"压缩方式: {resp.headers.get('Content-Encoding', '无')}")
+
+# ═══ Bearer Token 认证 ═══
+TOKEN = "eyJhbGciOiJIUzI1NiJ9..."
+resp = requests.get("https://httpbin.org/bearer",
+    headers={"Authorization": f"Bearer {TOKEN}"})
+
+# ═══ Basic 认证（requests 内置支持）═══
+resp = requests.get("https://httpbin.org/basic-auth/user/pass",
+    auth=("user", "pass"))  # 自动编码为 Base64</code></pre>
+  </div>
+</section>
+
+<div class="sep"></div>
+
+<!-- ═══════════════════════ 第8章 ═══════════════════════ -->
+<section id="ch8">
+  <span class="ch-label">Chapter 08</span>
+  <h2>Cookie 与 Session 机制</h2>
+
+  <h3>8.1 Cookie 的工作原理</h3>
+  <p>Cookie 是 HTTP 解决"无状态"问题的核心机制。它的工作原理可以用一句话概括：<strong>服务器通过响应头 <code>Set-Cookie</code> 让浏览器保存一小段数据，浏览器在后续请求中通过请求头 <code>Cookie</code> 自动把这段数据带回来</strong>。这样，服务器就能通过 Cookie 中的标识来识别"这个请求来自谁"。</p>
+
+  <!-- ═══ SVG: Cookie + Session 完整工作流 ═══ -->
+  <div class="diagram-wrap">
+    <svg viewBox="0 0 800 480" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <marker id="aR" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+          <path d="M1 2L9 5L1 8" fill="none" stroke="#4d8ef7" stroke-width="1.5" stroke-linecap="round"/>
+        </marker>
+        <marker id="aL" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+          <path d="M9 2L1 5L9 8" fill="none" stroke="#14b8a6" stroke-width="1.5" stroke-linecap="round"/>
+        </marker>
+        <marker id="aO" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+          <path d="M1 2L9 5L1 8" fill="none" stroke="#fb923c" stroke-width="1.5" stroke-linecap="round"/>
+        </marker>
+      </defs>
+      <!-- 三个角色 -->
+      <rect x="40" y="15" width="110" height="40" rx="8" class="fill-blue stroke-blue" stroke-width="1"/>
+      <text x="95" y="40" text-anchor="middle" class="t-blue" font-size="12" font-weight="700">浏览器</text>
+
+      <rect x="310" y="15" width="130" height="40" rx="8" class="fill-teal stroke-teal" stroke-width="1"/>
+      <text x="375" y="40" text-anchor="middle" class="t-teal" font-size="12" font-weight="700">Web 服务器</text>
+
+      <rect x="590" y="15" width="130" height="40" rx="8" class="fill-orange stroke-orange" stroke-width="1"/>
+      <text x="655" y="40" text-anchor="middle" class="t-orange" font-size="12" font-weight="700">Redis / 数据库</text>
+
+      <!-- 生命线 -->
+      <line x1="95" y1="55" x2="95" y2="460" stroke="#566a88" stroke-width="0.5" stroke-dasharray="4 3"/>
+      <line x1="375" y1="55" x2="375" y2="460" stroke="#566a88" stroke-width="0.5" stroke-dasharray="4 3"/>
+      <line x1="655" y1="55" x2="655" y2="460" stroke="#566a88" stroke-width="0.5" stroke-dasharray="4 3"/>
+
+      <!-- ① 登录请求 -->
+      <line x1="110" y1="88" x2="360" y2="88" stroke="#4d8ef7" stroke-width="1" marker-end="url(#aR)"/>
+      <text x="235" y="80" text-anchor="middle" class="t-secondary" font-size="10">① POST /login (user=admin, pass=***)</text>
+
+      <!-- ② 验证 → 创建 Session -->
+      <text x="395" y="115" class="t-teal" font-size="10">② 验证密码</text>
+      <text x="395" y="130" class="t-teal" font-size="10">③ 生成 session_id</text>
+
+      <!-- ④ 存储到 Redis -->
+      <line x1="390" y1="148" x2="640" y2="148" stroke="#fb923c" stroke-width="1" marker-end="url(#aO)"/>
+      <text x="515" y="142" text-anchor="middle" class="t-muted" font-size="10">④ 存储会话数据</text>
+
+      <!-- Redis 中的数据 -->
+      <rect x="580" y="160" width="150" height="68" rx="6" class="fill-orange stroke-orange" stroke-width="0.6"/>
+      <text x="655" y="180" text-anchor="middle" font-size="10" class="mono t-orange">session_abc123</text>
+      <text x="655" y="196" text-anchor="middle" font-size="9" class="mono t-muted">user: admin</text>
+      <text x="655" y="210" text-anchor="middle" font-size="9" class="mono t-muted">role: network_admin</text>
+
+      <!-- ⑤ 返回 Set-Cookie -->
+      <line x1="360" y1="250" x2="110" y2="250" stroke="#14b8a6" stroke-width="1" marker-end="url(#aL)"/>
+      <text x="235" y="244" text-anchor="middle" class="t-teal" font-size="10">⑤ Set-Cookie: session_id=abc123; HttpOnly; Secure</text>
+
+      <!-- 浏览器保存 Cookie -->
+      <rect x="30" y="268" width="130" height="38" rx="6" class="fill-blue stroke-blue" stroke-width="0.6"/>
+      <text x="95" y="284" text-anchor="middle" class="t-secondary" font-size="9">Cookie 存储：</text>
+      <text x="95" y="298" text-anchor="middle" font-size="9" class="mono t-blue">session_id=abc123</text>
+
+      <!-- ⑥ 后续请求自动带 Cookie -->
+      <line x1="110" y1="328" x2="360" y2="328" stroke="#4d8ef7" stroke-width="1" marker-end="url(#aR)"/>
+      <text x="235" y="320" text-anchor="middle" class="t-secondary" font-size="10">⑥ GET /dashboard  Cookie: session_id=abc123</text>
+
+      <!-- ⑦ 查找 Session -->
+      <line x1="390" y1="348" x2="640" y2="348" stroke="#fb923c" stroke-width="0.8" marker-end="url(#aO)"/>
+      <text x="515" y="342" text-anchor="middle" class="t-muted" font-size="10">⑦ 查找 session_abc123</text>
+      <line x1="640" y1="365" x2="390" y2="365" stroke="#fb923c" stroke-width="0.8"/>
+      <text x="515" y="380" text-anchor="middle" class="t-muted" font-size="10">返回 user=admin, role=admin</text>
+
+      <!-- ⑧ 返回个性化响应 -->
+      <line x1="360" y1="400" x2="110" y2="400" stroke="#14b8a6" stroke-width="1" marker-end="url(#aL)"/>
+      <text x="235" y="394" text-anchor="middle" class="t-teal" font-size="10">⑧ 200 OK — 返回管理员控制面板</text>
+
+      <text x="400" y="440" text-anchor="middle" class="t-muted" font-size="10">Cookie 只存一个 session_id（"钥匙"），真正的数据（"房间里的东西"）在服务器端</text>
+      <text x="400" y="458" text-anchor="middle" class="t-muted" font-size="10">这样即使 Cookie 被截获，攻击者也拿不到实际的用户数据</text>
+    </svg>
+    <div class="diagram-caption">Cookie + Session 完整工作流程 — Cookie 是"钥匙"，Session 是"储物柜"</div>
+  </div>
+
+  <h3>8.2 Set-Cookie 的安全属性</h3>
+  <p>每个 Cookie 都可以设置多个属性来控制它的作用范围和安全性。这些属性在 Web 安全中至关重要：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th>属性</th><th>作用</th><th>安全意义</th></tr>
+    <tr><td><code>Path=/</code></td><td>Cookie 的作用路径</td><td>设为 <code>/</code> 表示整个网站都能访问该 Cookie</td></tr>
+    <tr><td><code>Domain=.example.com</code></td><td>作用域名</td><td>前缀点号表示所有子域都能访问（api.example.com、www.example.com）</td></tr>
+    <tr><td><code>Secure</code></td><td><strong>仅 HTTPS 传输</strong></td><td>防止 Cookie 在 HTTP 明文连接中被窃听截获</td></tr>
+    <tr><td><code>HttpOnly</code></td><td><strong>禁止 JS 访问</strong></td><td>防止 XSS 攻击通过 <code>document.cookie</code> 窃取 Cookie</td></tr>
+    <tr><td><code>SameSite=Strict</code></td><td><strong>禁止跨站发送</strong></td><td>防止 CSRF 攻击。Strict=完全禁止跨站；Lax=GET 导航可以；None=允许跨站（须配合 Secure）</td></tr>
+    <tr><td><code>Max-Age=3600</code></td><td>生存时间（秒）</td><td>3600=1小时后过期。不设置=关闭浏览器即失效（会话 Cookie）</td></tr>
+  </table>
+  </div>
+</section>
+
+<div class="sep"></div>
+
+<!-- ═══════════════════════ 第9章 ═══════════════════════ -->
+<section id="ch9">
+  <span class="ch-label">Chapter 09</span>
+  <h2>HTTP 缓存机制</h2>
+
+  <p>缓存是 HTTP 性能优化的核心手段。合理利用缓存可以大幅减少网络请求次数和数据传输量。HTTP 缓存分为两大类：<strong>强缓存</strong>（直接使用本地缓存，根本不向服务器发请求）和<strong>协商缓存</strong>（先问服务器"资源变了没？"——没变就用本地缓存）。</p>
+
+  <!-- ═══ SVG: 缓存决策流程图 ═══ -->
+  <div class="diagram-wrap">
+    <svg viewBox="0 0 800 440" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <marker id="aDown" viewBox="0 0 10 10" refX="5" refY="9" markerWidth="5" markerHeight="5" orient="auto">
+          <path d="M2 1L5 9L8 1" fill="none" stroke="#566a88" stroke-width="1.5" stroke-linecap="round"/>
+        </marker>
+        <marker id="aRight" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+          <path d="M1 2L9 5L1 8" fill="none" stroke="#566a88" stroke-width="1.5" stroke-linecap="round"/>
+        </marker>
+      </defs>
+      <!-- 起点 -->
+      <rect x="280" y="10" width="200" height="36" rx="8" class="fill-gray stroke-gray" stroke-width="0.8"/>
+      <text x="380" y="33" text-anchor="middle" class="t-primary" font-size="12" font-weight="600">浏览器发起请求</text>
+      <line x1="380" y1="46" x2="380" y2="66" stroke="#566a88" stroke-width="0.8" marker-end="url(#aDown)"/>
+
+      <!-- 判断1：有本地缓存？ -->
+      <rect x="280" y="66" width="200" height="36" rx="8" class="fill-purple stroke-purple" stroke-width="0.8"/>
+      <text x="380" y="89" text-anchor="middle" class="t-purple" font-size="11" font-weight="600">本地有缓存吗？</text>
+
+      <!-- 没有缓存 → 直接请求 -->
+      <line x1="480" y1="84" x2="600" y2="84" stroke="#566a88" stroke-width="0.8" marker-end="url(#aRight)"/>
+      <text x="540" y="78" text-anchor="middle" class="t-muted" font-size="10">没有</text>
+      <rect x="600" y="68" width="160" height="36" rx="6" class="fill-blue stroke-blue" stroke-width="0.8"/>
+      <text x="680" y="91" text-anchor="middle" class="t-blue" font-size="11">直接向服务器请求</text>
+
+      <!-- 有缓存 → 检查强缓存 -->
+      <line x1="380" y1="102" x2="380" y2="130" stroke="#566a88" stroke-width="0.8" marker-end="url(#aDown)"/>
+      <text x="390" y="120" class="t-muted" font-size="10">有</text>
+
+      <rect x="240" y="130" width="280" height="50" rx="8" class="fill-amber stroke-amber" stroke-width="1"/>
+      <text x="380" y="150" text-anchor="middle" class="t-amber" font-size="12" font-weight="700">检查强缓存</text>
+      <text x="380" y="168" text-anchor="middle" class="t-secondary" font-size="10">Cache-Control: max-age=3600 过期了吗？</text>
+
+      <!-- 强缓存命中 -->
+      <line x1="240" y1="155" x2="80" y2="155" stroke="#566a88" stroke-width="0.8" marker-end="url(#aRight)" transform="scale(-1,1) translate(-320,0)"/>
+      <text x="160" y="148" text-anchor="middle" class="t-green" font-size="10" font-weight="600">未过期</text>
+      <rect x="20" y="180" width="180" height="50" rx="8" class="fill-green stroke-green" stroke-width="1"/>
+      <text x="110" y="200" text-anchor="middle" class="t-green" font-size="12" font-weight="700">200 (from cache)</text>
+      <text x="110" y="218" text-anchor="middle" class="t-secondary" font-size="10">不发送任何网络请求！</text>
+
+      <!-- 强缓存过期 → 协商缓存 -->
+      <line x1="380" y1="180" x2="380" y2="215" stroke="#566a88" stroke-width="0.8" marker-end="url(#aDown)"/>
+      <text x="395" y="202" class="t-red" font-size="10" font-weight="600">已过期</text>
+
+      <rect x="240" y="215" width="280" height="60" rx="8" class="fill-teal stroke-teal" stroke-width="1"/>
+      <text x="380" y="238" text-anchor="middle" class="t-teal" font-size="12" font-weight="700">协商缓存（条件请求）</text>
+      <text x="380" y="256" text-anchor="middle" class="t-secondary" font-size="10">If-None-Match: "etag值"</text>
+      <text x="380" y="270" text-anchor="middle" class="t-secondary" font-size="10">If-Modified-Since: 上次修改时间</text>
+
+      <line x1="380" y1="275" x2="380" y2="305" stroke="#566a88" stroke-width="0.8" marker-end="url(#aDown)"/>
+
+      <!-- 服务器对比 -->
+      <rect x="300" y="305" width="160" height="36" rx="8" class="fill-gray stroke-gray" stroke-width="0.8"/>
+      <text x="380" y="328" text-anchor="middle" class="t-primary" font-size="11" font-weight="600">服务器对比资源</text>
+
+      <!-- 未变化 → 304 -->
+      <line x1="300" y1="323" x2="170" y2="323" stroke="#566a88" stroke-width="0.8"/>
+      <line x1="170" y1="323" x2="170" y2="360" stroke="#566a88" stroke-width="0.8" marker-end="url(#aDown)"/>
+      <text x="230" y="316" text-anchor="middle" class="t-green" font-size="10" font-weight="600">未变化</text>
+      <rect x="80" y="360" width="180" height="50" rx="8" class="fill-green stroke-green" stroke-width="0.8"/>
+      <text x="170" y="382" text-anchor="middle" class="t-green" font-size="12" font-weight="700">304 Not Modified</text>
+      <text x="170" y="400" text-anchor="middle" class="t-secondary" font-size="10">使用本地缓存（无响应体）</text>
+
+      <!-- 已变化 → 200 + 新数据 -->
+      <line x1="460" y1="323" x2="590" y2="323" stroke="#566a88" stroke-width="0.8"/>
+      <line x1="590" y1="323" x2="590" y2="360" stroke="#566a88" stroke-width="0.8" marker-end="url(#aDown)"/>
+      <text x="530" y="316" text-anchor="middle" class="t-red" font-size="10" font-weight="600">已变化</text>
+      <rect x="500" y="360" width="180" height="50" rx="8" class="fill-blue stroke-blue" stroke-width="0.8"/>
+      <text x="590" y="382" text-anchor="middle" class="t-blue" font-size="12" font-weight="700">200 + 新数据</text>
+      <text x="590" y="400" text-anchor="middle" class="t-secondary" font-size="10">更新本地缓存 + 新 ETag</text>
+    </svg>
+    <div class="diagram-caption">HTTP 缓存决策完整流程 — 强缓存命中时完全不发网络请求，协商缓存命中时只传状态码不传数据</div>
+  </div>
+
+  <h3>9.1 缓存相关首部详解</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>首部字段</th><th>缓存类型</th><th>详细说明</th></tr>
+    <tr><td><code>Cache-Control</code></td><td>强缓存</td><td><code>max-age=3600</code> 缓存3600秒内有效；<code>no-cache</code> 跳过强缓存，直接进入协商缓存；<code>no-store</code> 完全禁止缓存（敏感数据用这个）</td></tr>
+    <tr><td><code>ETag</code></td><td>协商缓存</td><td>资源的"指纹"——通常是内容的哈希值。服务器生成并在响应中返回，客户端在下次请求时通过 <code>If-None-Match</code> 带回</td></tr>
+    <tr><td><code>If-None-Match</code></td><td>协商缓存</td><td>客户端带上上次收到的 ETag 值。服务器对比当前 ETag——相同返回 304，不同返回 200+新数据</td></tr>
+    <tr><td><code>Last-Modified</code></td><td>协商缓存</td><td>资源的最后修改时间。精度到秒，由服务器在响应中返回</td></tr>
+    <tr><td><code>If-Modified-Since</code></td><td>协商缓存</td><td>客户端带上上次收到的 Last-Modified 时间。服务器对比——没变返回 304，变了返回 200</td></tr>
+  </table>
+  </div>
+
+  <div class="note">
+    <h5>ETag 与 Last-Modified 的对比</h5>
+    <p><strong>ETag 更精确：</strong>它基于内容哈希——即使文件被 <code>touch</code> 过（修改时间变了但内容没变），ETag 也能正确识别"内容没有真正变化"。</p>
+    <p><strong>Last-Modified 有局限：</strong>精度只到秒（1秒内多次修改检测不到），且有些场景下修改时间变了但内容没变。</p>
+    <p><strong>最佳实践：</strong>两者同时使用，ETag 优先级更高。在你从 Zabbix 拉取数据时，如果 Zabbix API 支持 ETag，就可以利用它来避免重复拉取没有变化的数据。</p>
+  </div>
+</section>
+
+<div class="sep"></div>
+
+<!-- ═══════════════════════ 第10章 ═══════════════════════ -->
+<section id="ch10">
+  <span class="ch-label">Chapter 10</span>
+  <h2>HTTPS 与 TLS 握手</h2>
+
+  <p>HTTPS = HTTP + TLS（Transport Layer Security）。TLS 在 HTTP 和 TCP 之间插入了一层加密协议，提供三大安全保障：<strong>机密性</strong>（数据被加密，中间人无法窃听）、<strong>完整性</strong>（数据防篡改，任何修改都会被检测到）、<strong>身份验证</strong>（通过数字证书确认服务器身份，防止冒充）。</p>
+
+  <h3>10.1 TLS 1.2 握手过程——完整九步</h3>
+  <p>TLS 握手的目的是：在不安全的网络上，安全地协商出一个双方共享的<strong>对称加密密钥</strong>。整个过程使用<strong>非对称加密</strong>（RSA/ECDHE，计算慢但能安全交换密钥）来协商出<strong>对称加密</strong>的密钥（AES-GCM，计算快适合大量数据传输）。</p>
+
+  <!-- ═══ SVG: TLS 握手序列图 ═══ -->
+  <div class="diagram-wrap">
+    <svg viewBox="0 0 800 620" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <marker id="tR" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+          <path d="M1 2L9 5L1 8" fill="none" stroke="#4d8ef7" stroke-width="1.5" stroke-linecap="round"/>
+        </marker>
+        <marker id="tL" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+          <path d="M9 2L1 5L9 8" fill="none" stroke="#14b8a6" stroke-width="1.5" stroke-linecap="round"/>
+        </marker>
+      </defs>
+      <!-- 端点 -->
+      <rect x="50" y="10" width="120" height="36" rx="8" class="fill-blue stroke-blue" stroke-width="1"/>
+      <text x="110" y="33" text-anchor="middle" class="t-blue" font-size="12" font-weight="700">客户端</text>
+      <rect x="560" y="10" width="120" height="36" rx="8" class="fill-teal stroke-teal" stroke-width="1"/>
+      <text x="620" y="33" text-anchor="middle" class="t-teal" font-size="12" font-weight="700">服务器</text>
+      <!-- 生命线 -->
+      <line x1="110" y1="46" x2="110" y2="600" stroke="#566a88" stroke-width="0.5" stroke-dasharray="4 3"/>
+      <line x1="620" y1="46" x2="620" y2="600" stroke="#566a88" stroke-width="0.5" stroke-dasharray="4 3"/>
+
+      <!-- ① ClientHello -->
+      <line x1="125" y1="72" x2="605" y2="72" stroke="#4d8ef7" stroke-width="1" marker-end="url(#tR)"/>
+      <text x="365" y="65" text-anchor="middle" class="t-blue" font-size="11" font-weight="600">① ClientHello</text>
+      <text x="365" y="88" text-anchor="middle" class="t-muted" font-size="9">TLS 版本 · 加密套件列表 · Client Random · SNI (域名)</text>
+
+      <!-- ② ServerHello -->
+      <line x1="605" y1="115" x2="125" y2="115" stroke="#14b8a6" stroke-width="1" marker-end="url(#tL)"/>
+      <text x="365" y="108" text-anchor="middle" class="t-teal" font-size="11" font-weight="600">② ServerHello</text>
+      <text x="365" y="131" text-anchor="middle" class="t-muted" font-size="9">选定的加密套件 · Server Random</text>
+
+      <!-- ③ Certificate -->
+      <line x1="605" y1="158" x2="125" y2="158" stroke="#14b8a6" stroke-width="1" marker-end="url(#tL)"/>
+      <text x="365" y="151" text-anchor="middle" class="t-teal" font-size="11" font-weight="600">③ Certificate（证书链）</text>
+      <text x="365" y="174" text-anchor="middle" class="t-muted" font-size="9">服务器证书 → 中间 CA → 根 CA（含服务器公钥）</text>
+
+      <!-- ④ ServerKeyExchange -->
+      <line x1="605" y1="200" x2="125" y2="200" stroke="#14b8a6" stroke-width="1" marker-end="url(#tL)"/>
+      <text x="365" y="193" text-anchor="middle" class="t-teal" font-size="11" font-weight="600">④ ServerKeyExchange</text>
+      <text x="365" y="216" text-anchor="middle" class="t-muted" font-size="9">ECDHE 椭圆曲线参数 + 服务器临时公钥</text>
+
+      <!-- ⑤ ServerHelloDone -->
+      <line x1="605" y1="240" x2="125" y2="240" stroke="#14b8a6" stroke-width="0.8" marker-end="url(#tL)"/>
+      <text x="365" y="237" text-anchor="middle" class="t-secondary" font-size="10">⑤ ServerHelloDone</text>
+
+      <!-- 客户端验证证书 -->
+      <rect x="30" y="260" width="200" height="46" rx="6" class="fill-amber stroke-amber" stroke-width="0.8"/>
+      <text x="130" y="278" text-anchor="middle" class="t-amber" font-size="10" font-weight="600">客户端验证证书</text>
+      <text x="130" y="296" text-anchor="middle" class="t-muted" font-size="9">过期？信任链？域名匹配？签名？</text>
+
+      <!-- ⑥ ClientKeyExchange -->
+      <line x1="125" y1="325" x2="605" y2="325" stroke="#4d8ef7" stroke-width="1" marker-end="url(#tR)"/>
+      <text x="365" y="318" text-anchor="middle" class="t-blue" font-size="11" font-weight="600">⑥ ClientKeyExchange</text>
+      <text x="365" y="341" text-anchor="middle" class="t-muted" font-size="9">客户端临时公钥（ECDHE）</text>
+
+      <!-- 密钥计算 -->
+      <rect x="200" y="355" width="330" height="48" rx="8" class="fill-purple stroke-purple" stroke-width="1"/>
+      <text x="365" y="375" text-anchor="middle" class="t-purple" font-size="10" font-weight="600">双方独立计算 Pre-Master Secret（ECDHE）</text>
+      <text x="365" y="393" text-anchor="middle" class="t-secondary" font-size="9">Client Random + Server Random + Pre-Master → 对称密钥（AES-GCM）</text>
+
+      <!-- ⑦ 客户端切换加密 -->
+      <line x1="125" y1="425" x2="605" y2="425" stroke="#4d8ef7" stroke-width="1" marker-end="url(#tR)"/>
+      <text x="365" y="418" text-anchor="middle" class="t-blue" font-size="10" font-weight="600">⑦ ChangeCipherSpec + Finished</text>
+      <text x="365" y="441" text-anchor="middle" class="t-muted" font-size="9">"从现在开始我发的数据都用对称密钥加密了"</text>
+
+      <!-- ⑧ 服务器切换加密 -->
+      <line x1="605" y1="465" x2="125" y2="465" stroke="#14b8a6" stroke-width="1" marker-end="url(#tL)"/>
+      <text x="365" y="458" text-anchor="middle" class="t-teal" font-size="10" font-weight="600">⑧ ChangeCipherSpec + Finished</text>
+
+      <!-- 加密通道建立 -->
+      <rect x="100" y="490" width="530" height="30" rx="8" fill="none" stroke="#22c55e" stroke-width="1.5" stroke-dasharray="6 3"/>
+      <text x="365" y="510" text-anchor="middle" class="t-green" font-size="12" font-weight="700">加密通道建立完成 ✓</text>
+
+      <!-- ⑨ 加密通信 -->
+      <line x1="125" y1="540" x2="605" y2="540" stroke="#22c55e" stroke-width="1.2"/>
+      <line x1="605" y1="555" x2="125" y2="555" stroke="#22c55e" stroke-width="1.2"/>
+      <text x="365" y="575" text-anchor="middle" class="t-green" font-size="10">⑨ 所有 HTTP 请求/响应均通过对称密钥（AES-GCM）加密传输</text>
+    </svg>
+    <div class="diagram-caption">TLS 1.2 完整握手九步流程 — 非对称加密交换密钥，对称加密传输数据</div>
+  </div>
+
+  <h3>10.2 证书信任链</h3>
+  <p>数字证书体系采用<strong>信任链</strong>（Chain of Trust）模式：根 CA（Root CA）签发中间 CA 的证书，中间 CA 再签发服务器证书。浏览器/操作系统预装了受信任的根 CA 证书，验证时从服务器证书开始沿链向上验证，直到找到一个本地信任的根 CA。</p>
+
+  <!-- ═══ SVG: 证书信任链 ═══ -->
+  <div class="diagram-wrap">
+    <svg viewBox="0 0 800 260" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <marker id="cDown" viewBox="0 0 10 10" refX="5" refY="9" markerWidth="5" markerHeight="5" orient="auto">
+          <path d="M2 1L5 9L8 1" fill="none" stroke="#566a88" stroke-width="1.5" stroke-linecap="round"/>
+        </marker>
+      </defs>
+      <!-- 根 CA -->
+      <rect x="240" y="15" width="280" height="52" rx="10" class="fill-red stroke-red" stroke-width="1"/>
+      <text x="380" y="38" text-anchor="middle" class="t-red" font-size="13" font-weight="700">根 CA 证书（Root CA）</text>
+      <text x="380" y="56" text-anchor="middle" class="t-secondary" font-size="10">自签名 · 预装在 OS/浏览器中 · 如 DigiCert、Let's Encrypt</text>
+      <line x1="380" y1="67" x2="380" y2="92" stroke="#566a88" stroke-width="0.8" marker-end="url(#cDown)"/>
+      <text x="410" y="85" class="t-muted" font-size="9">签发</text>
+
+      <!-- 中间 CA -->
+      <rect x="240" y="92" width="280" height="52" rx="10" class="fill-orange stroke-orange" stroke-width="1"/>
+      <text x="380" y="115" text-anchor="middle" class="t-orange" font-size="13" font-weight="700">中间 CA 证书（Intermediate）</text>
+      <text x="380" y="133" text-anchor="middle" class="t-secondary" font-size="10">实际负责签发服务器证书 · 安全隔离，不直接使用根 CA 私钥</text>
+      <line x1="380" y1="144" x2="380" y2="169" stroke="#566a88" stroke-width="0.8" marker-end="url(#cDown)"/>
+      <text x="410" y="162" class="t-muted" font-size="9">签发</text>
+
+      <!-- 服务器证书 -->
+      <rect x="240" y="169" width="280" height="52" rx="10" class="fill-teal stroke-teal" stroke-width="1"/>
+      <text x="380" y="192" text-anchor="middle" class="t-teal" font-size="13" font-weight="700">服务器证书（End-Entity）</text>
+      <text x="380" y="210" text-anchor="middle" class="t-secondary" font-size="10">绑定域名 *.example.com · 含服务器公钥 · 有效期 90天~1年</text>
+
+      <!-- 验证方向 -->
+      <text x="140" y="56" text-anchor="middle" class="t-blue" font-size="10" font-weight="600">验证方向 ↑</text>
+      <line x1="140" y1="190" x2="140" y2="50" stroke="#4d8ef7" stroke-width="1.5" stroke-dasharray="4 3"/>
+      <text x="140" y="210" text-anchor="middle" class="t-muted" font-size="9">从服务器证书开始</text>
+      <text x="140" y="224" text-anchor="middle" class="t-muted" font-size="9">沿链向上验证</text>
+      <text x="140" y="238" text-anchor="middle" class="t-muted" font-size="9">直到命中受信根 CA</text>
+
+      <!-- 右侧补充 -->
+      <text x="600" y="120" class="t-secondary" font-size="10" font-weight="600">验证检查项：</text>
+      <text x="600" y="140" class="t-muted" font-size="9">1. 证书是否过期？</text>
+      <text x="600" y="156" class="t-muted" font-size="9">2. 颁发者是否在信任链中？</text>
+      <text x="600" y="172" class="t-muted" font-size="9">3. 域名是否匹配 Host？</text>
+      <text x="600" y="188" class="t-muted" font-size="9">4. 数字签名是否有效？</text>
+      <text x="600" y="210" class="t-red" font-size="10" font-weight="600">任何一项失败 → 连接中断</text>
+    </svg>
+    <div class="diagram-caption">X.509 证书信任链 — 三级结构：根 CA → 中间 CA → 服务器证书</div>
+  </div>
+
+  <h4>Python 实战：HTTPS 证书信息获取</h4>
+  <div class="code-wrap">
+    <div class="code-bar"><span class="lang">Python</span><span>tls_cert_info.py</span></div>
+    <pre><code class="language-python">import ssl, socket
+
+def get_cert_info(hostname: str, port: int = 443):
+    """获取服务器的 TLS 证书信息和连接参数"""
+    ctx = ssl.create_default_context()
+    with socket.create_connection((hostname, port)) as sock:
+        with ctx.wrap_socket(sock, server_hostname=hostname) as ssock:
+            cert = ssock.getpeercert()
+            return {
+                "域名": dict(x[0] for x in cert["subject"]).get("commonName"),
+                "颁发者": dict(x[0] for x in cert["issuer"]).get("organizationName"),
+                "有效期": f"{cert['notBefore']} ~ {cert['notAfter']}",
+                "TLS版本": ssock.version(),
+                "加密套件": ssock.cipher()[0],
+            }
+
+info = get_cert_info("www.google.com")
+for k, v in info.items():
+    print(f"{k}: {v}")</code></pre>
+  </div>
+</section>
+
+<div class="sep"></div>
+
+<!-- ═══════════════════════ 第11章 ═══════════════════════ -->
+<section id="ch11">
+  <span class="ch-label">Chapter 11</span>
+  <h2>HTTP 认证与安全</h2>
+
+  <h3>11.1 四种认证方式对比</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>方式</th><th>原理</th><th>安全性</th><th>使用场景</th></tr>
+    <tr><td><strong>BASIC</strong><br><span style="color:var(--text-muted);font-size:0.85em">HTTP/1.0</span></td><td>用户名:密码 → Base64 编码 → <code>Authorization: Basic dXNlcjpwYXNz</code></td><td><span style="color:var(--accent-red)">极低</span> — Base64 可逆，不是加密！必须配合 HTTPS</td><td>内部工具、简单 API（如早期 Zabbix API）</td></tr>
+    <tr><td><strong>DIGEST</strong><br><span style="color:var(--text-muted);font-size:0.85em">HTTP/1.1</span></td><td>密码不明文传输，使用 nonce + MD5 哈希验证</td><td><span style="color:var(--accent-orange)">中等</span> — MD5 已不推荐，实际使用较少</td><td>历史遗留系统</td></tr>
+    <tr><td><strong>Bearer Token</strong><br><span style="color:var(--text-muted);font-size:0.85em">OAuth 2.0</span></td><td>客户端携带 Token → <code>Authorization: Bearer eyJhbGci...</code></td><td><span style="color:var(--accent-green)">高</span> — Token 可设过期时间、作用域、可撤销</td><td><strong>目前最主流的 REST API 认证方式</strong>，你的带宽平台应该用这个</td></tr>
+    <tr><td><strong>表单认证</strong><br><span style="color:var(--text-muted);font-size:0.85em">FormBase</span></td><td>HTML 表单提交账号密码 → 服务器验证 → 下发 Session Cookie</td><td>取决于实现</td><td>网站登录页面（配合 Session 使用）</td></tr>
+  </table>
+  </div>
+
+  <h3>11.2 CSRF 攻击与防御</h3>
+  <p><strong>CSRF</strong>（Cross-Site Request Forgery，跨站请求伪造）是利用用户已登录状态的 Cookie，在用户不知情的情况下伪造请求的攻击方式。原理是：浏览器会自动为同域请求附上 Cookie，攻击者只需诱导用户的浏览器向目标站点发起请求，Cookie 就会被自动带上。</p>
+  <p>主要防御手段包括：<strong>CSRF Token</strong>（服务器在表单中嵌入随机令牌，提交时验证）、<strong>SameSite Cookie 属性</strong>（限制跨站发送 Cookie）、<strong>检查 Referer/Origin 请求头</strong>（验证请求来源是否是自己的域名）。</p>
+
+  <div class="note">
+    <h5>XSS 与 CSRF 的区别</h5>
+    <p><strong>XSS</strong>（跨站脚本攻击）= 在你的网站中注入恶意 JavaScript 脚本 → 攻击<strong>用户的浏览器</strong>。防御：对用户输入进行转义、设置 <code>HttpOnly</code> Cookie。</p>
+    <p><strong>CSRF</strong>（跨站请求伪造）= 利用用户的身份在你的网站上执行操作 → 攻击<strong>你的服务器</strong>。防御：CSRF Token、SameSite Cookie。</p>
+  </div>
+</section>
+
+<div class="sep"></div>
+
+<!-- ═══════════════════════ 第12章 ═══════════════════════ -->
+<section id="ch12">
+  <span class="ch-label">Chapter 12</span>
+  <h2>CORS 跨域资源共享</h2>
+
+  <p>浏览器的<strong>同源策略</strong>（Same-Origin Policy）规定：一个源（协议 + 域名 + 端口）的 JavaScript 只能访问同源的资源。当你的 React 前端（<code>http://localhost:3000</code>）请求 Django 后端（<code>http://localhost:8000</code>）时，端口不同 = 不同源 = 跨域。浏览器会阻止这个请求——除非后端明确允许。</p>
+  <p>CORS（Cross-Origin Resource Sharing）就是解决这个问题的标准机制。它通过一组特殊的 HTTP 响应头，让服务器声明"哪些源可以访问我的资源"。</p>
+
+  <!-- ═══ SVG: CORS 预检流程 ═══ -->
+  <div class="diagram-wrap">
+    <svg viewBox="0 0 800 400" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <marker id="cR" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+          <path d="M1 2L9 5L1 8" fill="none" stroke="#fb923c" stroke-width="1.5" stroke-linecap="round"/>
+        </marker>
+        <marker id="cL2" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+          <path d="M9 2L1 5L9 8" fill="none" stroke="#22c55e" stroke-width="1.5" stroke-linecap="round"/>
+        </marker>
+        <marker id="cR2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+          <path d="M1 2L9 5L1 8" fill="none" stroke="#4d8ef7" stroke-width="1.5" stroke-linecap="round"/>
+        </marker>
+      </defs>
+      <!-- 端点 -->
+      <rect x="30" y="10" width="160" height="40" rx="8" class="fill-blue stroke-blue" stroke-width="1"/>
+      <text x="110" y="26" text-anchor="middle" class="t-blue" font-size="11" font-weight="600">React 前端</text>
+      <text x="110" y="42" text-anchor="middle" font-size="9" class="mono t-muted">localhost:3000</text>
+
+      <rect x="560" y="10" width="180" height="40" rx="8" class="fill-teal stroke-teal" stroke-width="1"/>
+      <text x="650" y="26" text-anchor="middle" class="t-teal" font-size="11" font-weight="600">Django API</text>
+      <text x="650" y="42" text-anchor="middle" font-size="9" class="mono t-muted">localhost:8000</text>
+
+      <line x1="110" y1="50" x2="110" y2="380" stroke="#566a88" stroke-width="0.5" stroke-dasharray="4 3"/>
+      <line x1="650" y1="50" x2="650" y2="380" stroke="#566a88" stroke-width="0.5" stroke-dasharray="4 3"/>
+
+      <!-- 跨域标注 -->
+      <rect x="220" y="60" width="310" height="24" rx="4" class="fill-amber stroke-amber" stroke-width="0.6"/>
+      <text x="375" y="77" text-anchor="middle" class="t-amber" font-size="10" font-weight="600">端口不同 → 跨域 → 触发 CORS 机制</text>
+
+      <!-- ① 预检请求 -->
+      <line x1="125" y1="108" x2="635" y2="108" stroke="#fb923c" stroke-width="1" marker-end="url(#cR)"/>
+      <text x="375" y="100" text-anchor="middle" class="t-orange" font-size="11" font-weight="600">① 预检请求 OPTIONS /api/circuits</text>
+      <text x="375" y="125" text-anchor="middle" font-size="9" class="mono t-muted">Origin: http://localhost:3000</text>
+      <text x="375" y="140" text-anchor="middle" font-size="9" class="mono t-muted">Access-Control-Request-Method: POST</text>
+
+      <!-- ② 预检响应 -->
+      <line x1="635" y1="168" x2="125" y2="168" stroke="#22c55e" stroke-width="1" marker-end="url(#cL2)"/>
+      <text x="375" y="160" text-anchor="middle" class="t-green" font-size="11" font-weight="600">② 预检响应 204</text>
+      <text x="375" y="185" text-anchor="middle" font-size="9" class="mono t-muted">Access-Control-Allow-Origin: http://localhost:3000</text>
+      <text x="375" y="200" text-anchor="middle" font-size="9" class="mono t-muted">Access-Control-Allow-Methods: GET, POST, PUT</text>
+      <text x="375" y="215" text-anchor="middle" font-size="9" class="mono t-muted">Access-Control-Max-Age: 86400 (缓存预检24小时)</text>
+
+      <!-- 预检通过 -->
+      <rect x="220" y="228" width="310" height="22" rx="4" class="fill-green stroke-green" stroke-width="0.6"/>
+      <text x="375" y="243" text-anchor="middle" class="t-green" font-size="10" font-weight="600">预检通过 → 发送实际请求</text>
+
+      <!-- ③ 实际请求 -->
+      <line x1="125" y1="272" x2="635" y2="272" stroke="#4d8ef7" stroke-width="1.5" marker-end="url(#cR2)"/>
+      <text x="375" y="264" text-anchor="middle" class="t-blue" font-size="11" font-weight="600">③ 实际请求 POST /api/circuits</text>
+      <text x="375" y="290" text-anchor="middle" font-size="9" class="mono t-muted">Content-Type: application/json + JSON 请求体</text>
+
+      <!-- ④ 实际响应 -->
+      <line x1="635" y1="315" x2="125" y2="315" stroke="#22c55e" stroke-width="1.5" marker-end="url(#cL2)"/>
+      <text x="375" y="308" text-anchor="middle" class="t-green" font-size="11" font-weight="600">④ 响应 201 Created</text>
+      <text x="375" y="333" text-anchor="middle" font-size="9" class="mono t-muted">Access-Control-Allow-Origin: http://localhost:3000</text>
+
+      <!-- 补充说明 -->
+      <text x="375" y="370" text-anchor="middle" class="t-muted" font-size="10">预检请求仅在"非简单请求"时触发：自定义 Header、非 GET/POST 方法、JSON Content-Type 等</text>
+    </svg>
+    <div class="diagram-caption">CORS 预检请求完整流程 — 先 OPTIONS 探路，通过后再发实际请求</div>
+  </div>
+
+  <h4>Django 中的 CORS 配置</h4>
+  <div class="code-wrap">
+    <div class="code-bar"><span class="lang">Python</span><span>Django settings.py — CORS 配置</span></div>
+    <pre><code class="language-python"># pip install django-cors-headers
+
+INSTALLED_APPS = [..., 'corsheaders']
+
+MIDDLEWARE = [
+    'corsheaders.middleware.CorsMiddleware',  # 必须放在最前面！
+    'django.middleware.common.CommonMiddleware',
+    ...
+]
+
+# 方式1：指定允许的源（生产环境推荐）
+CORS_ALLOWED_ORIGINS = [
+    "http://localhost:3000",            # React 开发服务器
+    "https://bandwidth.example.com",    # 生产环境前端
+]
+
+# 方式2：允许所有源（仅开发环境！）
+# CORS_ALLOW_ALL_ORIGINS = True
+
+CORS_ALLOW_CREDENTIALS = True  # 允许跨域携带 Cookie
+CORS_PREFLIGHT_MAX_AGE = 86400  # 预检缓存24小时</code></pre>
+  </div>
+</section>
+
+<div class="sep"></div>
+
+<!-- ═══════════════════════ 第13章 ═══════════════════════ -->
+<section id="ch13">
+  <span class="ch-label">Chapter 13</span>
+  <h2>连接管理与性能优化</h2>
+
+  <h3>13.1 连接方式演进</h3>
+  <p>HTTP 连接管理经历了从"每次请求都新建连接"到"一个连接复用所有请求"的演进过程。理解这个演进对于网络性能优化至关重要。</p>
+
+  <!-- ═══ SVG: 连接演进对比图 ═══ -->
+  <div class="diagram-wrap">
+    <svg viewBox="0 0 800 380" xmlns="http://www.w3.org/2000/svg">
+      <!-- HTTP/1.0 短连接 -->
+      <text x="130" y="28" text-anchor="middle" class="t-red" font-size="13" font-weight="700">HTTP/1.0 短连接</text>
+      <text x="130" y="46" text-anchor="middle" class="t-muted" font-size="9">每个请求都新建 TCP 连接</text>
+
+      <rect x="30" y="60" width="80" height="22" rx="4" class="fill-gray stroke-gray" stroke-width="0.6"/>
+      <text x="70" y="75" text-anchor="middle" class="t-muted" font-size="8">TCP 握手</text>
+      <rect x="30" y="86" width="80" height="22" rx="4" class="fill-blue stroke-blue" stroke-width="0.6"/>
+      <text x="70" y="101" text-anchor="middle" class="t-blue" font-size="8">GET /a.html</text>
+      <rect x="110" y="86" width="80" height="22" rx="4" class="fill-teal stroke-teal" stroke-width="0.6"/>
+      <text x="150" y="101" text-anchor="middle" class="t-teal" font-size="8">响应</text>
+      <rect x="30" y="112" width="80" height="22" rx="4" class="fill-gray stroke-gray" stroke-width="0.6"/>
+      <text x="70" y="127" text-anchor="middle" class="t-muted" font-size="8">TCP 关闭</text>
+
+      <rect x="30" y="142" width="80" height="22" rx="4" class="fill-gray stroke-gray" stroke-width="0.6"/>
+      <text x="70" y="157" text-anchor="middle" class="t-muted" font-size="8">TCP 握手</text>
+      <rect x="30" y="168" width="80" height="22" rx="4" class="fill-blue stroke-blue" stroke-width="0.6"/>
+      <text x="70" y="183" text-anchor="middle" class="t-blue" font-size="8">GET /b.css</text>
+      <rect x="110" y="168" width="80" height="22" rx="4" class="fill-teal stroke-teal" stroke-width="0.6"/>
+      <text x="150" y="183" text-anchor="middle" class="t-teal" font-size="8">响应</text>
+      <rect x="30" y="194" width="80" height="22" rx="4" class="fill-gray stroke-gray" stroke-width="0.6"/>
+      <text x="70" y="209" text-anchor="middle" class="t-muted" font-size="8">TCP 关闭</text>
+
+      <text x="130" y="240" text-anchor="middle" class="t-red" font-size="9">每个请求都重复 TCP 握手</text>
+      <text x="130" y="255" text-anchor="middle" class="t-red" font-size="9">加上 TLS 握手更慢</text>
+
+      <!-- HTTP/1.1 持久连接 -->
+      <text x="400" y="28" text-anchor="middle" class="t-green" font-size="13" font-weight="700">HTTP/1.1 持久连接</text>
+      <text x="400" y="46" text-anchor="middle" class="t-muted" font-size="9">Keep-Alive 默认开启</text>
+
+      <rect x="300" y="60" width="80" height="22" rx="4" class="fill-gray stroke-gray" stroke-width="0.6"/>
+      <text x="340" y="75" text-anchor="middle" class="t-muted" font-size="8">TCP 握手</text>
+      <rect x="300" y="86" width="80" height="22" rx="4" class="fill-blue stroke-blue" stroke-width="0.6"/>
+      <text x="340" y="101" text-anchor="middle" class="t-blue" font-size="8">GET /a.html</text>
+      <rect x="380" y="86" width="80" height="22" rx="4" class="fill-teal stroke-teal" stroke-width="0.6"/>
+      <text x="420" y="101" text-anchor="middle" class="t-teal" font-size="8">响应</text>
+
+      <rect x="300" y="116" width="80" height="22" rx="4" class="fill-blue stroke-blue" stroke-width="0.6"/>
+      <text x="340" y="131" text-anchor="middle" class="t-blue" font-size="8">GET /b.css</text>
+      <rect x="380" y="116" width="80" height="22" rx="4" class="fill-teal stroke-teal" stroke-width="0.6"/>
+      <text x="420" y="131" text-anchor="middle" class="t-teal" font-size="8">响应</text>
+
+      <rect x="300" y="146" width="80" height="22" rx="4" class="fill-blue stroke-blue" stroke-width="0.6"/>
+      <text x="340" y="161" text-anchor="middle" class="t-blue" font-size="8">GET /c.js</text>
+      <rect x="380" y="146" width="80" height="22" rx="4" class="fill-teal stroke-teal" stroke-width="0.6"/>
+      <text x="420" y="161" text-anchor="middle" class="t-teal" font-size="8">响应</text>
+
+      <!-- 花括号指示同一连接 -->
+      <line x1="470" y1="60" x2="480" y2="60" stroke="#22c55e" stroke-width="1"/>
+      <line x1="480" y1="60" x2="480" y2="168" stroke="#22c55e" stroke-width="1"/>
+      <line x1="470" y1="168" x2="480" y2="168" stroke="#22c55e" stroke-width="1"/>
+      <text x="495" y="120" class="t-green" font-size="9">同一</text>
+      <text x="495" y="133" class="t-green" font-size="9">TCP</text>
+
+      <text x="400" y="200" text-anchor="middle" class="t-green" font-size="9">省去重复的握手开销</text>
+      <text x="400" y="215" text-anchor="middle" class="t-green" font-size="9">但请求仍然要排队等待</text>
+
+      <!-- HTTP/2 多路复用 -->
+      <text x="660" y="28" text-anchor="middle" class="t-cyan" font-size="13" font-weight="700">HTTP/2 多路复用</text>
+      <text x="660" y="46" text-anchor="middle" class="t-muted" font-size="9">帧交错传输，不阻塞</text>
+
+      <rect x="580" y="60" width="45" height="18" rx="3" class="fill-blue stroke-blue" stroke-width="0.6"/>
+      <text x="602" y="73" text-anchor="middle" class="t-blue" font-size="7">帧 A1</text>
+      <rect x="630" y="60" width="45" height="18" rx="3" class="fill-green stroke-green" stroke-width="0.6"/>
+      <text x="652" y="73" text-anchor="middle" class="t-green" font-size="7">帧 B1</text>
+      <rect x="680" y="60" width="45" height="18" rx="3" class="fill-orange stroke-orange" stroke-width="0.6"/>
+      <text x="702" y="73" text-anchor="middle" class="t-orange" font-size="7">帧 C1</text>
+
+      <rect x="580" y="84" width="45" height="18" rx="3" class="fill-green stroke-green" stroke-width="0.6"/>
+      <text x="602" y="97" text-anchor="middle" class="t-green" font-size="7">帧 B2</text>
+      <rect x="630" y="84" width="45" height="18" rx="3" class="fill-blue stroke-blue" stroke-width="0.6"/>
+      <text x="652" y="97" text-anchor="middle" class="t-blue" font-size="7">帧 A2</text>
+      <rect x="680" y="84" width="45" height="18" rx="3" class="fill-orange stroke-orange" stroke-width="0.6"/>
+      <text x="702" y="97" text-anchor="middle" class="t-orange" font-size="7">帧 C2</text>
+
+      <rect x="580" y="108" width="45" height="18" rx="3" class="fill-orange stroke-orange" stroke-width="0.6"/>
+      <text x="602" y="121" text-anchor="middle" class="t-orange" font-size="7">帧 C3</text>
+      <rect x="630" y="108" width="45" height="18" rx="3" class="fill-blue stroke-blue" stroke-width="0.6"/>
+      <text x="652" y="121" text-anchor="middle" class="t-blue" font-size="7">帧 A3</text>
+      <rect x="680" y="108" width="45" height="18" rx="3" class="fill-green stroke-green" stroke-width="0.6"/>
+      <text x="702" y="121" text-anchor="middle" class="t-green" font-size="7">帧 B3</text>
+
+      <text x="660" y="155" text-anchor="middle" class="t-cyan" font-size="9">不同请求的帧交错传输</text>
+      <text x="660" y="170" text-anchor="middle" class="t-cyan" font-size="9">消除应用层队头阻塞</text>
+
+      <!-- 底部对比 -->
+      <rect x="30" y="280" width="740" height="80" rx="10" class="fill-card" stroke="#566a88" stroke-width="0.5"/>
+      <text x="400" y="305" text-anchor="middle" class="t-primary" font-size="12" font-weight="700">性能对比总结</text>
+      <text x="400" y="328" text-anchor="middle" class="t-secondary" font-size="10">HTTP/1.0：每个请求 ≈ TCP握手(1.5 RTT) + TLS握手(2 RTT) + 请求往返(1 RTT) = 4.5 RTT</text>
+      <text x="400" y="348" text-anchor="middle" class="t-secondary" font-size="10">HTTP/1.1 Keep-Alive：首次 4.5 RTT，后续每个请求仅 1 RTT · HTTP/2：所有请求并行，总延迟接近 1 RTT</text>
+    </svg>
+    <div class="diagram-caption">HTTP 连接管理三代演进 — 从每次新建连接到持久连接再到多路复用</div>
+  </div>
+
+  <h4>Python 实战：连接复用与连接池</h4>
+  <div class="code-wrap">
+    <div class="code-bar"><span class="lang">Python</span><span>connection_pool.py — 生产级连接管理</span></div>
+    <pre><code class="language-python">import requests
+from requests.adapters import HTTPAdapter
+from urllib3.util.retry import Retry
+
+# ═══ 配置生产级 Session（连接复用 + 连接池 + 自动重试）═══
+session = requests.Session()
+
+# 重试策略：502/503/504 时自动重试，指数退避
+retry = Retry(
+    total=3,                                    # 最多重试3次
+    backoff_factor=1,                           # 等待 1s, 2s, 4s
+    status_forcelist=[502, 503, 504],           # 这些状态码触发重试
+    allowed_methods=["GET", "HEAD", "PUT"],     # 仅幂等方法重试
+)
+
+# 连接池配置
+adapter = HTTPAdapter(
+    max_retries=retry,
+    pool_connections=10,   # 最多与10个不同主机保持连接
+    pool_maxsize=20,       # 每个主机最多20个并发连接
+)
+session.mount("http://", adapter)
+session.mount("https://", adapter)
+
+# 此 session 具备：TCP 连接复用 + 自动重试 + 连接池管理
+# 从 Zabbix 拉取大量数据时，性能比 requests.get() 好很多
+resp = session.get("https://httpbin.org/get")</code></pre>
+  </div>
+</section>
+
+<div class="sep"></div>
+
+<!-- ═══════════════════════ 第14章 ═══════════════════════ -->
+<section id="ch14">
+  <span class="ch-label">Chapter 14</span>
+  <h2>HTTP/2 与 HTTP/3 演进</h2>
+
+  <h3>14.1 HTTP/2 的五大核心特性</h3>
+  <p>HTTP/2 于 2015 年正式发布，是 HTTP 协议 16 年来最重大的升级。它没有改变 HTTP 的语义（方法、状态码、首部都不变），但彻底重新设计了数据在网络上的传输方式：</p>
+  <p><strong>① 二进制分帧层</strong>——HTTP/1.x 是纯文本协议，HTTP/2 将所有消息拆分成更小的二进制帧（Frame），每个帧带有流 ID。二进制格式解析更快更准确。</p>
+  <p><strong>② 多路复用（Multiplexing）</strong>——这是最重要的特性！一个 TCP 连接上可以同时承载多个"流"（Stream），每个流对应一个请求-响应对。不同流的帧可以交错传输，彻底消除了 HTTP/1.x 的应用层队头阻塞。</p>
+  <p><strong>③ HPACK 头部压缩</strong>——HTTP/1.x 每次请求都要发送完整的首部，大量重复信息（Host、Cookie、User-Agent 几乎每次都一样）。HPACK 用静态表（61 个常见首部）+ 动态表（连接期间自动索引）来压缩，重复首部只需发送 1 字节的索引号。首部大小减少 85%~90%。</p>
+  <p><strong>④ 服务器推送（Server Push）</strong>——服务器可以主动推送客户端可能需要的资源。但实际效果有争议，Chrome 105 已移除支持。</p>
+  <p><strong>⑤ ALPN 协议协商</strong>——在 TLS 握手期间通过 ALPN 扩展协商 HTTP 版本，无需额外往返。</p>
+
+  <h3>14.2 HTTP/2 的遗留问题——TCP 队头阻塞</h3>
+  <p>虽然 HTTP/2 在应用层消除了队头阻塞，但 TCP 层的队头阻塞依然存在：TCP 要求数据按序交付，如果一个 TCP 包丢失，后续所有包（即使属于不同的 HTTP/2 流）都必须等待该包重传。一个丢包影响所有流——这就是 HTTP/3 要解决的核心问题。</p>
+
+  <h3>14.3 HTTP/3 与 QUIC 协议</h3>
+  <p>HTTP/3 放弃了 TCP，转而使用基于 UDP 的 <strong>QUIC</strong> 协议。QUIC 在 UDP 之上自己实现了可靠传输、拥塞控制和多路复用——但关键区别是：每个流独立传输，丢包只影响对应的流，其他流照常运行。</p>
+
+  <!-- ═══ SVG: 协议栈对比 ═══ -->
+  <div class="diagram-wrap">
+    <svg viewBox="0 0 800 280" xmlns="http://www.w3.org/2000/svg">
+      <!-- HTTP/1.1 & 2 协议栈 -->
+      <text x="170" y="25" text-anchor="middle" class="t-primary" font-size="12" font-weight="700">HTTP/1.1 & HTTP/2</text>
+
+      <rect x="70" y="40" width="200" height="36" rx="6" class="fill-blue stroke-blue" stroke-width="0.8"/>
+      <text x="170" y="63" text-anchor="middle" class="t-blue" font-size="11" font-weight="600">HTTP（文本 / 二进制帧）</text>
+      <rect x="70" y="82" width="200" height="36" rx="6" class="fill-purple stroke-purple" stroke-width="0.8"/>
+      <text x="170" y="105" text-anchor="middle" class="t-purple" font-size="11" font-weight="600">TLS 1.2 / 1.3</text>
+      <rect x="70" y="124" width="200" height="36" rx="6" class="fill-teal stroke-teal" stroke-width="0.8"/>
+      <text x="170" y="147" text-anchor="middle" class="t-teal" font-size="11" font-weight="600">TCP</text>
+      <rect x="70" y="166" width="200" height="36" rx="6" class="fill-gray stroke-gray" stroke-width="0.8"/>
+      <text x="170" y="189" text-anchor="middle" class="t-secondary" font-size="11">IP</text>
+
+      <!-- HTTP/3 协议栈 -->
+      <text x="540" y="25" text-anchor="middle" class="t-primary" font-size="12" font-weight="700">HTTP/3</text>
+
+      <rect x="440" y="40" width="200" height="36" rx="6" class="fill-blue stroke-blue" stroke-width="0.8"/>
+      <text x="540" y="63" text-anchor="middle" class="t-blue" font-size="11" font-weight="600">HTTP/3</text>
+      <rect x="440" y="82" width="200" height="78" rx="6" class="fill-green stroke-green" stroke-width="1.2"/>
+      <text x="540" y="108" text-anchor="middle" class="t-green" font-size="12" font-weight="700">QUIC</text>
+      <text x="540" y="126" text-anchor="middle" class="t-secondary" font-size="9">内置 TLS 1.3 + 可靠传输 + 多路复用</text>
+      <text x="540" y="142" text-anchor="middle" class="t-secondary" font-size="9">每个流独立 · 0-RTT 连接 · 连接迁移</text>
+      <rect x="440" y="166" width="200" height="36" rx="6" class="fill-orange stroke-orange" stroke-width="0.8"/>
+      <text x="540" y="189" text-anchor="middle" class="t-orange" font-size="11" font-weight="600">UDP</text>
+      <rect x="440" y="208" width="200" height="36" rx="6" class="fill-gray stroke-gray" stroke-width="0.8"/>
+      <text x="540" y="231" text-anchor="middle" class="t-secondary" font-size="11">IP</text>
+
+      <!-- QUIC 优势列表 -->
+      <text x="400" y="270" text-anchor="middle" class="t-muted" font-size="10">QUIC 关键优势：无队头阻塞 · 0-RTT 连接建立 · Wi-Fi↔4G 连接迁移 · 内置加密</text>
+    </svg>
+    <div class="diagram-caption">HTTP/1.1&2（基于TCP）与 HTTP/3（基于QUIC/UDP）协议栈对比</div>
+  </div>
+</section>
+
+<div class="sep"></div>
+
+<!-- ═══════════════════════ 第15章 ═══════════════════════ -->
+<section id="ch15">
+  <span class="ch-label">Chapter 15</span>
+  <h2>REST 与 RESTful API 设计</h2>
+
+  <p>REST（Representational State Transfer，表述性状态转移）是一种软件架构风格。符合 REST 原则设计的 API 就叫 RESTful API。它的核心思想是：<strong>充分利用 HTTP 协议本身的语义</strong>——用 URL 表示资源、用 HTTP 方法表示操作、用状态码表示结果。</p>
+
+  <h3>15.1 RESTful API 设计实践——以你的带宽管理平台为例</h3>
+
+  <!-- ═══ SVG: REST API 设计图 ═══ -->
+  <div class="diagram-wrap">
+    <svg viewBox="0 0 800 340" xmlns="http://www.w3.org/2000/svg">
+      <!-- 资源设计 -->
+      <text x="400" y="25" text-anchor="middle" class="t-primary" font-size="13" font-weight="700">带宽管理平台 RESTful API 设计</text>
+
+      <!-- 方法-操作映射 -->
+      <rect x="30" y="45" width="85" height="28" rx="5" class="fill-green stroke-green" stroke-width="0.8"/>
+      <text x="72" y="64" text-anchor="middle" class="t-green" font-size="11" font-weight="700">GET</text>
+      <text x="130" y="64" class="t-secondary" font-size="10" class="mono">/api/v1/circuits/</text>
+      <text x="400" y="64" class="t-muted" font-size="10">获取电路列表（支持 ?status=active&amp;page=2）</text>
+
+      <rect x="30" y="80" width="85" height="28" rx="5" class="fill-orange stroke-orange" stroke-width="0.8"/>
+      <text x="72" y="99" text-anchor="middle" class="t-orange" font-size="11" font-weight="700">POST</text>
+      <text x="130" y="99" class="t-secondary" font-size="10" class="mono">/api/v1/circuits/</text>
+      <text x="400" y="99" class="t-muted" font-size="10">创建新电路 → 返回 201 Created</text>
+
+      <rect x="30" y="115" width="85" height="28" rx="5" class="fill-green stroke-green" stroke-width="0.8"/>
+      <text x="72" y="134" text-anchor="middle" class="t-green" font-size="11" font-weight="700">GET</text>
+      <text x="130" y="134" class="t-secondary" font-size="10" class="mono">/api/v1/circuits/{id}/</text>
+      <text x="400" y="134" class="t-muted" font-size="10">获取单个电路详情</text>
+
+      <rect x="30" y="150" width="85" height="28" rx="5" class="fill-blue stroke-blue" stroke-width="0.8"/>
+      <text x="72" y="169" text-anchor="middle" class="t-blue" font-size="11" font-weight="700">PUT</text>
+      <text x="130" y="169" class="t-secondary" font-size="10" class="mono">/api/v1/circuits/{id}/</text>
+      <text x="400" y="169" class="t-muted" font-size="10">整体替换电路信息（幂等）</text>
+
+      <rect x="30" y="185" width="85" height="28" rx="5" class="fill-purple stroke-purple" stroke-width="0.8"/>
+      <text x="72" y="204" text-anchor="middle" class="t-purple" font-size="11" font-weight="700">PATCH</text>
+      <text x="130" y="204" class="t-secondary" font-size="10" class="mono">/api/v1/circuits/{id}/</text>
+      <text x="400" y="204" class="t-muted" font-size="10">部分更新（如只改带宽）</text>
+
+      <rect x="30" y="220" width="85" height="28" rx="5" class="fill-red stroke-red" stroke-width="0.8"/>
+      <text x="72" y="239" text-anchor="middle" class="t-red" font-size="11" font-weight="700">DELETE</text>
+      <text x="130" y="239" class="t-secondary" font-size="10" class="mono">/api/v1/circuits/{id}/</text>
+      <text x="400" y="239" class="t-muted" font-size="10">删除电路 → 返回 204 No Content</text>
+
+      <rect x="30" y="255" width="85" height="28" rx="5" class="fill-green stroke-green" stroke-width="0.8"/>
+      <text x="72" y="274" text-anchor="middle" class="t-green" font-size="11" font-weight="700">GET</text>
+      <text x="130" y="274" class="t-secondary" font-size="10" class="mono">/api/v1/circuits/{id}/traffic/</text>
+      <text x="465" y="274" class="t-muted" font-size="10">获取流量数据（from Zabbix）</text>
+
+      <!-- 设计原则 -->
+      <rect x="30" y="298" width="740" height="30" rx="6" class="fill-card" stroke="#566a88" stroke-width="0.5"/>
+      <text x="400" y="318" text-anchor="middle" class="t-secondary" font-size="10">设计原则：URL 用名词复数 · HTTP 方法表示操作 · 查询参数做过滤/分页/排序 · 状态码表示结果</text>
+    </svg>
+    <div class="diagram-caption">RESTful API 设计 — HTTP 方法与 CRUD 操作的标准映射关系</div>
+  </div>
+
+  <h4>Django REST Framework 实现示例</h4>
+  <div class="code-wrap">
+    <div class="code-bar"><span class="lang">Python</span><span>Django REST Framework — 完整的 CRUD ViewSet</span></div>
+    <pre><code class="language-python">from rest_framework import viewsets, filters
+from rest_framework.decorators import action
+from rest_framework.response import Response
+
+class CircuitViewSet(viewsets.ModelViewSet):
+    """
+    DRF 的 ModelViewSet 自动将 HTTP 方法映射到 CRUD 操作：
+
+    GET    /api/v1/circuits/       → list()      获取列表
+    POST   /api/v1/circuits/       → create()    创建
+    GET    /api/v1/circuits/{id}/  → retrieve()  获取详情
+    PUT    /api/v1/circuits/{id}/  → update()    整体替换
+    PATCH  /api/v1/circuits/{id}/  → partial_update()  部分更新
+    DELETE /api/v1/circuits/{id}/  → destroy()   删除
+    """
+    queryset = Circuit.objects.all()
+    serializer_class = CircuitSerializer
+    filter_backends = [filters.SearchFilter, filters.OrderingFilter]
+    search_fields = ["name", "cid"]
+    ordering_fields = ["bandwidth", "created_at"]
+
+    @action(detail=True, methods=["get"], url_path="traffic")
+    def get_traffic(self, request, pk=None):
+        """自定义端点：GET /api/v1/circuits/{id}/traffic/"""
+        circuit = self.get_object()
+        # 从 Zabbix API 获取流量数据
+        traffic = fetch_from_zabbix(circuit.cid)
+        return Response(traffic)</code></pre>
+  </div>
+</section>
+
+<div class="sep"></div>
+
+<!-- ═══════════════════════ 第16章 ═══════════════════════ -->
+<section id="ch16">
+  <span class="ch-label">Chapter 16</span>
+  <h2>Python 实战综合</h2>
+
+  <h3>16.1 Python HTTP 生态全景</h3>
+  <!-- ═══ SVG: Python HTTP 生态 ═══ -->
+  <div class="diagram-wrap">
+    <svg viewBox="0 0 800 230" xmlns="http://www.w3.org/2000/svg">
+      <!-- 客户端库 -->
+      <rect x="30" y="15" width="350" height="95" rx="10" class="fill-blue" stroke="#4d8ef7" stroke-width="0.8"/>
+      <text x="205" y="37" text-anchor="middle" class="t-blue" font-size="12" font-weight="700">HTTP 客户端</text>
+      <text x="50" y="57" class="t-secondary" font-size="10"><tspan class="t-primary" font-weight="600">socket</tspan> — 最底层，手动构造 TCP 连接和报文</text>
+      <text x="50" y="73" class="t-secondary" font-size="10"><tspan class="t-primary" font-weight="600">requests</tspan> — 最流行，简洁易用（你目前在用的）</text>
+      <text x="50" y="89" class="t-secondary" font-size="10"><tspan class="t-primary" font-weight="600">httpx</tspan> — 现代替代，支持异步 + HTTP/2</text>
+      <text x="50" y="105" class="t-secondary" font-size="10"><tspan class="t-primary" font-weight="600">aiohttp</tspan> — 异步高性能 HTTP 客户端+服务器</text>
+
+      <!-- Web 框架 -->
+      <rect x="400" y="15" width="370" height="95" rx="10" class="fill-teal" stroke="#14b8a6" stroke-width="0.8"/>
+      <text x="585" y="37" text-anchor="middle" class="t-teal" font-size="12" font-weight="700">Web 框架（HTTP 服务端）</text>
+      <text x="420" y="57" class="t-secondary" font-size="10"><tspan class="t-primary" font-weight="600">Django + DRF</tspan> — 全功能框架，你的首选！</text>
+      <text x="420" y="73" class="t-secondary" font-size="10"><tspan class="t-primary" font-weight="600">Flask</tspan> — 微框架，轻量灵活</text>
+      <text x="420" y="89" class="t-secondary" font-size="10"><tspan class="t-primary" font-weight="600">FastAPI</tspan> — 现代框架，异步 + 自动文档 + 类型提示</text>
+      <text x="420" y="105" class="t-secondary" font-size="10"><tspan class="t-primary" font-weight="600">Gunicorn / Uvicorn</tspan> — WSGI/ASGI 生产服务器</text>
+
+      <!-- 部署工具 -->
+      <rect x="30" y="130" width="740" height="45" rx="10" class="fill-card" stroke="#566a88" stroke-width="0.5"/>
+      <text x="400" y="150" text-anchor="middle" class="t-primary" font-size="11" font-weight="600">部署架构：浏览器/脚本 → Nginx (反向代理) → Gunicorn (WSGI) → Django (应用)</text>
+      <text x="400" y="167" text-anchor="middle" class="t-muted" font-size="9">Nginx 处理 SSL 终止、静态文件、负载均衡；Gunicorn 管理 Worker 进程；Django 执行业务逻辑</text>
+
+      <!-- 学习路径 -->
+      <rect x="30" y="190" width="740" height="30" rx="6" class="fill-green stroke-green" stroke-width="0.6"/>
+      <text x="400" y="210" text-anchor="middle" class="t-green" font-size="11" font-weight="600">你的学习路径：requests（已掌握）→ Django + DRF → React 前端 → Nginx 部署</text>
+    </svg>
+    <div class="diagram-caption">Python HTTP 生态全景 — 从底层 socket 到生产级 Web 框架</div>
+  </div>
+
+  <h3>16.2 生产级 HTTP API 客户端</h3>
+  <div class="code-wrap">
+    <div class="code-bar"><span class="lang">Python</span><span>bandwidth_api_client.py — 综合运用所有 HTTP 知识</span></div>
+    <pre><code class="language-python">"""
+带宽管理平台 HTTP API 客户端。
+综合运用：Session 连接复用、Bearer Token 认证、连接池、
+状态码处理、Content-Type 协商、超时控制、自动重试。
+"""
+import requests
+from requests.adapters import HTTPAdapter
+from urllib3.util.retry import Retry
+from typing import Optional
+import time, logging
+
+logger = logging.getLogger(__name__)
+
+class BandwidthAPIClient:
+    def __init__(self, base_url: str, token: str, timeout: int = 30):
+        self.base_url = base_url.rstrip("/")
+        self.timeout = timeout
+        self.session = requests.Session()
+
+        # 设置认证和内容协商首部
+        self.session.headers.update({
+            "Authorization": f"Bearer {token}",
+            "Content-Type": "application/json",
+            "Accept": "application/json",
+            "User-Agent": "BandwidthPlatform-CLI/2.0",
+        })
+
+        # 配置连接池和重试
+        retry = Retry(total=3, backoff_factor=1,
+                      status_forcelist=[502, 503, 504],
+                      allowed_methods=["GET", "HEAD", "PUT", "DELETE"])
+        adapter = HTTPAdapter(max_retries=retry, pool_connections=5, pool_maxsize=10)
+        self.session.mount("http://", adapter)
+        self.session.mount("https://", adapter)
+
+    def _request(self, method: str, path: str, **kwargs) -> Optional[dict]:
+        """统一请求处理——正确处理所有状态码"""
+        url = f"{self.base_url}{path}"
+        try:
+            resp = self.session.request(method, url, timeout=self.timeout, **kwargs)
+            if resp.status_code in (200, 201):
+                return resp.json()
+            elif resp.status_code == 204:
+                return {}
+            elif resp.status_code == 401:
+                raise PermissionError("Token 已过期")
+            elif resp.status_code == 429:
+                wait = int(resp.headers.get("Retry-After", 60))
+                logger.warning(f"限流，{wait}秒后重试")
+                time.sleep(wait)
+                return self._request(method, path, **kwargs)
+            else:
+                resp.raise_for_status()
+        except requests.ConnectionError:
+            logger.error(f"连接失败: {url}")
+        except requests.Timeout:
+            logger.error(f"请求超时: {url}")
+        return None
+
+    # CRUD 操作
+    def list_circuits(self, **params):
+        return self._request("GET", "/api/v1/circuits/", params=params)
+
+    def create_circuit(self, data: dict):
+        return self._request("POST", "/api/v1/circuits/", json=data)
+
+    def update_circuit(self, cid: int, data: dict):
+        return self._request("PATCH", f"/api/v1/circuits/{cid}/", json=data)
+
+    def get_traffic(self, cid: int, period: str = "24h"):
+        return self._request("GET", f"/api/v1/circuits/{cid}/traffic/",
+                           params={"period": period})</code></pre>
+  </div>
+
+  <div class="note ok">
+    <h5>学习路线总结</h5>
+    <p>至此，你已经完整学习了 HTTP 协议的所有核心知识。回顾学习路径：</p>
+    <p><strong>基础层</strong>（第1-5章）：Web 概念 → URL 结构 → 请求-响应模型 → HTTP 方法 → 报文结构</p>
+    <p><strong>机制层</strong>（第6-9章）：状态码 → 首部字段 → Cookie/Session → 缓存机制</p>
+    <p><strong>安全层</strong>（第10-12章）：HTTPS/TLS → 认证（Basic/Bearer/Form）→ CSRF 防御 → CORS 跨域</p>
+    <p><strong>演进层</strong>（第13-14章）：Keep-Alive → 管道化 → HTTP/2 多路复用 → HTTP/3 QUIC</p>
+    <p><strong>实践层</strong>（第15-16章）：RESTful API 设计 → Django DRF 实现 → 生产级客户端</p>
+    <p>下一步：结合你的带宽管理平台项目，用 Django + DRF 实现后端 API，用这些 HTTP 知识指导 API 设计和网络排查。</p>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <p>HTTP 协议完全指南 — 面向网络工程师与 Python 开发者</p>
+  <p>所有 SVG 配图和 Python 代码均围绕带宽运维管理平台的实际场景设计</p>
+</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-python.min.js"></script>
+</body>
+</html>

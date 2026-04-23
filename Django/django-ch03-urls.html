@@ -1,0 +1,1507 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>第3章 · URL 路由系统</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500;700;900&family=JetBrains+Mono:wght@400;500;600&family=Playfair+Display:wght@700;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg-primary: #0a0e17;
+    --bg-secondary: #111827;
+    --bg-card: #1a2235;
+    --bg-code: #0d1320;
+    --accent-green: #22d3a7;
+    --accent-blue: #3b82f6;
+    --accent-purple: #a78bfa;
+    --accent-orange: #f59e0b;
+    --accent-pink: #f472b6;
+    --accent-red: #ef4444;
+    --accent-cyan: #06b6d4;
+    --accent-yellow: #eab308;
+    --text-primary: #e2e8f0;
+    --text-secondary: #94a3b8;
+    --text-dim: #64748b;
+    --border: #1e293b;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+
+  body {
+    font-family: 'Noto Sans SC', sans-serif;
+    background: var(--bg-primary);
+    color: var(--text-primary);
+    line-height: 1.8;
+    font-size: 16px;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* ===== HERO ===== */
+  .hero {
+    position: relative;
+    min-height: 55vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    background: radial-gradient(ellipse at 30% 50%, #a78bfa10 0%, transparent 60%),
+                radial-gradient(ellipse at 70% 30%, #f472b610 0%, transparent 60%),
+                var(--bg-primary);
+  }
+
+  .hero::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background-image:
+      repeating-linear-gradient(90deg, #a78bfa06 0px, transparent 1px, transparent 80px),
+      repeating-linear-gradient(0deg, #a78bfa06 0px, transparent 1px, transparent 80px);
+    animation: gridPulse 8s ease-in-out infinite;
+  }
+
+  @keyframes gridPulse {
+    0%, 100% { opacity: 0.3; }
+    50% { opacity: 0.7; }
+  }
+
+  .hero-content {
+    text-align: center;
+    z-index: 1;
+    padding: 2rem;
+    animation: fadeUp 1s ease-out;
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(30px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .hero-badge {
+    display: inline-block;
+    padding: 6px 18px;
+    border-radius: 100px;
+    background: var(--accent-purple);
+    color: var(--bg-primary);
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-bottom: 1.5rem;
+  }
+
+  .hero h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(2.2rem, 5vw, 3.8rem);
+    font-weight: 900;
+    line-height: 1.15;
+    margin-bottom: 1rem;
+    background: linear-gradient(135deg, var(--accent-purple), var(--accent-pink), var(--accent-orange));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .hero p {
+    font-size: 1.1rem;
+    color: var(--text-secondary);
+    max-width: 650px;
+    margin: 0 auto;
+  }
+
+  .container {
+    max-width: 920px;
+    margin: 0 auto;
+    padding: 0 1.5rem 6rem;
+  }
+
+  .section {
+    margin-top: 4rem;
+    animation: fadeUp 0.6s ease-out both;
+  }
+
+  .section-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--accent-purple);
+    margin-bottom: 1rem;
+  }
+
+  .section-label::before {
+    content: '';
+    width: 24px;
+    height: 2px;
+    background: var(--accent-purple);
+  }
+
+  .section h2 {
+    font-size: 1.85rem;
+    font-weight: 900;
+    margin-bottom: 1.5rem;
+    color: var(--text-primary);
+  }
+
+  .section h3 {
+    font-size: 1.25rem;
+    font-weight: 700;
+    margin: 2rem 0 1rem;
+    color: var(--accent-blue);
+  }
+
+  .section h4 {
+    font-size: 1.05rem;
+    font-weight: 600;
+    margin: 1.5rem 0 0.75rem;
+    color: var(--accent-green);
+  }
+
+  .section p {
+    color: var(--text-secondary);
+    margin-bottom: 1rem;
+    font-weight: 300;
+  }
+
+  .section p strong {
+    color: var(--text-primary);
+    font-weight: 500;
+  }
+
+  code.inline {
+    font-family: 'JetBrains Mono', monospace;
+    background: var(--bg-code);
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-size: 0.85em;
+    color: var(--accent-orange);
+    border: 1px solid var(--border);
+  }
+
+  /* ===== CODE BLOCK ===== */
+  .code-block {
+    background: var(--bg-code);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    margin: 1.5rem 0;
+    overflow: hidden;
+  }
+
+  .code-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 16px;
+    background: #0a0f1a;
+    border-bottom: 1px solid var(--border);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.75rem;
+    color: var(--text-dim);
+  }
+
+  .code-dot { width: 10px; height: 10px; border-radius: 50%; }
+  .code-dot.r { background: #ef4444; }
+  .code-dot.y { background: #f59e0b; }
+  .code-dot.g { background: #22c55e; }
+
+  .code-block pre {
+    padding: 1.25rem 1.5rem;
+    overflow-x: auto;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.82rem;
+    line-height: 1.75;
+    color: var(--text-secondary);
+  }
+
+  .code-block pre .comment { color: #475569; font-style: italic; }
+  .code-block pre .keyword { color: var(--accent-purple); }
+  .code-block pre .string { color: var(--accent-green); }
+  .code-block pre .func { color: var(--accent-blue); }
+  .code-block pre .number { color: var(--accent-orange); }
+  .code-block pre .highlight { color: var(--accent-yellow); font-weight: 600; background: #eab30815; padding: 0 4px; border-radius: 3px; }
+  .code-block pre .prompt { color: var(--accent-green); font-weight: 600; }
+  .code-block pre .output { color: var(--text-dim); }
+  .code-block pre .success { color: var(--accent-green); font-weight: 600; }
+  .code-block pre .error { color: var(--accent-red); font-weight: 600; }
+
+  /* ===== URL ANATOMY ===== */
+  .url-anatomy {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 2rem 1.5rem;
+    margin: 1.5rem 0;
+    overflow-x: auto;
+  }
+
+  .url-anatomy svg { width: 100%; min-width: 650px; height: auto; }
+
+  /* ===== ANALOGY ===== */
+  .analogy {
+    background: linear-gradient(135deg, #a78bfa08, #f472b608);
+    border: 1px solid #a78bfa20;
+    border-radius: 14px;
+    padding: 1.5rem 1.75rem;
+    margin: 1.5rem 0;
+    position: relative;
+  }
+
+  .analogy::before {
+    content: '💡';
+    position: absolute;
+    top: -12px;
+    left: 20px;
+    font-size: 22px;
+    background: var(--bg-primary);
+    padding: 0 8px;
+  }
+
+  .analogy .analogy-title {
+    font-weight: 700;
+    font-size: 0.9rem;
+    color: var(--accent-purple);
+    margin-bottom: 8px;
+  }
+
+  .analogy p { font-size: 0.92rem; }
+
+  /* ===== WARNING ===== */
+  .warning {
+    background: linear-gradient(135deg, #f59e0b08, #ef444408);
+    border: 1px solid #f59e0b30;
+    border-radius: 14px;
+    padding: 1.25rem 1.5rem;
+    margin: 1.25rem 0;
+    border-left: 3px solid var(--accent-orange);
+  }
+
+  .warning .w-title {
+    font-weight: 700;
+    font-size: 0.88rem;
+    color: var(--accent-orange);
+    margin-bottom: 6px;
+  }
+
+  .warning p { font-size: 0.88rem; margin-bottom: 0; }
+
+  /* ===== TERM CARD ===== */
+  .term-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--accent-purple);
+    border-radius: 10px;
+    padding: 1.25rem 1.5rem;
+    margin: 1.25rem 0;
+  }
+
+  .term-card .term-name {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: var(--accent-purple);
+    margin-bottom: 4px;
+  }
+
+  .term-card .term-en {
+    font-size: 0.75rem;
+    color: var(--text-dim);
+    margin-bottom: 8px;
+  }
+
+  .term-card .term-def {
+    color: var(--text-secondary);
+    font-size: 0.92rem;
+    line-height: 1.7;
+  }
+
+  /* ===== TABLE ===== */
+  .data-table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    margin: 1.5rem 0;
+    border-radius: 12px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    font-size: 0.88rem;
+  }
+
+  .data-table th {
+    background: var(--bg-card);
+    padding: 12px 16px;
+    font-weight: 700;
+    color: var(--text-primary);
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+    font-size: 0.82rem;
+  }
+
+  .data-table td {
+    padding: 10px 16px;
+    color: var(--text-secondary);
+    border-bottom: 1px solid var(--border);
+    background: var(--bg-secondary);
+  }
+
+  .data-table td code {
+    font-family: 'JetBrains Mono', monospace;
+    background: var(--bg-code);
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-size: 0.82em;
+    color: var(--accent-orange);
+  }
+
+  .data-table tr:last-child td { border-bottom: none; }
+
+  /* ===== CONVERTER CARDS ===== */
+  .converter-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 1rem;
+    margin: 1.5rem 0;
+  }
+
+  .conv-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.2rem;
+  }
+
+  .conv-card .c-tag {
+    display: inline-block;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.8rem;
+    font-weight: 700;
+    padding: 3px 10px;
+    border-radius: 6px;
+    margin-bottom: 10px;
+    color: var(--accent-orange);
+    background: #f59e0b20;
+  }
+
+  .conv-card .c-name {
+    font-size: 0.92rem;
+    font-weight: 700;
+    color: var(--text-primary);
+    margin-bottom: 4px;
+  }
+
+  .conv-card .c-desc {
+    font-size: 0.82rem;
+    color: var(--text-secondary);
+    line-height: 1.6;
+    margin-bottom: 8px;
+  }
+
+  .conv-card .c-ex {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.75rem;
+    color: var(--text-dim);
+    padding-top: 8px;
+    border-top: 1px dashed var(--border);
+  }
+
+  /* ===== STEP CARD ===== */
+  .step-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 1.75rem;
+    margin: 1.5rem 0;
+    position: relative;
+    border-left: 4px solid var(--accent-purple);
+  }
+
+  .step-card .step-num {
+    position: absolute;
+    top: -14px;
+    left: 20px;
+    background: var(--accent-purple);
+    color: var(--bg-primary);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.78rem;
+    font-weight: 700;
+    padding: 4px 14px;
+    border-radius: 6px;
+    letter-spacing: 1px;
+  }
+
+  .step-card h4 {
+    margin-top: 0.25rem;
+    color: var(--text-primary);
+    font-size: 1.2rem;
+  }
+
+  /* ===== PRACTICE ===== */
+  .practice {
+    background: var(--bg-card);
+    border: 1px solid var(--accent-orange);
+    border-radius: 14px;
+    padding: 1.75rem;
+    margin: 2rem 0;
+  }
+
+  .practice .practice-badge {
+    display: inline-block;
+    padding: 3px 12px;
+    border-radius: 6px;
+    background: var(--accent-orange);
+    color: var(--bg-primary);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    margin-bottom: 1rem;
+  }
+
+  .practice h4 {
+    font-size: 1.1rem;
+    margin-bottom: 0.75rem;
+    color: var(--text-primary);
+    margin-top: 0;
+  }
+
+  .practice ol, .practice ul {
+    padding-left: 1.5rem;
+    color: var(--text-secondary);
+    font-size: 0.92rem;
+  }
+
+  .practice li { margin-bottom: 0.5rem; }
+
+  /* ===== COMPARISON BOX ===== */
+  .compare-box {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+    margin: 1.5rem 0;
+  }
+
+  .compare-box > div {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.2rem;
+  }
+
+  .compare-box .bad { border-left: 3px solid var(--accent-red); }
+  .compare-box .good { border-left: 3px solid var(--accent-green); }
+
+  .compare-box .label {
+    font-size: 0.78rem;
+    font-weight: 700;
+    margin-bottom: 8px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+
+  .compare-box .bad .label { color: var(--accent-red); }
+  .compare-box .good .label { color: var(--accent-green); }
+
+  .compare-box pre {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.78rem;
+    color: var(--text-secondary);
+    line-height: 1.6;
+    overflow-x: auto;
+  }
+
+  /* ===== REVEAL ===== */
+  .reveal {
+    opacity: 0;
+    transform: translateY(20px);
+    transition: opacity 0.6s ease, transform 0.6s ease;
+  }
+  .reveal.visible { opacity: 1; transform: translateY(0); }
+
+  @media (max-width: 768px) {
+    .compare-box { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<!-- =================== HERO =================== -->
+<header class="hero">
+  <div class="hero-content">
+    <div class="hero-badge">Chapter 03 · URL 路由</div>
+    <h1>URL 路由系统<br>彻底讲透</h1>
+    <p>上一章你写了 <code style="background:rgba(0,0,0,0.3); padding:2px 8px; border-radius:4px; font-family:monospace;">path('hello/', views.hello)</code>，这一章把 URL 的全部玩法讲清楚：路径参数、查询参数、路由嵌套、命名空间、反向解析。</p>
+  </div>
+</header>
+
+<main class="container">
+
+<!-- =================== 开篇 =================== -->
+<section class="section reveal">
+  <div class="section-label">开篇</div>
+  <h2>URL 到底是什么？</h2>
+
+  <p>URL 是浏览器告诉服务器"我要访问什么"的地址。它看起来很简单——一串字符串——但拆开看有好几个组成部分，每部分职责不同。理解它的结构是学好路由的前提。</p>
+
+  <div class="url-anatomy">
+    <svg viewBox="0 0 700 280" xmlns="http://www.w3.org/2000/svg">
+      <!-- URL 主体 -->
+      <g font-family="JetBrains Mono" font-size="18" font-weight="600">
+        <text x="20" y="70" fill="#06b6d4">https://</text>
+        <text x="112" y="70" fill="#22d3a7">platform.company.com</text>
+        <text x="350" y="70" fill="#f59e0b">:8000</text>
+        <text x="412" y="70" fill="#a78bfa">/api/circuits/42/</text>
+        <text x="590" y="70" fill="#f472b6">?range=7d&amp;sort=desc</text>
+      </g>
+
+      <!-- 协议 -->
+      <g stroke="#06b6d4" stroke-width="1.5" fill="none">
+        <line x1="60" y1="85" x2="60" y2="115"/>
+      </g>
+      <rect x="10" y="120" width="100" height="60" rx="8" fill="#06b6d420" stroke="#06b6d4"/>
+      <g font-family="Noto Sans SC" font-size="11" fill="#e2e8f0" text-anchor="middle">
+        <text x="60" y="140" font-weight="700">协议</text>
+        <text x="60" y="158" font-size="10" fill="#06b6d4">Protocol</text>
+        <text x="60" y="174" font-size="9" fill="#94a3b8">http / https</text>
+      </g>
+
+      <!-- 域名 -->
+      <g stroke="#22d3a7" stroke-width="1.5" fill="none">
+        <line x1="212" y1="85" x2="212" y2="115"/>
+      </g>
+      <rect x="125" y="120" width="175" height="60" rx="8" fill="#22d3a720" stroke="#22d3a7"/>
+      <g font-family="Noto Sans SC" font-size="11" fill="#e2e8f0" text-anchor="middle">
+        <text x="212" y="140" font-weight="700">域名（主机名）</text>
+        <text x="212" y="158" font-size="10" fill="#22d3a7">Domain / Host</text>
+        <text x="212" y="174" font-size="9" fill="#94a3b8">服务器在哪</text>
+      </g>
+
+      <!-- 端口 -->
+      <g stroke="#f59e0b" stroke-width="1.5" fill="none">
+        <line x1="375" y1="85" x2="375" y2="115"/>
+      </g>
+      <rect x="315" y="120" width="120" height="60" rx="8" fill="#f59e0b20" stroke="#f59e0b"/>
+      <g font-family="Noto Sans SC" font-size="11" fill="#e2e8f0" text-anchor="middle">
+        <text x="375" y="140" font-weight="700">端口</text>
+        <text x="375" y="158" font-size="10" fill="#f59e0b">Port</text>
+        <text x="375" y="174" font-size="9" fill="#94a3b8">http 默认 80</text>
+      </g>
+
+      <!-- 路径 -->
+      <g stroke="#a78bfa" stroke-width="1.5" fill="none">
+        <line x1="500" y1="85" x2="500" y2="200"/>
+      </g>
+      <rect x="440" y="205" width="120" height="60" rx="8" fill="#a78bfa20" stroke="#a78bfa"/>
+      <g font-family="Noto Sans SC" font-size="11" fill="#e2e8f0" text-anchor="middle">
+        <text x="500" y="225" font-weight="700">🌟 路径</text>
+        <text x="500" y="243" font-size="10" fill="#a78bfa">Path</text>
+        <text x="500" y="259" font-size="9" fill="#94a3b8">Django 管这里</text>
+      </g>
+
+      <!-- 查询字符串 -->
+      <g stroke="#f472b6" stroke-width="1.5" fill="none">
+        <line x1="650" y1="85" x2="650" y2="200"/>
+      </g>
+      <rect x="570" y="205" width="120" height="60" rx="8" fill="#f472b620" stroke="#f472b6"/>
+      <g font-family="Noto Sans SC" font-size="11" fill="#e2e8f0" text-anchor="middle">
+        <text x="630" y="225" font-weight="700">🌟 查询参数</text>
+        <text x="630" y="243" font-size="10" fill="#f472b6">Query String</text>
+        <text x="630" y="259" font-size="9" fill="#94a3b8">筛选、分页、排序</text>
+      </g>
+    </svg>
+  </div>
+
+  <div class="analogy">
+    <div class="analogy-title">Django 只关心路径和查询参数</div>
+    <p>协议、域名、端口这些是<strong>网络层和 Web 服务器（Nginx）层</strong>的事——请求到达 Django 时，这些已经处理完了。Django 看到的是 <code class="inline">/api/circuits/42/?range=7d</code> 这部分。所以我们说"URL 路由"时，其实说的是：<strong>路径（path）要怎么匹配，查询参数（query string）要怎么取</strong>。</p>
+  </div>
+
+  <div class="term-card">
+    <div class="term-name">URL 路由（URL Routing / URL Dispatching）</div>
+    <div class="term-en">也叫 URL 分发</div>
+    <div class="term-def">把请求路径"翻译"成要调用的 View 函数。Django 按照 <code>urls.py</code> 里定义的规则<strong>从上到下</strong>逐条匹配，找到第一条匹配的就调用对应的 View，后面的不再看。所以规则顺序很重要。</div>
+  </div>
+</section>
+
+<!-- =================== path 基础 =================== -->
+<section class="section reveal">
+  <div class="section-label">Section 01</div>
+  <h2>path() 函数：最常用的路由工具</h2>
+
+  <p>上一章你已经用过 <code class="inline">path()</code>：</p>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-dot r"></span><span class="code-dot y"></span><span class="code-dot g"></span>
+      <span>circuits/urls.py（上一章写的）</span>
+    </div>
+<pre><span class="keyword">from</span> django.urls <span class="keyword">import</span> path
+<span class="keyword">from</span> . <span class="keyword">import</span> views
+
+urlpatterns = [
+    <span class="func">path</span>(<span class="string">'hello/'</span>, views.hello, name=<span class="string">'hello'</span>),
+]</pre>
+  </div>
+
+  <h3>path() 的三个参数</h3>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-dot r"></span><span class="code-dot y"></span><span class="code-dot g"></span>
+      <span>path() 完整签名</span>
+    </div>
+<pre><span class="func">path</span>(
+    <span class="string">'hello/'</span>,       <span class="comment"># ① route: URL 匹配规则</span>
+    views.hello,     <span class="comment"># ② view: 匹配成功后调用的函数</span>
+    name=<span class="string">'hello'</span>,    <span class="comment"># ③ name: 这条路由的名字（用于反向解析，后面讲）</span>
+)</pre>
+  </div>
+
+  <table class="data-table">
+    <thead>
+      <tr>
+        <th>参数</th>
+        <th>作用</th>
+        <th>示例</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>route（路径）</td>
+        <td>描述要匹配的 URL 模式。可以包含<strong>路径参数</strong>（下面讲）</td>
+        <td><code>'hello/'</code><br><code>'circuits/&lt;int:id&gt;/'</code></td>
+      </tr>
+      <tr>
+        <td>view（视图）</td>
+        <td>匹配成功后执行的函数</td>
+        <td><code>views.hello</code></td>
+      </tr>
+      <tr>
+        <td>name（命名）</td>
+        <td>给这条路由起名字。强烈建议每条都写</td>
+        <td><code>name='hello'</code></td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h3>关于末尾那个斜杠</h3>
+
+  <div class="warning">
+    <div class="w-title">⚠️ Django 约定：URL 必须以 / 结尾</div>
+    <p>Django 的规范是所有 URL 以 <code>/</code> 结尾，比如 <code>hello/</code> 而不是 <code>hello</code>。如果用户访问 <code>hello</code>（没斜杠），Django 默认会 301 重定向到 <code>hello/</code>（加斜杠）。这个行为由 <code>settings.py</code> 里的 <code>APPEND_SLASH = True</code> 控制，别乱改。</p>
+  </div>
+</section>
+
+<!-- =================== 路径参数 =================== -->
+<section class="section reveal">
+  <div class="section-label">Section 02</div>
+  <h2>路径参数：URL 里的"变量"</h2>
+
+  <p>现在一个关键问题：假设你的运维平台有 100 条电路，每条都要能单独查看。你不可能写 100 条路由——<strong>路径里需要"变量"</strong>：</p>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-dot r"></span><span class="code-dot y"></span><span class="code-dot g"></span>
+      <span>一个路由规则匹配所有电路</span>
+    </div>
+<pre><span class="comment"># 一条规则，能匹配 /circuits/1/、/circuits/42/、/circuits/999/...</span>
+<span class="func">path</span>(<span class="string">'circuits/<span class="highlight">&lt;int:circuit_id&gt;</span>/'</span>, views.circuit_detail, name=<span class="string">'circuit-detail'</span>),</pre>
+  </div>
+
+  <p>尖括号里的 <code class="inline">&lt;int:circuit_id&gt;</code> 就是<strong>路径参数</strong>——Django 会把匹配到的内容作为参数传给 View 函数。</p>
+
+  <div class="term-card">
+    <div class="term-name">路径参数（Path Parameter / Path Variable）</div>
+    <div class="term-en">URL Path Parameters</div>
+    <div class="term-def">URL 路径中的"占位符"，用 <code>&lt;类型:名字&gt;</code> 语法定义。Django 匹配时会捕获这一段内容，按指定类型转换后，作为关键字参数传给 View 函数。常用于表示"某一个具体资源"，比如 ID、slug 等。</div>
+  </div>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-dot r"></span><span class="code-dot y"></span><span class="code-dot g"></span>
+      <span>View 函数怎么接收路径参数</span>
+    </div>
+<pre><span class="comment"># circuits/urls.py</span>
+<span class="func">path</span>(<span class="string">'circuits/&lt;int:circuit_id&gt;/'</span>, views.circuit_detail),
+                            <span class="comment">↑ 参数名</span>
+
+<span class="comment"># circuits/views.py</span>
+<span class="keyword">def</span> <span class="func">circuit_detail</span>(request, <span class="highlight">circuit_id</span>):  <span class="comment"># ← 这里名字要一致</span>
+    <span class="keyword">return</span> <span class="func">HttpResponse</span>(<span class="func">f</span><span class="string">"正在查看电路 ID = {circuit_id}"</span>)
+
+<span class="comment"># 访问效果：</span>
+<span class="comment">#   /api/circuits/42/  → "正在查看电路 ID = 42"</span>
+<span class="comment">#   /api/circuits/99/  → "正在查看电路 ID = 99"</span></pre>
+  </div>
+
+  <h3>Django 内置的 5 种参数类型转换器</h3>
+
+  <div class="converter-grid">
+    <div class="conv-card">
+      <span class="c-tag">&lt;int:x&gt;</span>
+      <div class="c-name">整数</div>
+      <div class="c-desc">只匹配 0 或正整数，Python 里类型是 int</div>
+      <div class="c-ex">/circuits/42/ ✓<br>/circuits/abc/ ✗</div>
+    </div>
+
+    <div class="conv-card">
+      <span class="c-tag">&lt;str:x&gt;</span>
+      <div class="c-name">字符串（默认）</div>
+      <div class="c-desc">匹配除 / 之外的任意非空字符串</div>
+      <div class="c-ex">/users/fujiangfeng/ ✓<br>/users/a/b/ ✗</div>
+    </div>
+
+    <div class="conv-card">
+      <span class="c-tag">&lt;slug:x&gt;</span>
+      <div class="c-name">Slug</div>
+      <div class="c-desc">字母、数字、连字符、下划线。常用于 URL 友好的文章标题</div>
+      <div class="c-ex">/post/hello-world/ ✓<br>/post/hello world/ ✗</div>
+    </div>
+
+    <div class="conv-card">
+      <span class="c-tag">&lt;uuid:x&gt;</span>
+      <div class="c-name">UUID</div>
+      <div class="c-desc">匹配标准 UUID 格式，自动转成 Python uuid 对象</div>
+      <div class="c-ex">/order/a1b2c3d4-.../ ✓</div>
+    </div>
+
+    <div class="conv-card">
+      <span class="c-tag">&lt;path:x&gt;</span>
+      <div class="c-name">完整路径</div>
+      <div class="c-desc">匹配任意字符，<strong>包括 /</strong>。用于捕获多段路径</div>
+      <div class="c-ex">/files/&lt;path:p&gt;/<br>→ 匹配 a/b/c.txt</div>
+    </div>
+  </div>
+
+  <div class="term-card">
+    <div class="term-name">Slug</div>
+    <div class="term-en">URL-friendly string</div>
+    <div class="term-def">一种 URL 友好的字符串格式：全小写，只含字母、数字、连字符（-）或下划线（_），不含空格和特殊字符。常见于博客文章 URL。比如标题"Hello World"的 slug 是 <code>hello-world</code>。你的运维平台里，如果电路 ID 叫 <code>CMCC-BJ-001</code> 这种格式，就适合用 slug。</div>
+  </div>
+
+  <h3>多个路径参数</h3>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-dot r"></span><span class="code-dot y"></span><span class="code-dot g"></span>
+      <span>URL 里可以有多个路径参数</span>
+    </div>
+<pre><span class="comment"># 路由：查看某电路在某一天的流量</span>
+<span class="func">path</span>(
+    <span class="string">'circuits/&lt;int:circuit_id&gt;/traffic/&lt;slug:date&gt;/'</span>,
+    views.daily_traffic,
+    name=<span class="string">'daily-traffic'</span>
+),
+
+<span class="comment"># View：两个参数都会按名字传进来</span>
+<span class="keyword">def</span> <span class="func">daily_traffic</span>(request, circuit_id, date):
+    <span class="keyword">return</span> <span class="func">HttpResponse</span>(<span class="func">f</span><span class="string">"电路 {circuit_id} 在 {date} 的流量"</span>)
+
+<span class="comment"># 访问：/api/circuits/42/traffic/2026-04-23/</span>
+<span class="comment"># → "电路 42 在 2026-04-23 的流量"</span></pre>
+  </div>
+</section>
+
+<!-- =================== 查询参数 =================== -->
+<section class="section reveal">
+  <div class="section-label">Section 03</div>
+  <h2>查询参数 vs 路径参数：用哪个？</h2>
+
+  <p>新手最困惑的问题：<strong>参数什么时候放在路径里，什么时候放在问号后面？</strong></p>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-dot r"></span><span class="code-dot y"></span><span class="code-dot g"></span>
+      <span>两种参数的对比</span>
+    </div>
+<pre><span class="comment"># ① 路径参数：/api/circuits/42/</span>
+<span class="comment">#   用来指定"哪一个资源"</span>
+
+<span class="comment"># ② 查询参数：/api/circuits/?provider=CMCC&amp;page=2</span>
+<span class="comment">#   用来过滤、分页、排序等"附加选项"</span></pre>
+  </div>
+
+  <h3>使用场景区分</h3>
+
+  <table class="data-table">
+    <thead>
+      <tr>
+        <th>用途</th>
+        <th>用哪种</th>
+        <th>示例</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>指定具体某个资源</td>
+        <td>路径参数</td>
+        <td><code>/circuits/42/</code></td>
+      </tr>
+      <tr>
+        <td>过滤列表</td>
+        <td>查询参数</td>
+        <td><code>/circuits/?provider=CMCC</code></td>
+      </tr>
+      <tr>
+        <td>分页</td>
+        <td>查询参数</td>
+        <td><code>/circuits/?page=2</code></td>
+      </tr>
+      <tr>
+        <td>排序</td>
+        <td>查询参数</td>
+        <td><code>/circuits/?sort=-bandwidth</code></td>
+      </tr>
+      <tr>
+        <td>时间范围</td>
+        <td>查询参数</td>
+        <td><code>/traffic/?start=2026-04-01&amp;end=2026-04-23</code></td>
+      </tr>
+      <tr>
+        <td>资源的子资源</td>
+        <td>路径参数</td>
+        <td><code>/circuits/42/traffic/</code></td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="analogy">
+    <div class="analogy-title">一个容易记住的判断标准</div>
+    <p><strong>路径参数</strong>回答的是"<strong>哪一个</strong>"——少了它请求就没意义（找不到资源）。<br>
+    <strong>查询参数</strong>回答的是"<strong>怎么处理</strong>"——没有它也有默认行为（比如不过滤就返回全部）。<br><br>
+    判断标准：<em>删掉这个参数请求还合理吗？</em><br>
+    • <code>/circuits/42/</code> 删掉 42 → <code>/circuits/</code>，变成列表查询，合理但变味了 → <strong>该用路径参数</strong><br>
+    • <code>/circuits/?provider=CMCC</code> 删掉 <code>?provider=CMCC</code> → <code>/circuits/</code>，返回全部电路，依然合理 → <strong>该用查询参数</strong></p>
+  </div>
+
+  <h3>在 Django View 里读查询参数</h3>
+
+  <p>查询参数<strong>不在 URL 路由里声明</strong>，View 里用 <code class="inline">request.GET</code> 读取：</p>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-dot r"></span><span class="code-dot y"></span><span class="code-dot g"></span>
+      <span>查询参数的读取</span>
+    </div>
+<pre><span class="comment"># circuits/urls.py：路由里不提查询参数</span>
+<span class="func">path</span>(<span class="string">'circuits/'</span>, views.circuit_list, name=<span class="string">'circuit-list'</span>),
+
+<span class="comment"># circuits/views.py：在 View 函数里读</span>
+<span class="keyword">def</span> <span class="func">circuit_list</span>(request):
+    <span class="comment"># ?provider=CMCC&page=2</span>
+
+    provider = request.GET.<span class="func">get</span>(<span class="string">'provider'</span>)             <span class="comment"># "CMCC"</span>
+    page = request.GET.<span class="func">get</span>(<span class="string">'page'</span>, <span class="string">'1'</span>)             <span class="comment"># "2"（默认 "1"）</span>
+    sort = request.GET.<span class="func">get</span>(<span class="string">'sort'</span>, <span class="string">'-created_at'</span>)   <span class="comment"># 默认按创建时间倒序</span>
+
+    <span class="comment"># 关键点：request.GET 里取到的永远是字符串！</span>
+    <span class="comment"># 需要数字时记得转换：</span>
+    page_num = <span class="func">int</span>(page)
+
+    <span class="keyword">return</span> <span class="func">HttpResponse</span>(<span class="func">f</span><span class="string">"过滤 {provider}，第 {page_num} 页"</span>)</pre>
+  </div>
+
+  <div class="warning">
+    <div class="w-title">⚠️ request.GET 虽然叫 GET，但不是指 HTTP GET 方法</div>
+    <p>无论请求用的是 GET 还是 POST 方法，<strong>查询参数（URL 里 ? 后面的东西）都在 request.GET 里</strong>。这个命名有点误导。POST 请求的表单数据在 request.POST，JSON 数据在 request.body / request.data。</p>
+  </div>
+
+  <h3>处理多个同名参数</h3>
+
+  <p>有时候同一个参数可能出现多次，比如 <code class="inline">?tag=a&amp;tag=b&amp;tag=c</code>：</p>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-dot r"></span><span class="code-dot y"></span><span class="code-dot g"></span>
+      <span>getlist 取多值</span>
+    </div>
+<pre><span class="keyword">def</span> <span class="func">search</span>(request):
+    <span class="comment"># ?tag=urgent&amp;tag=production</span>
+
+    <span class="comment"># ❌ 用 .get() 只能拿到最后一个值</span>
+    tag = request.GET.<span class="func">get</span>(<span class="string">'tag'</span>)          <span class="comment"># "production"</span>
+
+    <span class="comment"># ✓ 用 .getlist() 拿到列表</span>
+    tags = request.GET.<span class="func">getlist</span>(<span class="string">'tag'</span>)       <span class="comment"># ['urgent', 'production']</span>
+
+    <span class="keyword">return</span> <span class="func">HttpResponse</span>(<span class="func">f</span><span class="string">"筛选标签: {tags}"</span>)</pre>
+  </div>
+</section>
+
+<!-- =================== include 和嵌套 =================== -->
+<section class="section reveal">
+  <div class="section-label">Section 04</div>
+  <h2>include()：URL 的分层组织</h2>
+
+  <p>上一章已经用过 <code class="inline">include()</code> 把 circuits 的 urls 挂到根 urls 上。这一节我们讲清它背后的设计思路——因为真实项目里你会有十几个 App，URL 组织方式决定了项目能不能维护。</p>
+
+  <div class="step-card">
+    <span class="step-num">4.1</span>
+    <h4>为什么要分层？</h4>
+
+    <div class="compare-box">
+      <div class="bad">
+        <div class="label">❌ 不好的做法</div>
+<pre><span style="color:#475569"># config/urls.py
+# 所有路由挤在一起</span>
+urlpatterns = [
+    path('admin/', admin.site.urls),
+    path('api/hello/', ...),
+    path('api/circuits/', ...),
+    path('api/circuits/&lt;id&gt;/', ...),
+    path('api/traffic/', ...),
+    path('api/traffic/&lt;id&gt;/', ...),
+    path('api/users/', ...),
+    path('api/users/&lt;id&gt;/', ...),
+    path('api/login/', ...),
+    path('api/logout/', ...),
+    <span style="color:#ef4444"># ... 500 行以后 ...</span>
+]</pre>
+      </div>
+      <div class="good">
+        <div class="label">✓ 正确做法</div>
+<pre><span style="color:#475569"># config/urls.py
+# 只管分发到各 App</span>
+urlpatterns = [
+    path('admin/', admin.site.urls),
+    path('api/circuits/',
+         include('circuits.urls')),
+    path('api/traffic/',
+         include('traffic.urls')),
+    path('api/users/',
+         include('users.urls')),
+]
+
+<span style="color:#475569"># 每个 App 自己管内部路由</span>
+<span style="color:#475569"># circuits/urls.py 只写 circuits 相关</span></pre>
+      </div>
+    </div>
+  </div>
+
+  <div class="step-card">
+    <span class="step-num">4.2</span>
+    <h4>include 的工作方式</h4>
+
+    <p>Django 匹配 URL 时是<strong>一层层剥开</strong>的。假设请求是 <code class="inline">/api/circuits/42/</code>：</p>
+
+    <div class="code-block">
+      <div class="code-header">
+        <span class="code-dot r"></span><span class="code-dot y"></span><span class="code-dot g"></span>
+        <span>URL 匹配过程</span>
+      </div>
+<pre><span class="comment"># ① 先看 config/urls.py</span>
+urlpatterns = [
+    <span class="func">path</span>(<span class="string">'admin/'</span>, ...),                    <span class="comment"># ← 不匹配，跳过</span>
+    <span class="func">path</span>(<span class="string">'api/circuits/'</span>,                    <span class="comment"># ← 匹配前缀！</span>
+         <span class="func">include</span>(<span class="string">'circuits.urls'</span>)),            <span class="comment">#    剥掉 'api/circuits/'，</span>
+                                            <span class="comment">#    剩下 '42/' 交给 circuits.urls</span>
+]
+
+<span class="comment"># ② 再看 circuits/urls.py</span>
+urlpatterns = [
+    <span class="func">path</span>(<span class="string">''</span>, views.circuit_list),            <span class="comment"># ← 匹配空路径（列表）</span>
+    <span class="func">path</span>(<span class="string">'&lt;int:circuit_id&gt;/'</span>,
+         views.circuit_detail),              <span class="comment"># ← 匹配！'42/' → circuit_id=42</span>
+]
+
+<span class="comment"># ③ 调用 views.circuit_detail(request, circuit_id=42)</span></pre>
+    </div>
+
+    <div class="analogy">
+      <div class="analogy-title">再用"总机-分机"比喻</div>
+      <p>总机（config/urls.py）只看前缀：<code>/api/circuits/</code> 开头的都转给 circuits 部门。分机（circuits/urls.py）只处理本部门内部的路由，<strong>它看到的路径已经是剥掉前缀的</strong>——空字符串匹配列表、 <code>&lt;id&gt;/</code> 匹配详情，不需要再写 <code>circuits/</code> 前缀。</p>
+    </div>
+  </div>
+
+  <div class="step-card">
+    <span class="step-num">4.3</span>
+    <h4>完整示例：circuits App 的典型路由</h4>
+
+    <div class="code-block">
+      <div class="code-header">
+        <span class="code-dot r"></span><span class="code-dot y"></span><span class="code-dot g"></span>
+        <span>circuits/urls.py · 完整示例</span>
+      </div>
+<pre><span class="keyword">from</span> django.urls <span class="keyword">import</span> path
+<span class="keyword">from</span> . <span class="keyword">import</span> views
+
+urlpatterns = [
+    <span class="comment"># /api/circuits/ → 电路列表</span>
+    <span class="func">path</span>(<span class="string">''</span>, views.circuit_list, name=<span class="string">'list'</span>),
+
+    <span class="comment"># /api/circuits/create/ → 新建表单</span>
+    <span class="func">path</span>(<span class="string">'create/'</span>, views.circuit_create, name=<span class="string">'create'</span>),
+
+    <span class="comment"># /api/circuits/42/ → 电路详情</span>
+    <span class="func">path</span>(<span class="string">'&lt;int:pk&gt;/'</span>, views.circuit_detail, name=<span class="string">'detail'</span>),
+
+    <span class="comment"># /api/circuits/42/edit/ → 编辑</span>
+    <span class="func">path</span>(<span class="string">'&lt;int:pk&gt;/edit/'</span>, views.circuit_edit, name=<span class="string">'edit'</span>),
+
+    <span class="comment"># /api/circuits/42/delete/ → 删除</span>
+    <span class="func">path</span>(<span class="string">'&lt;int:pk&gt;/delete/'</span>, views.circuit_delete, name=<span class="string">'delete'</span>),
+
+    <span class="comment"># /api/circuits/42/traffic/ → 电路的流量子资源</span>
+    <span class="func">path</span>(<span class="string">'&lt;int:pk&gt;/traffic/'</span>, views.circuit_traffic, name=<span class="string">'traffic'</span>),
+]</pre>
+    </div>
+
+    <p>这种结构遵循 <strong>RESTful 设计</strong>——以资源为中心组织 URL，是后续学 DRF 的基础。<code class="inline">pk</code> 是 Django 约定俗成的"主键"（primary key）参数名。</p>
+  </div>
+</section>
+
+<!-- =================== 命名空间 =================== -->
+<section class="section reveal">
+  <div class="section-label">Section 05</div>
+  <h2>命名空间：避免路由名重复</h2>
+
+  <p>想象一下：circuits App 有一条路由叫 <code class="inline">name='list'</code>，traffic App 也有一条叫 <code class="inline">name='list'</code>——<strong>名字冲突</strong>了怎么办？</p>
+
+  <div class="term-card">
+    <div class="term-name">URL 命名空间（URL Namespace）</div>
+    <div class="term-en">App Namespace</div>
+    <div class="term-def">给每个 App 的路由名加一个"前缀"，避免不同 App 之间的名字冲突。引用时用 <code>namespace:name</code> 的语法，比如 <code>circuits:list</code> 和 <code>traffic:list</code> 就不会混淆。</div>
+  </div>
+
+  <div class="step-card">
+    <span class="step-num">5.1</span>
+    <h4>两步配置命名空间</h4>
+
+    <div class="code-block">
+      <div class="code-header">
+        <span class="code-dot r"></span><span class="code-dot y"></span><span class="code-dot g"></span>
+        <span>第 1 步：在 App 的 urls.py 里声明 app_name</span>
+      </div>
+<pre><span class="comment"># circuits/urls.py</span>
+<span class="keyword">from</span> django.urls <span class="keyword">import</span> path
+<span class="keyword">from</span> . <span class="keyword">import</span> views
+
+<span class="highlight">app_name = <span class="string">'circuits'</span></span>   <span class="comment"># ← 在 urlpatterns 之前加这一行</span>
+
+urlpatterns = [
+    <span class="func">path</span>(<span class="string">''</span>, views.circuit_list, name=<span class="string">'list'</span>),
+    <span class="func">path</span>(<span class="string">'&lt;int:pk&gt;/'</span>, views.circuit_detail, name=<span class="string">'detail'</span>),
+]</pre>
+    </div>
+
+    <div class="code-block">
+      <div class="code-header">
+        <span class="code-dot r"></span><span class="code-dot y"></span><span class="code-dot g"></span>
+        <span>第 2 步：在根 urls.py 里 include 不用改</span>
+      </div>
+<pre><span class="comment"># config/urls.py</span>
+urlpatterns = [
+    <span class="func">path</span>(<span class="string">'api/circuits/'</span>, <span class="func">include</span>(<span class="string">'circuits.urls'</span>)),
+    <span class="func">path</span>(<span class="string">'api/traffic/'</span>, <span class="func">include</span>(<span class="string">'traffic.urls'</span>)),
+]
+
+<span class="comment"># 现在引用时要带命名空间：</span>
+<span class="comment">#   circuits:list    → /api/circuits/</span>
+<span class="comment">#   circuits:detail  → /api/circuits/&lt;pk&gt;/</span>
+<span class="comment">#   traffic:list     → /api/traffic/</span></pre>
+    </div>
+  </div>
+</section>
+
+<!-- =================== 反向 URL 解析 =================== -->
+<section class="section reveal">
+  <div class="section-label">Section 06</div>
+  <h2>反向 URL 解析：别在代码里硬编码 URL</h2>
+
+  <p>这一节可能是本章最重要的实践。<strong>新手最容易犯的错：到处写死 URL 字符串</strong>：</p>
+
+  <div class="compare-box">
+    <div class="bad">
+      <div class="label">❌ 糟糕的硬编码</div>
+<pre><span style="color:#475569"># views.py</span>
+<span style="color:#a78bfa">def</span> <span style="color:#3b82f6">circuit_create</span>(request):
+    <span style="color:#475569"># 创建完跳转到列表页</span>
+    <span style="color:#a78bfa">return</span> <span style="color:#3b82f6">redirect</span>(<span style="color:#22d3a7">'/api/circuits/'</span>)
+                     <span style="color:#ef4444">↑ 硬编码字符串</span>
+
+<span style="color:#475569"># 问题：</span>
+<span style="color:#475569"># 某天 URL 改成 /v2/circuits/</span>
+<span style="color:#475569"># 你要全项目搜索替换，</span>
+<span style="color:#475569"># 漏一个就是 404 bug</span></pre>
+    </div>
+    <div class="good">
+      <div class="label">✓ 用路由名引用</div>
+<pre><span style="color:#475569"># views.py</span>
+<span style="color:#a78bfa">def</span> <span style="color:#3b82f6">circuit_create</span>(request):
+    <span style="color:#a78bfa">return</span> <span style="color:#3b82f6">redirect</span>(<span style="color:#22d3a7">'circuits:list'</span>)
+                     <span style="color:#22c55e">↑ 用名字</span>
+
+<span style="color:#475569"># 好处：</span>
+<span style="color:#475569"># URL 改成 /v2/circuits/</span>
+<span style="color:#475569"># 只改 urls.py 一处，</span>
+<span style="color:#475569"># 其他地方不用动</span></pre>
+    </div>
+  </div>
+
+  <div class="term-card">
+    <div class="term-name">反向 URL 解析（Reverse URL Resolution）</div>
+    <div class="term-en">URL Reversing</div>
+    <div class="term-def">正向：URL → View（Django 路由做的事）。反向：View 名字 → URL（<code>reverse()</code> 做的事）。反向解析让你<strong>通过路由名而不是 URL 字符串</strong>引用页面。这样重构 URL 时代码不会散架。</div>
+  </div>
+
+  <h3>三种场景的用法</h3>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-dot r"></span><span class="code-dot y"></span><span class="code-dot g"></span>
+      <span>① 在 Python 代码里：reverse()</span>
+    </div>
+<pre><span class="keyword">from</span> django.urls <span class="keyword">import</span> reverse
+<span class="keyword">from</span> django.shortcuts <span class="keyword">import</span> redirect
+
+<span class="keyword">def</span> <span class="func">circuit_create</span>(request):
+    <span class="comment"># 无参数路由</span>
+    url1 = <span class="func">reverse</span>(<span class="string">'circuits:list'</span>)
+    <span class="comment"># → '/api/circuits/'</span>
+
+    <span class="comment"># 带路径参数的路由</span>
+    url2 = <span class="func">reverse</span>(<span class="string">'circuits:detail'</span>, kwargs={<span class="string">'pk'</span>: <span class="number">42</span>})
+    <span class="comment"># → '/api/circuits/42/'</span>
+
+    <span class="comment"># 跳转（redirect 支持直接传路由名）</span>
+    <span class="keyword">return</span> <span class="func">redirect</span>(<span class="string">'circuits:detail'</span>, pk=<span class="number">42</span>)</pre>
+  </div>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-dot r"></span><span class="code-dot y"></span><span class="code-dot g"></span>
+      <span>② 在模板（HTML）里：{% url %}</span>
+    </div>
+<pre><span class="comment">&lt;!-- templates/circuits/list.html --&gt;</span>
+
+<span class="comment">&lt;!-- 链接到电路详情页 --&gt;</span>
+&lt;a href=<span class="string">"{% url 'circuits:detail' pk=42 %}"</span>&gt;查看电路 42&lt;/a&gt;
+<span class="comment">&lt;!-- 实际渲染：&lt;a href="/api/circuits/42/"&gt; --&gt;</span>
+
+<span class="comment">&lt;!-- 链接到列表 --&gt;</span>
+&lt;a href=<span class="string">"{% url 'circuits:list' %}"</span>&gt;返回列表&lt;/a&gt;
+<span class="comment">&lt;!-- 实际渲染：&lt;a href="/api/circuits/"&gt; --&gt;</span></pre>
+  </div>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-dot r"></span><span class="code-dot y"></span><span class="code-dot g"></span>
+      <span>③ 在 Model 里：get_absolute_url</span>
+    </div>
+<pre><span class="comment"># models.py</span>
+<span class="keyword">from</span> django.db <span class="keyword">import</span> models
+<span class="keyword">from</span> django.urls <span class="keyword">import</span> reverse
+
+<span class="keyword">class</span> <span class="func">Circuit</span>(models.Model):
+    circuit_id = models.CharField(max_length=<span class="number">50</span>)
+
+    <span class="keyword">def</span> <span class="func">get_absolute_url</span>(self):
+        <span class="keyword">return</span> <span class="func">reverse</span>(<span class="string">'circuits:detail'</span>, kwargs={<span class="string">'pk'</span>: self.pk})
+
+<span class="comment"># 使用：</span>
+<span class="comment">#   circuit = Circuit.objects.get(pk=42)</span>
+<span class="comment">#   circuit.get_absolute_url()  → '/api/circuits/42/'</span></pre>
+  </div>
+
+  <div class="analogy">
+    <div class="analogy-title">核心思想：URL 是实现细节</div>
+    <p>就像你打电话不记号码只记联系人名字——号码变了，名字没变，通讯录自动更新。<strong>路由名（<code>circuits:detail</code>）是稳定的契约，具体 URL 是可变的实现</strong>。所有地方都用名字引用，URL 就变成了可以随时调整的东西，不会牵一发而动全身。</p>
+  </div>
+</section>
+
+<!-- =================== 实战演练 =================== -->
+<section class="section reveal">
+  <div class="section-label">Section 07</div>
+  <h2>实战：给运维平台设计完整的 URL</h2>
+
+  <p>把这一章学的东西应用到你的项目上。假设你的运维平台要有这些功能，我们一起设计 URL：</p>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-dot r"></span><span class="code-dot y"></span><span class="code-dot g"></span>
+      <span>config/urls.py · 项目根路由</span>
+    </div>
+<pre><span class="keyword">from</span> django.contrib <span class="keyword">import</span> admin
+<span class="keyword">from</span> django.urls <span class="keyword">import</span> path, include
+
+urlpatterns = [
+    <span class="comment"># Django 自带的 admin 后台</span>
+    <span class="func">path</span>(<span class="string">'admin/'</span>, admin.site.urls),
+
+    <span class="comment"># API 路由（按 App 分发）</span>
+    <span class="func">path</span>(<span class="string">'api/circuits/'</span>, <span class="func">include</span>(<span class="string">'circuits.urls'</span>)),
+    <span class="func">path</span>(<span class="string">'api/traffic/'</span>,  <span class="func">include</span>(<span class="string">'traffic.urls'</span>)),
+    <span class="func">path</span>(<span class="string">'api/sites/'</span>,    <span class="func">include</span>(<span class="string">'sites.urls'</span>)),
+    <span class="func">path</span>(<span class="string">'api/auth/'</span>,     <span class="func">include</span>(<span class="string">'users.urls'</span>)),
+]</pre>
+  </div>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-dot r"></span><span class="code-dot y"></span><span class="code-dot g"></span>
+      <span>circuits/urls.py · 电路相关</span>
+    </div>
+<pre><span class="keyword">from</span> django.urls <span class="keyword">import</span> path
+<span class="keyword">from</span> . <span class="keyword">import</span> views
+
+app_name = <span class="string">'circuits'</span>
+
+urlpatterns = [
+    <span class="comment"># /api/circuits/</span>
+    <span class="func">path</span>(<span class="string">''</span>, views.circuit_list, name=<span class="string">'list'</span>),
+
+    <span class="comment"># /api/circuits/42/</span>
+    <span class="func">path</span>(<span class="string">'&lt;int:pk&gt;/'</span>, views.circuit_detail, name=<span class="string">'detail'</span>),
+
+    <span class="comment"># /api/circuits/42/traffic/?range=7d</span>
+    <span class="comment"># 电路的流量历史——路径参数指定电路，查询参数指定时间范围</span>
+    <span class="func">path</span>(<span class="string">'&lt;int:pk&gt;/traffic/'</span>, views.circuit_traffic, name=<span class="string">'traffic'</span>),
+
+    <span class="comment"># /api/circuits/42/recalculate/</span>
+    <span class="comment"># 手动触发某电路重新计算 TOP95</span>
+    <span class="func">path</span>(<span class="string">'&lt;int:pk&gt;/recalculate/'</span>, views.recalculate, name=<span class="string">'recalc'</span>),
+]</pre>
+  </div>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-dot r"></span><span class="code-dot y"></span><span class="code-dot g"></span>
+      <span>对应的 View 函数骨架</span>
+    </div>
+<pre><span class="comment"># circuits/views.py</span>
+<span class="keyword">from</span> django.http <span class="keyword">import</span> JsonResponse
+
+<span class="keyword">def</span> <span class="func">circuit_list</span>(request):
+    <span class="comment"># 查询参数处理：筛选 + 分页</span>
+    provider = request.GET.<span class="func">get</span>(<span class="string">'provider'</span>)
+    site_type = request.GET.<span class="func">get</span>(<span class="string">'site_type'</span>)
+    page = <span class="func">int</span>(request.GET.<span class="func">get</span>(<span class="string">'page'</span>, <span class="number">1</span>))
+
+    <span class="comment"># TODO: 第 5 章会讲如何查数据库</span>
+    <span class="keyword">return</span> <span class="func">JsonResponse</span>({
+        <span class="string">'filter'</span>: {<span class="string">'provider'</span>: provider, <span class="string">'site_type'</span>: site_type},
+        <span class="string">'page'</span>: page,
+    })
+
+<span class="keyword">def</span> <span class="func">circuit_detail</span>(request, pk):
+    <span class="keyword">return</span> <span class="func">JsonResponse</span>({<span class="string">'circuit_id'</span>: pk})
+
+<span class="keyword">def</span> <span class="func">circuit_traffic</span>(request, pk):
+    <span class="comment"># 查询参数：时间范围</span>
+    time_range = request.GET.<span class="func">get</span>(<span class="string">'range'</span>, <span class="string">'7d'</span>)
+
+    <span class="keyword">return</span> <span class="func">JsonResponse</span>({
+        <span class="string">'circuit_id'</span>: pk,
+        <span class="string">'range'</span>: time_range,
+    })
+
+<span class="keyword">def</span> <span class="func">recalculate</span>(request, pk):
+    <span class="keyword">return</span> <span class="func">JsonResponse</span>({<span class="string">'message'</span>: <span class="func">f</span><span class="string">'电路 {pk} 已触发重算'</span>})</pre>
+  </div>
+
+  <h3>测试一下这些 URL</h3>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-dot r"></span><span class="code-dot y"></span><span class="code-dot g"></span>
+      <span>Terminal · 启动服务器后用 curl 测试</span>
+    </div>
+<pre><span class="prompt">$</span> python manage.py runserver
+
+<span class="comment"># 在另一个终端：</span>
+<span class="prompt">$</span> curl <span class="string">"http://127.0.0.1:8000/api/circuits/"</span>
+<span class="output">{"filter": {"provider": null, "site_type": null}, "page": 1}</span>
+
+<span class="prompt">$</span> curl <span class="string">"http://127.0.0.1:8000/api/circuits/?provider=CMCC&amp;page=2"</span>
+<span class="output">{"filter": {"provider": "CMCC", "site_type": null}, "page": 2}</span>
+
+<span class="prompt">$</span> curl <span class="string">"http://127.0.0.1:8000/api/circuits/42/"</span>
+<span class="output">{"circuit_id": 42}</span>
+
+<span class="prompt">$</span> curl <span class="string">"http://127.0.0.1:8000/api/circuits/42/traffic/?range=30d"</span>
+<span class="output">{"circuit_id": 42, "range": "30d"}</span></pre>
+  </div>
+</section>
+
+<!-- =================== 调试技巧 =================== -->
+<section class="section reveal">
+  <div class="section-label">Section 08</div>
+  <h2>实用调试技巧</h2>
+
+  <div class="step-card">
+    <span class="step-num">8.1</span>
+    <h4>看所有路由：show_urls</h4>
+
+    <p>调试时想知道项目里所有注册的 URL？Django 自带的 check 命令不够直观，推荐装一个小工具：</p>
+
+    <div class="code-block">
+      <div class="code-header">
+        <span class="code-dot r"></span><span class="code-dot y"></span><span class="code-dot g"></span>
+        <span>Terminal</span>
+      </div>
+<pre><span class="prompt">$</span> pip install django-extensions
+
+<span class="comment"># 然后在 settings.py 的 INSTALLED_APPS 里加 'django_extensions'</span>
+
+<span class="prompt">$</span> python manage.py show_urls
+<span class="output">/admin/                                 django.contrib.admin.sites.index
+/api/circuits/                          circuits.views.circuit_list       circuits:list
+/api/circuits/&lt;int:pk&gt;/                 circuits.views.circuit_detail     circuits:detail
+/api/circuits/&lt;int:pk&gt;/traffic/         circuits.views.circuit_traffic    circuits:traffic
+/api/circuits/&lt;int:pk&gt;/recalculate/     circuits.views.recalculate        circuits:recalc
+...</span></pre>
+    </div>
+  </div>
+
+  <div class="step-card">
+    <span class="step-num">8.2</span>
+    <h4>常见报错及解决</h4>
+
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>错误信息</th>
+          <th>原因 & 解决</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>404 Page not found</code><br>Using URLconf...</td>
+          <td>URL 没匹配上。仔细看页面列出的所有 urlpatterns，对照你输入的路径</td>
+        </tr>
+        <tr>
+          <td><code>NoReverseMatch</code></td>
+          <td>反向解析失败。检查：① 路由名拼写 ② 命名空间 ③ 参数是否传全</td>
+        </tr>
+        <tr>
+          <td><code>TypeError: got unexpected<br>keyword argument 'pk'</code></td>
+          <td>URL 里声明了 <code>&lt;int:pk&gt;</code> 但 View 函数签名没写 <code>pk</code> 参数</td>
+        </tr>
+        <tr>
+          <td>访问返回 <code>301</code></td>
+          <td>URL 末尾少了 <code>/</code>。Django 自动补斜杠并 301 重定向，不算 bug</td>
+        </tr>
+        <tr>
+          <td><code>view must be a callable</code></td>
+          <td><code>path('x/', views.foo)</code> 写成了 <code>views.foo()</code>（加了括号）——不要调用它，只传函数本身</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- =================== 动手练习 =================== -->
+<section class="section reveal">
+  <div class="section-label">动手实践</div>
+  <h2>巩固练习</h2>
+
+  <div class="practice">
+    <div class="practice-badge">🧪 练习 1</div>
+    <h4>给 circuits App 添加命名空间</h4>
+    <ol>
+      <li>在 <code>circuits/urls.py</code> 开头加 <code>app_name = 'circuits'</code></li>
+      <li>重启服务器，确认原有的 URL 还能访问</li>
+      <li>在 Django shell 里测试反向解析（<code>python manage.py shell</code>）：<br>
+      <code>from django.urls import reverse</code><br>
+      <code>reverse('circuits:list')</code> → 应该返回 <code>'/api/circuits/'</code></li>
+    </ol>
+  </div>
+
+  <div class="practice">
+    <div class="practice-badge">🧪 练习 2</div>
+    <h4>实现一个带多种参数的接口</h4>
+    <p>设计并实现这个接口：<code class="inline">/api/circuits/&lt;pk&gt;/traffic/&lt;date&gt;/?resolution=5min</code></p>
+    <ol>
+      <li>URL 规则怎么写？（提示：两个路径参数 + 一个查询参数）</li>
+      <li>View 函数签名怎么写？</li>
+      <li>访问 <code>/api/circuits/42/traffic/2026-04-23/?resolution=1min</code>，View 里能拿到 pk=42、date='2026-04-23'、resolution='1min'</li>
+    </ol>
+
+    <div class="code-block" style="margin-top:1rem;">
+      <div class="code-header">
+        <span class="code-dot r"></span><span class="code-dot y"></span><span class="code-dot g"></span>
+        <span>参考答案</span>
+      </div>
+<pre><span class="comment"># urls.py</span>
+<span class="func">path</span>(
+    <span class="string">'&lt;int:pk&gt;/traffic/&lt;slug:date&gt;/'</span>,
+    views.traffic_at_date,
+    name=<span class="string">'traffic-at-date'</span>
+),
+
+<span class="comment"># views.py</span>
+<span class="keyword">def</span> <span class="func">traffic_at_date</span>(request, pk, date):
+    resolution = request.GET.<span class="func">get</span>(<span class="string">'resolution'</span>, <span class="string">'5min'</span>)
+    <span class="keyword">return</span> <span class="func">JsonResponse</span>({
+        <span class="string">'circuit_id'</span>: pk,
+        <span class="string">'date'</span>: date,
+        <span class="string">'resolution'</span>: resolution,
+    })</pre>
+    </div>
+  </div>
+
+  <div class="practice">
+    <div class="practice-badge">🧪 练习 3</div>
+    <h4>体会反向解析的好处</h4>
+    <ol>
+      <li>写一个 view <code>redirect_to_first</code>，跳转到 id=1 的电路详情：<br>
+      <code>return redirect('circuits:detail', pk=1)</code></li>
+      <li>给它加路由：<code>path('first/', views.redirect_to_first, name='first')</code></li>
+      <li>访问 <code>/api/circuits/first/</code>，观察浏览器地址栏自动变成 <code>/api/circuits/1/</code>（302 跳转）</li>
+      <li>现在<strong>修改</strong> <code>config/urls.py</code>，把 <code>api/circuits/</code> 改成 <code>v2/circuits/</code>，不动任何 View 代码，重新访问，一切还能正常工作——<strong>这就是反向解析的威力</strong></li>
+    </ol>
+  </div>
+
+  <div class="practice">
+    <div class="practice-badge">🎯 思考题</div>
+    <h4>设计题</h4>
+    <ol>
+      <li>你的运维平台要实现"导出某电路 7 天流量为 CSV"功能。URL 怎么设计？路径参数？查询参数？（参考答案：<code>/api/circuits/&lt;pk&gt;/export/?range=7d&amp;format=csv</code>）</li>
+      <li>"按流量利用率从高到低列出 TOP 10 电路"——URL 怎么设计？（参考：<code>/api/circuits/?sort=-utilization&amp;limit=10</code>，<code>-</code> 表示倒序）</li>
+      <li>如果有"电路分组"的概念（比如把电路按地域分组），URL 该怎么组织层级关系？</li>
+    </ol>
+  </div>
+</section>
+
+<!-- =================== 本章小结 =================== -->
+<section class="section reveal">
+  <div class="section-label">小结</div>
+  <h2>你现在掌握了什么</h2>
+
+  <ul style="list-style:none; padding:0; margin:1rem 0;">
+    <li style="background:var(--bg-card); border:1px solid var(--border); border-left:3px solid var(--accent-purple); padding:12px 16px; margin-bottom:10px; border-radius:8px;">✓ URL 的<strong>结构</strong>（协议、域名、端口、路径、查询字符串）及 Django 管哪部分</li>
+    <li style="background:var(--bg-card); border:1px solid var(--border); border-left:3px solid var(--accent-purple); padding:12px 16px; margin-bottom:10px; border-radius:8px;">✓ <code>path()</code> 函数的三个参数：route / view / name</li>
+    <li style="background:var(--bg-card); border:1px solid var(--border); border-left:3px solid var(--accent-purple); padding:12px 16px; margin-bottom:10px; border-radius:8px;">✓ <strong>路径参数</strong>：5 种类型转换器（int / str / slug / uuid / path）</li>
+    <li style="background:var(--bg-card); border:1px solid var(--border); border-left:3px solid var(--accent-purple); padding:12px 16px; margin-bottom:10px; border-radius:8px;">✓ <strong>查询参数</strong>：用 <code>request.GET.get()</code> 读取，<code>.getlist()</code> 读多值</li>
+    <li style="background:var(--bg-card); border:1px solid var(--border); border-left:3px solid var(--accent-purple); padding:12px 16px; margin-bottom:10px; border-radius:8px;">✓ 会区分路径参数和查询参数的<strong>使用场景</strong>（哪一个 vs 怎么处理）</li>
+    <li style="background:var(--bg-card); border:1px solid var(--border); border-left:3px solid var(--accent-purple); padding:12px 16px; margin-bottom:10px; border-radius:8px;">✓ <code>include()</code> 实现 URL <strong>分层组织</strong>，每个 App 自管路由</li>
+    <li style="background:var(--bg-card); border:1px solid var(--border); border-left:3px solid var(--accent-purple); padding:12px 16px; margin-bottom:10px; border-radius:8px;">✓ <strong>命名空间</strong>（app_name）避免路由名冲突</li>
+    <li style="background:var(--bg-card); border:1px solid var(--border); border-left:3px solid var(--accent-purple); padding:12px 16px; margin-bottom:10px; border-radius:8px;">✓ <strong>反向 URL 解析</strong>：reverse() / 模板 {% url %} / Model.get_absolute_url()</li>
+    <li style="background:var(--bg-card); border:1px solid var(--border); border-left:3px solid var(--accent-purple); padding:12px 16px; margin-bottom:10px; border-radius:8px;">✓ 会用 <code>show_urls</code> 调试，认识常见 URL 报错</li>
+  </ul>
+
+  <div class="analogy">
+    <div class="analogy-title">下一章预告：视图（Views）& 模板（Templates）</div>
+    <p>路由解决了"请求到哪里"的问题，下一章讲"到了之后怎么处理"——<strong>View 的完整玩法</strong>：<br>
+    • 函数视图（FBV）vs 类视图（CBV）——两种写法怎么选<br>
+    • HttpResponse / JsonResponse / render / redirect 四种返回姿势<br>
+    • Template 模板语法：变量、标签、过滤器、模板继承<br>
+    • 静态文件（CSS/JS/图片）怎么放、怎么用<br><br>
+    到第4章结束，你就能写出一个<strong>有真实页面</strong>的 Django 网站了（虽然还没连数据库）。</p>
+  </div>
+</section>
+
+</main>
+
+<script>
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) entry.target.classList.add('visible');
+    });
+  }, { threshold: 0.1 });
+  document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+</script>
+
+</body>
+</html>

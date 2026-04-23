@@ -1,0 +1,2887 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HTTP 版本演进深度解析 — 从 HTTP/0.9 到 HTTP/3</title>
+<link href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css" rel="stylesheet">
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500;700;900&family=JetBrains+Mono:wght@400;500;700&family=Playfair+Display:wght@400;700;900&display=swap');
+
+:root {
+  --bg-deep: #050a12;
+  --bg-primary: #0a1628;
+  --bg-card: #0f1d35;
+  --bg-card-alt: #0c1729;
+  --bg-code: #080e1a;
+  --bg-surface: #132240;
+  --text-primary: #dfe6f0;
+  --text-secondary: #7e95b8;
+  --text-muted: #4a6080;
+  --accent-blue: #3b82f6;
+  --accent-cyan: #06b6d4;
+  --accent-teal: #14b8a6;
+  --accent-green: #22c55e;
+  --accent-orange: #f97316;
+  --accent-amber: #f59e0b;
+  --accent-red: #ef4444;
+  --accent-pink: #ec4899;
+  --accent-purple: #8b5cf6;
+  --border-subtle: rgba(80,120,180,0.12);
+  --border-medium: rgba(80,120,180,0.22);
+  --glow-blue: rgba(59,130,246,0.06);
+}
+
+* { margin:0; padding:0; box-sizing:border-box; }
+html { scroll-behavior: smooth; }
+
+body {
+  font-family: 'Noto Sans SC', -apple-system, sans-serif;
+  background: var(--bg-deep);
+  color: var(--text-primary);
+  line-height: 2;
+  font-size: 16px;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ═══ HERO ═══ */
+.hero {
+  min-height: 50vh; display: flex; align-items: center; justify-content: center;
+  text-align: center; position: relative; overflow: hidden;
+  background: radial-gradient(ellipse 70% 50% at 50% 30%, rgba(59,130,246,0.08), transparent),
+              radial-gradient(ellipse 40% 40% at 80% 70%, rgba(6,182,212,0.05), transparent),
+              var(--bg-deep);
+}
+.hero::before {
+  content: ''; position: absolute; inset: 0;
+  background-image: radial-gradient(circle at 1px 1px, rgba(59,130,246,0.06) 1px, transparent 0);
+  background-size: 40px 40px;
+}
+.hero-inner { position: relative; z-index: 1; max-width: 800px; padding: 2rem; }
+.hero h1 {
+  font-family: 'Playfair Display', serif;
+  font-size: clamp(2rem, 5vw, 3.6rem);
+  font-weight: 900; letter-spacing: -0.01em;
+  background: linear-gradient(135deg, #dfe6f0 20%, #3b82f6 55%, #06b6d4 100%);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  margin-bottom: 1rem;
+}
+.hero .sub {
+  font-size: 1rem; color: var(--text-secondary);
+  font-weight: 300; max-width: 640px; margin: 0 auto 1.5rem; line-height: 1.9;
+}
+.hero .badges { display: flex; gap: 0.6rem; justify-content: center; flex-wrap: wrap; }
+.hero .badge {
+  padding: 0.3rem 0.8rem; border-radius: 999px; font-size: 0.75rem; font-weight: 500;
+  background: rgba(59,130,246,0.1); border: 1px solid rgba(59,130,246,0.2); color: var(--accent-blue);
+}
+
+/* ═══ LAYOUT ═══ */
+.container { max-width: 940px; margin: 0 auto; padding: 0 1.5rem; }
+
+/* ═══ TIMELINE NAV ═══ */
+.timeline-nav {
+  position: sticky; top: 0; z-index: 100;
+  background: rgba(5,10,18,0.92); backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--border-subtle);
+  padding: 0.6rem 0;
+}
+.timeline-nav .inner {
+  max-width: 940px; margin: 0 auto; padding: 0 1.5rem;
+  display: flex; gap: 0.3rem; overflow-x: auto;
+}
+.timeline-nav a {
+  padding: 0.4rem 0.9rem; border-radius: 6px; font-size: 0.78rem; font-weight: 600;
+  color: var(--text-muted); text-decoration: none; white-space: nowrap;
+  border: 1px solid transparent; transition: all 0.2s;
+}
+.timeline-nav a:hover { color: var(--text-secondary); background: var(--bg-card); }
+.timeline-nav a.v09 { border-color: rgba(148,163,184,0.2); }
+.timeline-nav a.v10 { border-color: rgba(239,68,68,0.2); }
+.timeline-nav a.v11 { border-color: rgba(34,197,94,0.2); }
+.timeline-nav a.v2  { border-color: rgba(59,130,246,0.2); }
+.timeline-nav a.v3  { border-color: rgba(6,182,212,0.2); }
+
+/* ═══ VERSION SECTIONS ═══ */
+.version-section { margin-bottom: 5rem; scroll-margin-top: 4rem; }
+.ver-header {
+  display: flex; align-items: baseline; gap: 1rem; margin-bottom: 1.5rem;
+  padding-bottom: 1rem; border-bottom: 2px solid var(--border-subtle);
+}
+.ver-tag {
+  font-family: 'JetBrains Mono', monospace; font-size: 0.65rem; text-transform: uppercase;
+  letter-spacing: 0.15em; padding: 0.25rem 0.7rem; border-radius: 4px; font-weight: 700;
+}
+.ver-year { font-family: 'JetBrains Mono', monospace; font-size: 0.8rem; color: var(--text-muted); }
+h2 { font-size: 1.8rem; font-weight: 900; line-height: 1.3; }
+h3 {
+  font-size: 1.2rem; font-weight: 700; margin: 2.5rem 0 0.8rem;
+  padding-bottom: 0.4rem; border-bottom: 1px solid var(--border-subtle);
+}
+h4 { font-size: 1.05rem; font-weight: 700; margin: 2rem 0 0.6rem; }
+p { margin-bottom: 1rem; color: var(--text-secondary); }
+p strong, li strong { color: var(--text-primary); font-weight: 600; }
+
+/* ═══ PROBLEM-SOLUTION CARDS ═══ */
+.ps-card {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 0;
+  border-radius: 14px; overflow: hidden; margin: 1.5rem 0;
+  border: 1px solid var(--border-subtle);
+}
+.ps-card .problem, .ps-card .solution { padding: 1.2rem 1.5rem; }
+.ps-card .problem {
+  background: rgba(239,68,68,0.04); border-right: 1px solid var(--border-subtle);
+}
+.ps-card .solution { background: rgba(34,197,94,0.04); }
+.ps-card .label {
+  font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em;
+  margin-bottom: 0.5rem; display: block;
+}
+.ps-card .problem .label { color: var(--accent-red); }
+.ps-card .solution .label { color: var(--accent-green); }
+.ps-card p { font-size: 0.9rem; margin-bottom: 0.5rem; }
+.ps-card p:last-child { margin-bottom: 0; }
+@media (max-width: 640px) { .ps-card { grid-template-columns: 1fr; } }
+
+/* ═══ SVG DIAGRAMS ═══ */
+.diagram-wrap {
+  margin: 1.8rem 0; border-radius: 14px; overflow: hidden;
+  border: 1px solid var(--border-subtle); background: var(--bg-card-alt);
+}
+.diagram-wrap svg { display: block; width: 100%; height: auto; }
+.diagram-caption {
+  padding: 0.6rem 1rem; font-size: 0.75rem; color: var(--text-muted);
+  border-top: 1px solid var(--border-subtle); text-align: center;
+  font-family: 'JetBrains Mono', monospace;
+}
+/* SVG palette */
+svg .fill-blue { fill: #162850; }  svg .stroke-blue { stroke: #3b82f6; }
+svg .fill-teal { fill: #0c3836; }  svg .stroke-teal { stroke: #14b8a6; }
+svg .fill-cyan { fill: #0c303d; }  svg .stroke-cyan { stroke: #06b6d4; }
+svg .fill-purple { fill: #251548; } svg .stroke-purple { stroke: #8b5cf6; }
+svg .fill-orange { fill: #3a2008; } svg .stroke-orange { stroke: #f97316; }
+svg .fill-red { fill: #3a1010; }   svg .stroke-red { stroke: #ef4444; }
+svg .fill-green { fill: #0c3a18; } svg .stroke-green { stroke: #22c55e; }
+svg .fill-amber { fill: #3a2e08; } svg .stroke-amber { stroke: #f59e0b; }
+svg .fill-pink { fill: #3a1028; }  svg .stroke-pink { stroke: #ec4899; }
+svg .fill-gray { fill: #1a2030; }  svg .stroke-gray { stroke: #4a6080; }
+svg .fill-card { fill: #0f1d35; }
+svg .t-primary { fill: #dfe6f0; }  svg .t-secondary { fill: #7e95b8; }
+svg .t-muted { fill: #4a6080; }
+svg .t-blue { fill: #60a5fa; }     svg .t-teal { fill: #5eead4; }
+svg .t-cyan { fill: #67e8f9; }     svg .t-purple { fill: #c4b5fd; }
+svg .t-orange { fill: #fdba74; }   svg .t-red { fill: #fca5a5; }
+svg .t-green { fill: #86efac; }    svg .t-amber { fill: #fde68a; }
+svg .t-pink { fill: #f9a8d4; }
+svg text { font-family: 'Noto Sans SC', sans-serif; }
+svg text.mono { font-family: 'JetBrains Mono', monospace; }
+svg .dashed { stroke-dasharray: 6 4; }
+
+/* ═══ CODE BLOCKS ═══ */
+.code-wrap {
+  margin: 1.5rem 0; border-radius: 12px; overflow: hidden;
+  border: 1px solid var(--border-subtle);
+}
+.code-bar {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0.5rem 1rem; background: #0c1520; border-bottom: 1px solid var(--border-subtle);
+  font-family: 'JetBrains Mono', monospace; font-size: 0.72rem; color: var(--text-muted);
+}
+.code-bar .lang {
+  background: rgba(59,130,246,0.12); color: var(--accent-blue);
+  padding: 0.12rem 0.5rem; border-radius: 4px; font-weight: 600;
+}
+.code-wrap pre {
+  margin: 0; padding: 1rem 1.2rem; background: var(--bg-code);
+  overflow-x: auto; font-size: 0.82rem; line-height: 1.75;
+}
+.code-wrap code { font-family: 'JetBrains Mono', monospace; }
+
+/* ═══ NOTES ═══ */
+.note {
+  background: var(--bg-card); border-radius: 12px;
+  padding: 1.2rem 1.5rem; margin: 1.5rem 0;
+  border-left: 3px solid var(--accent-blue);
+}
+.note.warn { border-left-color: var(--accent-orange); }
+.note.ok   { border-left-color: var(--accent-green); }
+.note.err  { border-left-color: var(--accent-red); }
+.note.tip  { border-left-color: var(--accent-purple); }
+.note h5 { font-size: 0.92rem; font-weight: 700; margin-bottom: 0.4rem; color: var(--text-primary); }
+.note p { margin-bottom: 0.5rem; font-size: 0.9rem; }
+.note p:last-child { margin-bottom: 0; }
+
+/* ═══ TABLES ═══ */
+.table-wrap { overflow-x: auto; margin: 1.5rem 0; border-radius: 12px; border: 1px solid var(--border-subtle); }
+table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+th {
+  background: rgba(59,130,246,0.06); color: var(--accent-blue);
+  font-weight: 700; text-align: left; padding: 0.7rem 1rem;
+  border-bottom: 2px solid var(--border-subtle); white-space: nowrap;
+}
+td { padding: 0.6rem 1rem; border-bottom: 1px solid var(--border-subtle); color: var(--text-secondary); }
+tr:last-child td { border-bottom: none; }
+td code, p code, li code, h4 code, h3 code {
+  font-family: 'JetBrains Mono', monospace; font-size: 0.82em;
+  background: rgba(59,130,246,0.08); color: var(--accent-cyan);
+  padding: 0.1em 0.35em; border-radius: 3px;
+}
+
+/* ═══ SEPARATOR ═══ */
+.sep { height: 1px; background: linear-gradient(90deg, transparent, var(--border-medium), transparent); margin: 4rem 0; }
+
+/* ═══ SUMMARY GRID ═══ */
+.sum-grid {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 0.8rem; margin: 1.5rem 0;
+}
+.sum-item {
+  background: var(--bg-card); border-radius: 10px; padding: 1rem;
+  border: 1px solid var(--border-subtle); text-align: center;
+}
+.sum-item .val { font-size: 1.6rem; font-weight: 900; margin-bottom: 0.2rem; }
+.sum-item .lbl { font-size: 0.75rem; color: var(--text-muted); }
+
+/* ═══ FEATURE LIST ═══ */
+.feat-list { margin: 1rem 0; }
+.feat-item {
+  display: flex; gap: 0.8rem; padding: 0.8rem 0;
+  border-bottom: 1px solid var(--border-subtle);
+  align-items: flex-start;
+}
+.feat-item:last-child { border-bottom: none; }
+.feat-dot {
+  width: 8px; height: 8px; border-radius: 50%; margin-top: 8px; flex-shrink: 0;
+}
+.feat-item h5 { font-size: 0.95rem; font-weight: 700; color: var(--text-primary); margin-bottom: 0.2rem; }
+.feat-item p { font-size: 0.88rem; margin-bottom: 0; }
+
+footer {
+  text-align: center; padding: 2.5rem 1rem; color: var(--text-muted);
+  font-size: 0.8rem; border-top: 1px solid var(--border-subtle); margin-top: 3rem;
+}
+
+@media (max-width: 768px) {
+  .hero h1 { font-size: 1.8rem; }
+  h2 { font-size: 1.4rem; }
+  .ps-card { grid-template-columns: 1fr; }
+  .sum-grid { grid-template-columns: repeat(2, 1fr); }
+}
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="hero-inner">
+    <h1>HTTP 版本演进深度解析</h1>
+    <p class="sub">从 1991 年 Tim Berners-Lee 的一行文本协议到 2022 年基于 QUIC 的 HTTP/3，HTTP 协议走过了 30 余年的进化历程。每一代协议都是对上一代核心痛点的回应——理解"问题→解决→新问题"的演进链条，才能真正掌握 HTTP 的设计哲学。</p>
+    <div class="badges">
+      <span class="badge">HTTP/0.9 · 1991</span>
+      <span class="badge">HTTP/1.0 · 1996</span>
+      <span class="badge">HTTP/1.1 · 1997</span>
+      <span class="badge">HTTP/2 · 2015</span>
+      <span class="badge">HTTP/3 · 2022</span>
+    </div>
+  </div>
+</header>
+
+<nav class="timeline-nav">
+  <div class="inner">
+    <a href="#v09" class="v09">0.9</a>
+    <a href="#v10" class="v10">1.0</a>
+    <a href="#v11" class="v11">1.1</a>
+    <a href="#v2" class="v2">2</a>
+    <a href="#v3" class="v3">3</a>
+    <a href="#quic" class="v3">QUIC</a>
+    <a href="#negotiation" class="v3">协商</a>
+    <a href="#compare">总对比</a>
+  </div>
+</nav>
+
+<main class="container" style="padding-top: 3rem;">
+
+<!-- ═══════════════════════════════════════════ HTTP/0.9 ═══════════════════════════════════════════ -->
+<section id="v09" class="version-section">
+  <div class="ver-header">
+    <span class="ver-tag" style="background:rgba(148,163,184,0.1); color:#94a3b8;">HTTP/0.9</span>
+    <h2>The One-Line Protocol</h2>
+    <span class="ver-year">RFC 无 · 1991 年</span>
+  </div>
+
+  <h3>历史背景</h3>
+  <p>1989 年，Tim Berners-Lee 在 CERN（欧洲核子研究组织）提出了万维网（World Wide Web）的概念。他需要一种简单的方式让研究人员共享超文本文档。1991 年，他实现了最初的 HTTP 协议——后来被称为 HTTP/0.9（这个版本号是后来追加的，当时没有版本概念）。</p>
+  <p>这个协议极其简陋：请求只有一行，响应只有 HTML。没有头部、没有状态码、没有 Content-Type——因为当时整个万维网上<strong>只有 HTML 一种内容类型</strong>。</p>
+
+  <h3>协议特征</h3>
+
+  <div class="diagram-wrap">
+    <svg viewBox="0 0 800 200" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <marker id="a09r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+          <path d="M1 2L9 5L1 8" fill="none" stroke="#94a3b8" stroke-width="1.5" stroke-linecap="round"/>
+        </marker>
+        <marker id="a09l" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+          <path d="M9 2L1 5L9 8" fill="none" stroke="#94a3b8" stroke-width="1.5" stroke-linecap="round"/>
+        </marker>
+      </defs>
+      <rect x="40" y="20" width="120" height="38" rx="8" class="fill-gray stroke-gray" stroke-width="1"/>
+      <text x="100" y="44" text-anchor="middle" class="t-primary" font-size="12" font-weight="700">客户端</text>
+      <rect x="580" y="20" width="120" height="38" rx="8" class="fill-gray stroke-gray" stroke-width="1"/>
+      <text x="640" y="44" text-anchor="middle" class="t-primary" font-size="12" font-weight="700">服务器</text>
+
+      <line x1="100" y1="58" x2="100" y2="180" stroke="#4a6080" stroke-width="0.5" stroke-dasharray="4 3"/>
+      <line x1="640" y1="58" x2="640" y2="180" stroke="#4a6080" stroke-width="0.5" stroke-dasharray="4 3"/>
+
+      <!-- 请求 -->
+      <line x1="115" y1="90" x2="625" y2="90" stroke="#94a3b8" stroke-width="1" marker-end="url(#a09r)"/>
+      <text x="370" y="82" text-anchor="middle" class="t-primary" font-size="12" font-weight="600">GET /page.html</text>
+      <text x="370" y="106" text-anchor="middle" class="t-muted" font-size="10">仅此一行！没有 Host、没有 Headers、没有版本号</text>
+
+      <!-- 响应 -->
+      <line x1="625" y1="140" x2="115" y2="140" stroke="#94a3b8" stroke-width="1" marker-end="url(#a09l)"/>
+      <text x="370" y="133" text-anchor="middle" class="t-primary" font-size="12" font-weight="600">&lt;html&gt;...纯 HTML 文本...&lt;/html&gt;</text>
+      <text x="370" y="158" text-anchor="middle" class="t-muted" font-size="10">没有状态码、没有 Content-Type、传完直接断开 TCP</text>
+    </svg>
+    <div class="diagram-caption">HTTP/0.9 的完整通信过程 — 请求只有一行 GET，响应只有原始 HTML</div>
+  </div>
+
+  <h3>HTTP/0.9 的致命局限</h3>
+  <p>随着 Web 的快速发展，这些局限迅速变成了不可忍受的问题：</p>
+
+  <div class="feat-list">
+    <div class="feat-item">
+      <div class="feat-dot" style="background: var(--accent-red);"></div>
+      <div>
+        <h5>只支持 GET 方法</h5>
+        <p>无法提交表单数据、无法上传文件、无法做任何写操作。Web 只能"看"不能"用"。</p>
+      </div>
+    </div>
+    <div class="feat-item">
+      <div class="feat-dot" style="background: var(--accent-red);"></div>
+      <div>
+        <h5>只能传输 HTML</h5>
+        <p>没有 <code>Content-Type</code> 的概念，无法传输图片、CSS、JavaScript——Web 只能是纯文本。</p>
+      </div>
+    </div>
+    <div class="feat-item">
+      <div class="feat-dot" style="background: var(--accent-red);"></div>
+      <div>
+        <h5>没有状态码</h5>
+        <p>客户端无法知道请求是否成功。资源不存在？服务器错误？权限不足？客户端一概不知。</p>
+      </div>
+    </div>
+    <div class="feat-item">
+      <div class="feat-dot" style="background: var(--accent-red);"></div>
+      <div>
+        <h5>没有 Header</h5>
+        <p>无法传递任何元信息（缓存、认证、编码、内容类型），协议的可扩展性为零。</p>
+      </div>
+    </div>
+    <div class="feat-item">
+      <div class="feat-dot" style="background: var(--accent-red);"></div>
+      <div>
+        <h5>每次请求都新建 TCP 连接</h5>
+        <p>一个请求完成后，TCP 连接立即关闭。这是所有后续版本都在努力解决的性能瓶颈的起源。</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="sep"></div>
+
+<!-- ═══════════════════════════════════════════ HTTP/1.0 ═══════════════════════════════════════════ -->
+<section id="v10" class="version-section">
+  <div class="ver-header">
+    <span class="ver-tag" style="background:rgba(239,68,68,0.1); color:#ef4444;">HTTP/1.0</span>
+    <h2>真正的协议诞生</h2>
+    <span class="ver-year">RFC 1945 · 1996 年</span>
+  </div>
+
+  <h3>解决了 HTTP/0.9 的什么问题？</h3>
+  <p>HTTP/1.0 是第一个被正式标准化的 HTTP 版本。它将 HTTP 从一个极简的超文本传输工具升级为一个通用的、可扩展的应用层协议。核心改进包括：</p>
+
+  <div class="ps-card">
+    <div class="problem">
+      <span class="label">0.9 的问题</span>
+      <p>只支持 GET，无法提交数据</p>
+    </div>
+    <div class="solution">
+      <span class="label">1.0 的解决</span>
+      <p>新增 <strong>POST</strong>（提交数据）和 <strong>HEAD</strong>（只获取头部）方法</p>
+    </div>
+  </div>
+
+  <div class="ps-card">
+    <div class="problem">
+      <span class="label">0.9 的问题</span>
+      <p>只能传 HTML，不知道内容类型</p>
+    </div>
+    <div class="solution">
+      <span class="label">1.0 的解决</span>
+      <p>引入 <strong>Header 机制</strong> — <code>Content-Type</code> 声明数据类型，可以传输图片、CSS、JS、任何文件</p>
+    </div>
+  </div>
+
+  <div class="ps-card">
+    <div class="problem">
+      <span class="label">0.9 的问题</span>
+      <p>没有状态码，不知道请求结果</p>
+    </div>
+    <div class="solution">
+      <span class="label">1.0 的解决</span>
+      <p>引入<strong>状态行</strong>：<code>HTTP/1.0 200 OK</code>。定义了 2xx/3xx/4xx/5xx 状态码体系</p>
+    </div>
+  </div>
+
+  <div class="ps-card">
+    <div class="problem">
+      <span class="label">0.9 的问题</span>
+      <p>请求没有版本号，无法区分协议版本</p>
+    </div>
+    <div class="solution">
+      <span class="label">1.0 的解决</span>
+      <p>请求行增加版本号：<code>GET /page.html <strong>HTTP/1.0</strong></code>，为未来协议升级做准备</p>
+    </div>
+  </div>
+
+  <h3>HTTP/1.0 的通信过程</h3>
+
+  <div class="diagram-wrap">
+    <svg viewBox="0 0 800 390" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <marker id="a10r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+          <path d="M1 2L9 5L1 8" fill="none" stroke="#ef4444" stroke-width="1.5" stroke-linecap="round"/>
+        </marker>
+        <marker id="a10l" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+          <path d="M9 2L1 5L9 8" fill="none" stroke="#f97316" stroke-width="1.5" stroke-linecap="round"/>
+        </marker>
+        <marker id="a10g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+          <path d="M1 2L9 5L1 8" fill="none" stroke="#4a6080" stroke-width="1.5" stroke-linecap="round"/>
+        </marker>
+      </defs>
+      <text x="400" y="22" text-anchor="middle" class="t-red" font-size="12" font-weight="700">HTTP/1.0：每个请求都新建并关闭一个 TCP 连接</text>
+
+      <!-- 第一个请求 -->
+      <rect x="30" y="40" width="200" height="100" rx="10" fill="none" stroke="#ef4444" stroke-width="0.8" stroke-dasharray="5 3"/>
+      <text x="130" y="58" text-anchor="middle" class="t-red" font-size="10" font-weight="600">第 1 个请求 — page.html</text>
+      <rect x="45" y="66" width="170" height="18" rx="3" class="fill-gray stroke-gray" stroke-width="0.5"/>
+      <text x="130" y="79" text-anchor="middle" class="t-muted" font-size="9">TCP 三次握手 (1.5 RTT)</text>
+      <rect x="45" y="88" width="80" height="18" rx="3" class="fill-red stroke-red" stroke-width="0.5"/>
+      <text x="85" y="101" text-anchor="middle" class="t-red" font-size="9">GET</text>
+      <rect x="130" y="88" width="85" height="18" rx="3" class="fill-orange stroke-orange" stroke-width="0.5"/>
+      <text x="172" y="101" text-anchor="middle" class="t-orange" font-size="9">200 OK</text>
+      <rect x="45" y="110" width="170" height="18" rx="3" class="fill-gray stroke-gray" stroke-width="0.5"/>
+      <text x="130" y="123" text-anchor="middle" class="t-muted" font-size="9">TCP 四次挥手关闭</text>
+
+      <!-- 第二个请求 -->
+      <rect x="250" y="40" width="200" height="100" rx="10" fill="none" stroke="#ef4444" stroke-width="0.8" stroke-dasharray="5 3"/>
+      <text x="350" y="58" text-anchor="middle" class="t-red" font-size="10" font-weight="600">第 2 个请求 — style.css</text>
+      <rect x="265" y="66" width="170" height="18" rx="3" class="fill-gray stroke-gray" stroke-width="0.5"/>
+      <text x="350" y="79" text-anchor="middle" class="t-muted" font-size="9">TCP 三次握手 (又要 1.5 RTT)</text>
+      <rect x="265" y="88" width="80" height="18" rx="3" class="fill-red stroke-red" stroke-width="0.5"/>
+      <text x="305" y="101" text-anchor="middle" class="t-red" font-size="9">GET</text>
+      <rect x="350" y="88" width="85" height="18" rx="3" class="fill-orange stroke-orange" stroke-width="0.5"/>
+      <text x="392" y="101" text-anchor="middle" class="t-orange" font-size="9">200 OK</text>
+      <rect x="265" y="110" width="170" height="18" rx="3" class="fill-gray stroke-gray" stroke-width="0.5"/>
+      <text x="350" y="123" text-anchor="middle" class="t-muted" font-size="9">TCP 四次挥手关闭</text>
+
+      <!-- 第三个请求 -->
+      <rect x="470" y="40" width="200" height="100" rx="10" fill="none" stroke="#ef4444" stroke-width="0.8" stroke-dasharray="5 3"/>
+      <text x="570" y="58" text-anchor="middle" class="t-red" font-size="10" font-weight="600">第 3 个请求 — logo.png</text>
+      <rect x="485" y="66" width="170" height="18" rx="3" class="fill-gray stroke-gray" stroke-width="0.5"/>
+      <text x="570" y="79" text-anchor="middle" class="t-muted" font-size="9">TCP 三次握手 (再来 1.5 RTT)</text>
+      <rect x="485" y="88" width="80" height="18" rx="3" class="fill-red stroke-red" stroke-width="0.5"/>
+      <text x="525" y="101" text-anchor="middle" class="t-red" font-size="9">GET</text>
+      <rect x="570" y="88" width="85" height="18" rx="3" class="fill-orange stroke-orange" stroke-width="0.5"/>
+      <text x="612" y="101" text-anchor="middle" class="t-orange" font-size="9">200 OK</text>
+      <rect x="485" y="110" width="170" height="18" rx="3" class="fill-gray stroke-gray" stroke-width="0.5"/>
+      <text x="570" y="123" text-anchor="middle" class="t-muted" font-size="9">TCP 四次挥手关闭</text>
+
+      <!-- 时间轴标注 -->
+      <line x1="40" y1="160" x2="690" y2="160" stroke="#ef4444" stroke-width="1" marker-end="url(#a10r)"/>
+      <text x="710" y="165" class="t-red" font-size="10">时间</text>
+      <text x="400" y="185" text-anchor="middle" class="t-secondary" font-size="11" font-weight="600">3 个请求 = 3 次 TCP 握手 + 3 次 TCP 关闭 = 大量时间浪费在连接管理上</text>
+
+      <!-- 详细报文示例 -->
+      <rect x="40" y="210" width="320" height="160" rx="10" class="fill-card" stroke="#ef4444" stroke-width="0.6"/>
+      <text x="200" y="232" text-anchor="middle" class="t-red" font-size="11" font-weight="700">HTTP/1.0 请求报文</text>
+      <text x="55" y="255" font-size="10" class="mono t-primary">GET /api/data HTTP/1.0</text>
+      <text x="55" y="272" font-size="10" class="mono t-secondary">User-Agent: Mosaic/2.7</text>
+      <text x="55" y="289" font-size="10" class="mono t-secondary">Accept: text/html, image/*</text>
+      <text x="55" y="306" font-size="10" class="mono t-muted">（空行）</text>
+      <text x="55" y="330" class="t-muted" font-size="9">注意：没有 Host 首部</text>
+      <text x="55" y="348" class="t-muted" font-size="9">注意：请求行包含 HTTP/1.0 版本号</text>
+
+      <rect x="400" y="210" width="340" height="160" rx="10" class="fill-card" stroke="#f97316" stroke-width="0.6"/>
+      <text x="570" y="232" text-anchor="middle" class="t-orange" font-size="11" font-weight="700">HTTP/1.0 响应报文</text>
+      <text x="415" y="255" font-size="10" class="mono t-primary">HTTP/1.0 200 OK</text>
+      <text x="415" y="272" font-size="10" class="mono t-secondary">Content-Type: text/html</text>
+      <text x="415" y="289" font-size="10" class="mono t-secondary">Content-Length: 5120</text>
+      <text x="415" y="306" font-size="10" class="mono t-muted">（空行）</text>
+      <text x="415" y="323" font-size="10" class="mono t-secondary">&lt;html&gt;...&lt;/html&gt;</text>
+      <text x="415" y="348" class="t-muted" font-size="9">有了状态行和 Headers！</text>
+    </svg>
+    <div class="diagram-caption">HTTP/1.0 的"短连接"模式 — 每个请求独占一个 TCP 连接，连接建立和关闭的开销占总时间的一大部分</div>
+  </div>
+
+  <h3>HTTP/1.0 自身存在的核心问题</h3>
+
+  <div class="feat-list">
+    <div class="feat-item">
+      <div class="feat-dot" style="background: var(--accent-red);"></div>
+      <div>
+        <h5>短连接（Short-Lived Connection）——性能杀手</h5>
+        <p>每个请求都要经历：TCP 三次握手（1.5 RTT）→ 数据传输 → TCP 四次挥手关闭。一个包含 30 个资源的网页需要 30 次握手，在高延迟网络中（如跨洋访问，RTT 约 200ms），光是 TCP 握手就要花 <strong>30 × 200ms × 1.5 = 9 秒</strong>。这在 90 年代中后期网页开始包含大量图片后成为了不可接受的瓶颈。</p>
+      </div>
+    </div>
+    <div class="feat-item">
+      <div class="feat-dot" style="background: var(--accent-red);"></div>
+      <div>
+        <h5>没有 Host 首部</h5>
+        <p>请求中不包含目标主机名，这意味着一台服务器（一个 IP 地址）只能托管一个网站。在 IP 地址资源紧张的互联网上，这是巨大的浪费。虚拟主机（一个 IP 托管多个网站）在 1.0 下无法实现。</p>
+      </div>
+    </div>
+    <div class="feat-item">
+      <div class="feat-dot" style="background: var(--accent-red);"></div>
+      <div>
+        <h5>缓存机制不完善</h5>
+        <p>只有 <code>Expires</code>（绝对过期时间）和 <code>Pragma: no-cache</code> 这两种粗糙的缓存控制手段。<code>Expires</code> 依赖客户端和服务器时钟同步，在实际中经常不准确。没有 ETag、没有 <code>Cache-Control</code>。</p>
+      </div>
+    </div>
+    <div class="feat-item">
+      <div class="feat-dot" style="background: var(--accent-red);"></div>
+      <div>
+        <h5>不支持断点续传</h5>
+        <p>下载一个大文件到 90% 的时候网络断了？抱歉，从头再来。没有 <code>Range</code> 请求，无法请求文件的某一部分。</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="note">
+    <h5>性能量化：为什么短连接如此致命？</h5>
+    <p>假设你在上海访问一个位于美国的服务器（RTT ≈ 200ms），请求一个包含 1 个 HTML + 5 个 CSS + 10 个图片 + 4 个 JS = 20 个资源的页面：</p>
+    <p><strong>HTTP/1.0 短连接：</strong>每个资源需要 TCP 握手(1.5 RTT) + 请求往返(1 RTT) = 2.5 RTT → 20 × 2.5 × 200ms = <strong>10 秒</strong>（仅网络延迟，不含数据传输时间）。</p>
+    <p>这就是为什么 HTTP/1.1 的持久连接如此重要。</p>
+  </div>
+</section>
+
+<div class="sep"></div>
+
+<!-- ═══════════════════════════════════════════ HTTP/1.1 ═══════════════════════════════════════════ -->
+<section id="v11" class="version-section">
+  <div class="ver-header">
+    <span class="ver-tag" style="background:rgba(34,197,94,0.1); color:#22c55e;">HTTP/1.1</span>
+    <h2>互联网的主力协议</h2>
+    <span class="ver-year">RFC 2616 → RFC 7230-7235 · 1997 年（2014 年修订）</span>
+  </div>
+
+  <p>HTTP/1.1 是迄今为止服役时间最长的 HTTP 版本——从 1997 年发布到 2015 年 HTTP/2 出现，它独自支撑了整个互联网长达 18 年。直到今天，大量的网站和 API 仍然运行在 HTTP/1.1 上。它的每一项改进都是对 HTTP/1.0 具体痛点的精准回应。</p>
+
+  <h3>解决了 HTTP/1.0 的什么问题？</h3>
+
+  <div class="ps-card">
+    <div class="problem">
+      <span class="label">1.0 的核心问题</span>
+      <p><strong>短连接</strong> — 每个请求都新建和关闭 TCP 连接，握手开销巨大</p>
+    </div>
+    <div class="solution">
+      <span class="label">1.1 的解决</span>
+      <p><strong>持久连接（Persistent Connection）</strong> — 默认 <code>Connection: keep-alive</code>，一个 TCP 连接可以承载多个请求-响应，不需要每次都握手</p>
+    </div>
+  </div>
+
+  <div class="ps-card">
+    <div class="problem">
+      <span class="label">1.0 的核心问题</span>
+      <p><strong>没有 Host 首部</strong> — 一个 IP 只能托管一个网站</p>
+    </div>
+    <div class="solution">
+      <span class="label">1.1 的解决</span>
+      <p><strong>Host 首部变为必需</strong> — 一台服务器可以根据 Host 头路由到不同的网站。Nginx 的 <code>server_name</code>、K8s Ingress 的 <code>host</code> 都依赖此特性</p>
+    </div>
+  </div>
+
+  <div class="ps-card">
+    <div class="problem">
+      <span class="label">1.0 的核心问题</span>
+      <p><strong>缓存粗糙</strong> — 只有 Expires（绝对时间，不可靠）</p>
+    </div>
+    <div class="solution">
+      <span class="label">1.1 的解决</span>
+      <p><strong>完善的缓存控制</strong> — <code>Cache-Control</code>（相对时间 max-age）、<code>ETag</code>（内容指纹）、条件请求（<code>If-None-Match</code> / <code>If-Modified-Since</code>）</p>
+    </div>
+  </div>
+
+  <div class="ps-card">
+    <div class="problem">
+      <span class="label">1.0 的核心问题</span>
+      <p><strong>不支持断点续传</strong></p>
+    </div>
+    <div class="solution">
+      <span class="label">1.1 的解决</span>
+      <p><strong>Range 请求</strong> — <code>Range: bytes=500-999</code>，支持请求资源的某一部分。断点续传、视频拖动播放都依赖此特性</p>
+    </div>
+  </div>
+
+  <h3>持久连接原理详解</h3>
+  <p>持久连接是 HTTP/1.1 最重要的改进。它的核心思想极其简单：<strong>TCP 连接建立后不立即关闭，等待后续请求复用</strong>。在 HTTP/1.0 中，你需要显式添加 <code>Connection: keep-alive</code> 头来请求连接复用（非标准扩展）；在 HTTP/1.1 中，持久连接是<strong>默认行为</strong>——你需要显式发 <code>Connection: close</code> 来关闭连接。</p>
+
+  <div class="diagram-wrap">
+    <svg viewBox="0 0 800 350" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <marker id="a11r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+          <path d="M1 2L9 5L1 8" fill="none" stroke="#3b82f6" stroke-width="1.5" stroke-linecap="round"/>
+        </marker>
+        <marker id="a11l" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+          <path d="M9 2L1 5L9 8" fill="none" stroke="#22c55e" stroke-width="1.5" stroke-linecap="round"/>
+        </marker>
+      </defs>
+      <!-- 两端 -->
+      <rect x="50" y="10" width="100" height="34" rx="8" class="fill-blue stroke-blue" stroke-width="1"/>
+      <text x="100" y="32" text-anchor="middle" class="t-blue" font-size="11" font-weight="700">客户端</text>
+      <rect x="600" y="10" width="100" height="34" rx="8" class="fill-green stroke-green" stroke-width="1"/>
+      <text x="650" y="32" text-anchor="middle" class="t-green" font-size="11" font-weight="700">服务器</text>
+      <line x1="100" y1="44" x2="100" y2="330" stroke="#4a6080" stroke-width="0.5" stroke-dasharray="4 3"/>
+      <line x1="650" y1="44" x2="650" y2="330" stroke="#4a6080" stroke-width="0.5" stroke-dasharray="4 3"/>
+
+      <!-- TCP 握手 -->
+      <rect x="125" y="56" width="500" height="22" rx="4" class="fill-gray stroke-gray" stroke-width="0.5"/>
+      <text x="375" y="72" text-anchor="middle" class="t-muted" font-size="10">TCP 三次握手（仅此一次！）</text>
+
+      <!-- 请求 1 -->
+      <line x1="115" y1="100" x2="635" y2="100" stroke="#3b82f6" stroke-width="1" marker-end="url(#a11r)"/>
+      <text x="375" y="94" text-anchor="middle" class="t-blue" font-size="10" font-weight="600">GET /page.html HTTP/1.1</text>
+      <line x1="635" y1="118" x2="115" y2="118" stroke="#22c55e" stroke-width="1" marker-end="url(#a11l)"/>
+      <text x="375" y="134" text-anchor="middle" class="t-green" font-size="10">200 OK (HTML)</text>
+
+      <!-- 请求 2 -->
+      <line x1="115" y1="156" x2="635" y2="156" stroke="#3b82f6" stroke-width="1" marker-end="url(#a11r)"/>
+      <text x="375" y="150" text-anchor="middle" class="t-blue" font-size="10" font-weight="600">GET /style.css HTTP/1.1</text>
+      <line x1="635" y1="174" x2="115" y2="174" stroke="#22c55e" stroke-width="1" marker-end="url(#a11l)"/>
+      <text x="375" y="190" text-anchor="middle" class="t-green" font-size="10">200 OK (CSS)</text>
+
+      <!-- 请求 3 -->
+      <line x1="115" y1="212" x2="635" y2="212" stroke="#3b82f6" stroke-width="1" marker-end="url(#a11r)"/>
+      <text x="375" y="206" text-anchor="middle" class="t-blue" font-size="10" font-weight="600">GET /logo.png HTTP/1.1</text>
+      <line x1="635" y1="230" x2="115" y2="230" stroke="#22c55e" stroke-width="1" marker-end="url(#a11l)"/>
+      <text x="375" y="246" text-anchor="middle" class="t-green" font-size="10">200 OK (Image)</text>
+
+      <!-- 连接复用括号 -->
+      <line x1="700" y1="56" x2="720" y2="56" stroke="#22c55e" stroke-width="1"/>
+      <line x1="720" y1="56" x2="720" y2="246" stroke="#22c55e" stroke-width="1"/>
+      <line x1="700" y1="246" x2="720" y2="246" stroke="#22c55e" stroke-width="1"/>
+      <text x="735" y="148" class="t-green" font-size="10" font-weight="600" transform="rotate(90,735,148)">同一个 TCP 连接</text>
+
+      <!-- 对比数据 -->
+      <rect x="50" y="268" width="650" height="52" rx="10" class="fill-card" stroke="#22c55e" stroke-width="0.5"/>
+      <text x="375" y="289" text-anchor="middle" class="t-primary" font-size="11" font-weight="700">性能提升量化</text>
+      <text x="375" y="308" text-anchor="middle" class="t-secondary" font-size="10">同样 20 个资源，TCP 握手从 20 次降为 1 次 → 节省 19 × 1.5 RTT = 28.5 RTT ≈ 5.7 秒（跨洋场景）</text>
+    </svg>
+    <div class="diagram-caption">HTTP/1.1 持久连接 — 一个 TCP 连接复用所有请求，TCP 握手只需要一次</div>
+  </div>
+
+  <h3>管道化（Pipelining）——理想很丰满，现实很骨感</h3>
+  <p>HTTP/1.1 还设计了<strong>管道化</strong>机制：客户端可以不等前一个响应返回就发送下一个请求，多个请求"排队"发出。理论上这能进一步减少等待时间——但有一个致命的限制：<strong>响应必须按照请求的顺序返回</strong>。</p>
+  <p>这就导致了<strong>队头阻塞（Head-of-Line Blocking）</strong>：如果第一个请求的响应很慢（比如需要查询数据库），后面所有请求的响应都必须排队等着，即使它们早就准备好了。这就像收费站只有一个通道，前面的车没通过，后面所有车都过不去。</p>
+  <p>由于队头阻塞问题，加上某些代理服务器和中间件不能正确处理管道化请求，<strong>所有主流浏览器最终都放弃了管道化</strong>，默认不启用。</p>
+
+  <div class="diagram-wrap">
+    <svg viewBox="0 0 800 230" xmlns="http://www.w3.org/2000/svg">
+      <!-- 队头阻塞示意 -->
+      <text x="400" y="25" text-anchor="middle" class="t-red" font-size="12" font-weight="700">队头阻塞（Head-of-Line Blocking）</text>
+
+      <!-- 时间轴 -->
+      <line x1="60" y1="55" x2="740" y2="55" stroke="#4a6080" stroke-width="0.5"/>
+      <text x="50" y="58" text-anchor="end" class="t-muted" font-size="9">时间→</text>
+
+      <!-- 请求 A -->
+      <rect x="70" y="70" width="60" height="30" rx="4" class="fill-blue stroke-blue" stroke-width="0.8"/>
+      <text x="100" y="90" text-anchor="middle" class="t-blue" font-size="10" font-weight="600">请求 A</text>
+
+      <!-- 请求 B -->
+      <rect x="140" y="70" width="60" height="30" rx="4" class="fill-green stroke-green" stroke-width="0.8"/>
+      <text x="170" y="90" text-anchor="middle" class="t-green" font-size="10" font-weight="600">请求 B</text>
+
+      <!-- 请求 C -->
+      <rect x="210" y="70" width="60" height="30" rx="4" class="fill-orange stroke-orange" stroke-width="0.8"/>
+      <text x="240" y="90" text-anchor="middle" class="t-orange" font-size="10" font-weight="600">请求 C</text>
+
+      <text x="300" y="90" class="t-muted" font-size="9">← 请求可以连续发出（管道化）</text>
+
+      <!-- 响应 A（很慢） -->
+      <rect x="70" y="120" width="300" height="30" rx="4" class="fill-red stroke-red" stroke-width="0.8"/>
+      <text x="220" y="140" text-anchor="middle" class="t-red" font-size="10" font-weight="600">响应 A（需要查数据库，很慢...）</text>
+
+      <!-- 响应 B（被阻塞） -->
+      <rect x="380" y="120" width="80" height="30" rx="4" class="fill-green stroke-green" stroke-width="0.8"/>
+      <text x="420" y="140" text-anchor="middle" class="t-green" font-size="10">响应 B</text>
+
+      <!-- 响应 C（被阻塞） -->
+      <rect x="470" y="120" width="80" height="30" rx="4" class="fill-orange stroke-orange" stroke-width="0.8"/>
+      <text x="510" y="140" text-anchor="middle" class="t-orange" font-size="10">响应 C</text>
+
+      <!-- 阻塞标注 -->
+      <line x1="370" y1="115" x2="370" y2="155" stroke="#ef4444" stroke-width="1.5" stroke-dasharray="3 2"/>
+      <text x="420" y="170" text-anchor="middle" class="t-red" font-size="9" font-weight="600">B 和 C 明明早就准备好了</text>
+      <text x="420" y="185" text-anchor="middle" class="t-red" font-size="9" font-weight="600">但必须等 A 响应完才能返回！</text>
+
+      <text x="400" y="215" text-anchor="middle" class="t-secondary" font-size="10">这就是 HTTP/1.1 的核心性能瓶颈 — HTTP/2 的多路复用就是为了彻底解决这个问题</text>
+    </svg>
+    <div class="diagram-caption">HTTP/1.1 管道化的队头阻塞问题 — 响应必须按请求顺序返回，慢请求阻塞所有后续响应</div>
+  </div>
+
+  <h3>HTTP/1.1 遗留的核心问题（HTTP/2 要解决的）</h3>
+  <div class="feat-list">
+    <div class="feat-item">
+      <div class="feat-dot" style="background: var(--accent-red);"></div>
+      <div>
+        <h5>应用层队头阻塞</h5>
+        <p>即使用了管道化，响应也必须按序返回。实际上浏览器的解决办法是：对同一域名开 <strong>6 个并行 TCP 连接</strong>（Chrome 的默认值），本质是用更多连接来规避队头阻塞——但每个连接都有独立的握手开销和拥塞窗口。</p>
+      </div>
+    </div>
+    <div class="feat-item">
+      <div class="feat-dot" style="background: var(--accent-red);"></div>
+      <div>
+        <h5>首部冗余——每次都传一大堆重复的文本</h5>
+        <p>HTTP/1.1 的首部是纯文本，而且<strong>每次请求都要完整发送</strong>所有首部。像 <code>Host</code>、<code>User-Agent</code>、<code>Cookie</code>、<code>Accept</code> 这些每次请求几乎一模一样的首部，反复传输浪费了大量带宽。一个典型的请求首部有 700~800 字节，20 个请求就重复传输了约 16KB 的冗余数据。对移动网络来说，这很浪费。</p>
+      </div>
+    </div>
+    <div class="feat-item">
+      <div class="feat-dot" style="background: var(--accent-red);"></div>
+      <div>
+        <h5>纯文本协议——解析效率低</h5>
+        <p>HTTP/1.x 是纯文本协议——对人类友好（可以直接用 telnet 发请求），但对机器不友好。文本解析比二进制解析慢得多，特别是在解析首部字段时需要逐字符扫描寻找冒号和换行符。</p>
+      </div>
+    </div>
+    <div class="feat-item">
+      <div class="feat-dot" style="background: var(--accent-red);"></div>
+      <div>
+        <h5>客户端只能被动请求</h5>
+        <p>服务器不能主动向客户端推送资源。即使服务器知道客户端马上就会请求某个 CSS 文件，也只能等客户端解析完 HTML 后再来请求。</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="note tip">
+    <h5>前端工程师的"1.1 性能优化黑科技"</h5>
+    <p>在 HTTP/2 出现之前，前端工程师们发明了大量 hack 来规避 HTTP/1.1 的限制。这些技巧在 HTTP/2 时代反而<strong>变成了反模式</strong>：</p>
+    <p><strong>域名分片（Domain Sharding）</strong>——把资源分散到 img1.example.com、img2.example.com 等多个子域名上，突破浏览器"同一域名最多 6 个并行连接"的限制。在 HTTP/2 下不需要了，因为一个连接就能并行传输所有资源。</p>
+    <p><strong>CSS/JS 合并</strong>——把多个 CSS/JS 文件合并为一个，减少请求数。在 HTTP/2 下不需要了，因为多个小文件的传输效率和一个大文件相当。</p>
+    <p><strong>雪碧图（CSS Sprites）</strong>——把多个小图片合并到一张大图，用 CSS 背景定位显示。在 HTTP/2 下不需要了。</p>
+    <p><strong>内联资源（Data URI）</strong>——把小图片用 Base64 编码内嵌到 HTML/CSS 中。在 HTTP/2 下不需要了。</p>
+  </div>
+</section>
+
+<div class="sep"></div>
+
+<!-- ═══════════════════════════════════════════ HTTP/2 ═══════════════════════════════════════════ -->
+<section id="v2" class="version-section">
+  <div class="ver-header">
+    <span class="ver-tag" style="background:rgba(59,130,246,0.1); color:#3b82f6;">HTTP/2</span>
+    <h2>二进制革命</h2>
+    <span class="ver-year">RFC 7540 · 2015 年（基于 Google SPDY 协议）</span>
+  </div>
+
+  <p>HTTP/2 是 HTTP 协议 18 年来最大的一次跨代升级。它由 Google 在其 SPDY 协议的基础上发展而来（SPDY 于 2009 年发布，被 Chrome 率先支持，证明了其设计的可行性后被 IETF 标准化为 HTTP/2）。HTTP/2 <strong>完全保持了 HTTP 的语义不变</strong>——方法、状态码、首部、URI 全部一样——但彻底重新设计了数据在传输层的组织方式。</p>
+
+  <h3>核心概念：流、消息、帧</h3>
+  <p>理解 HTTP/2 的关键是理解三个概念的层级关系：</p>
+  <p><strong>帧（Frame）</strong>是 HTTP/2 通信的最小单元。每个帧都有固定的 9 字节头部，包含帧长度、类型、标志位和<strong>流标识符</strong>。帧类型包括 HEADERS 帧（传输首部）、DATA 帧（传输数据）、SETTINGS 帧（连接配置）等共 10 种。</p>
+  <p><strong>消息（Message）</strong>对应一个完整的 HTTP 请求或响应，由一个或多个帧组成。例如一个请求消息 = 1 个 HEADERS 帧 + N 个 DATA 帧。</p>
+  <p><strong>流（Stream）</strong>是连接中的一个虚拟通道，每个流有唯一的 ID。一个流承载一对请求-响应消息。多个流可以在同一个 TCP 连接上<strong>交错传输帧</strong>——这就是多路复用的基础。</p>
+
+  <div class="diagram-wrap">
+    <svg viewBox="0 0 800 380" xmlns="http://www.w3.org/2000/svg">
+      <!-- TCP 连接管道 -->
+      <rect x="30" y="15" width="740" height="110" rx="14" fill="none" stroke="#3b82f6" stroke-width="1.5"/>
+      <text x="400" y="38" text-anchor="middle" class="t-blue" font-size="13" font-weight="700">单个 TCP 连接</text>
+
+      <!-- 帧的交错传输 -->
+      <rect x="55" y="50" width="65" height="24" rx="4" class="fill-blue stroke-blue" stroke-width="0.8"/>
+      <text x="87" y="67" text-anchor="middle" class="t-blue" font-size="9" font-weight="600">流1 HEADERS</text>
+
+      <rect x="128" y="50" width="55" height="24" rx="4" class="fill-green stroke-green" stroke-width="0.8"/>
+      <text x="155" y="67" text-anchor="middle" class="t-green" font-size="9" font-weight="600">流3 HDR</text>
+
+      <rect x="191" y="50" width="55" height="24" rx="4" class="fill-blue stroke-blue" stroke-width="0.8"/>
+      <text x="218" y="67" text-anchor="middle" class="t-blue" font-size="9" font-weight="600">流1 DATA</text>
+
+      <rect x="254" y="50" width="65" height="24" rx="4" class="fill-orange stroke-orange" stroke-width="0.8"/>
+      <text x="286" y="67" text-anchor="middle" class="t-orange" font-size="9" font-weight="600">流5 HEADERS</text>
+
+      <rect x="327" y="50" width="55" height="24" rx="4" class="fill-green stroke-green" stroke-width="0.8"/>
+      <text x="354" y="67" text-anchor="middle" class="t-green" font-size="9" font-weight="600">流3 DATA</text>
+
+      <rect x="390" y="50" width="55" height="24" rx="4" class="fill-blue stroke-blue" stroke-width="0.8"/>
+      <text x="417" y="67" text-anchor="middle" class="t-blue" font-size="9" font-weight="600">流1 DATA</text>
+
+      <rect x="453" y="50" width="55" height="24" rx="4" class="fill-orange stroke-orange" stroke-width="0.8"/>
+      <text x="480" y="67" text-anchor="middle" class="t-orange" font-size="9" font-weight="600">流5 DATA</text>
+
+      <rect x="516" y="50" width="55" height="24" rx="4" class="fill-green stroke-green" stroke-width="0.8"/>
+      <text x="543" y="67" text-anchor="middle" class="t-green" font-size="9" font-weight="600">流3 DATA</text>
+
+      <rect x="579" y="50" width="55" height="24" rx="4" class="fill-blue stroke-blue" stroke-width="0.8"/>
+      <text x="606" y="67" text-anchor="middle" class="t-blue" font-size="9" font-weight="600">流1 DATA</text>
+
+      <rect x="642" y="50" width="55" height="24" rx="4" class="fill-orange stroke-orange" stroke-width="0.8"/>
+      <text x="669" y="67" text-anchor="middle" class="t-orange" font-size="9" font-weight="600">流5 DATA</text>
+
+      <text x="400" y="102" text-anchor="middle" class="t-secondary" font-size="10">不同流的帧在同一个 TCP 连接上<tspan class="t-primary" font-weight="600">交错传输</tspan> — 每个帧都带有流 ID，接收端按 ID 重新组装</text>
+
+      <!-- 下方：三个流的分解视图 -->
+      <text x="400" y="148" text-anchor="middle" class="t-primary" font-size="12" font-weight="700">接收端按流 ID 将帧重组为完整消息</text>
+
+      <!-- 流 1 -->
+      <rect x="40" y="168" width="220" height="65" rx="10" class="fill-blue" stroke="#3b82f6" stroke-width="0.8"/>
+      <text x="150" y="188" text-anchor="middle" class="t-blue" font-size="11" font-weight="700">流 1 (Stream ID: 1)</text>
+      <text x="150" y="205" text-anchor="middle" class="t-secondary" font-size="9">GET /index.html</text>
+      <text x="150" y="222" text-anchor="middle" class="t-muted" font-size="9">HEADERS + 3 个 DATA 帧 → 完整响应</text>
+
+      <!-- 流 3 -->
+      <rect x="280" y="168" width="220" height="65" rx="10" class="fill-green" stroke="#22c55e" stroke-width="0.8"/>
+      <text x="390" y="188" text-anchor="middle" class="t-green" font-size="11" font-weight="700">流 3 (Stream ID: 3)</text>
+      <text x="390" y="205" text-anchor="middle" class="t-secondary" font-size="9">GET /style.css</text>
+      <text x="390" y="222" text-anchor="middle" class="t-muted" font-size="9">HEADERS + 2 个 DATA 帧 → 完整响应</text>
+
+      <!-- 流 5 -->
+      <rect x="520" y="168" width="220" height="65" rx="10" class="fill-orange" stroke="#f97316" stroke-width="0.8"/>
+      <text x="630" y="188" text-anchor="middle" class="t-orange" font-size="11" font-weight="700">流 5 (Stream ID: 5)</text>
+      <text x="630" y="205" text-anchor="middle" class="t-secondary" font-size="9">GET /logo.png</text>
+      <text x="630" y="222" text-anchor="middle" class="t-muted" font-size="9">HEADERS + 2 个 DATA 帧 → 完整响应</text>
+
+      <!-- 核心要点 -->
+      <rect x="40" y="260" width="700" height="100" rx="12" class="fill-card" stroke="#3b82f6" stroke-width="0.5"/>
+      <text x="390" y="284" text-anchor="middle" class="t-blue" font-size="12" font-weight="700">多路复用为什么能彻底解决队头阻塞？</text>
+      <text x="60" y="308" class="t-secondary" font-size="10">HTTP/1.1：响应 B 必须等响应 A 完全传完才能开始 → 慢请求阻塞所有后续请求</text>
+      <text x="60" y="328" class="t-secondary" font-size="10">HTTP/2：响应 A 的帧和响应 B 的帧交错发送 → A 再慢也不影响 B → <tspan class="t-green" font-weight="600">应用层队头阻塞彻底消除</tspan></text>
+      <text x="60" y="348" class="t-secondary" font-size="10">客户端发送的流 ID 为奇数(1,3,5...)，服务器推送的为偶数(2,4,6...)，ID=0 用于连接控制帧</text>
+    </svg>
+    <div class="diagram-caption">HTTP/2 多路复用原理 — 帧是最小传输单元，流是逻辑通道，同一连接上帧交错传输、按流 ID 重组</div>
+  </div>
+
+  <h3>HPACK 首部压缩</h3>
+  <p>HTTP/2 用 <strong>HPACK</strong> 算法替代了 HTTP/1.x 的纯文本首部传输。HPACK 的压缩原理基于两个核心机制：</p>
+  <p><strong>静态表（Static Table）</strong>：预定义了 61 个最常见的首部键值对。例如 <code>:method: GET</code> 的索引号是 2，<code>:status: 200</code> 的索引号是 8。发送这些首部时只需要发 1 个字节的索引号，而不是完整的文本。</p>
+  <p><strong>动态表（Dynamic Table）</strong>：连接建立后，双方各维护一张动态表。第一次发送的新首部（如你的自定义 <code>Authorization: Bearer xxx</code>）会被添加到动态表中，后续请求再发送相同首部时只需要引用索引号。这对于 Cookie 这种很长但每次都一样的首部特别有效。</p>
+
+  <div class="diagram-wrap">
+    <svg viewBox="0 0 800 200" xmlns="http://www.w3.org/2000/svg">
+      <!-- 第一次请求 -->
+      <rect x="30" y="10" width="340" height="80" rx="10" class="fill-red" stroke="#ef4444" stroke-width="0.8"/>
+      <text x="200" y="32" text-anchor="middle" class="t-red" font-size="11" font-weight="700">HTTP/1.1 — 每次都完整发送</text>
+      <text x="45" y="52" font-size="9" class="mono t-secondary">Host: api.bandwidth.com (22 bytes)</text>
+      <text x="45" y="66" font-size="9" class="mono t-secondary">Cookie: session=abc123def456... (86 bytes)</text>
+      <text x="45" y="80" font-size="9" class="mono t-secondary">User-Agent: Python/3.11 requests/2.31 (38 bytes)</text>
+
+      <!-- HPACK -->
+      <rect x="400" y="10" width="370" height="80" rx="10" class="fill-green" stroke="#22c55e" stroke-width="0.8"/>
+      <text x="585" y="32" text-anchor="middle" class="t-green" font-size="11" font-weight="700">HTTP/2 HPACK — 首次发送后索引化</text>
+      <text x="415" y="52" font-size="9" class="mono t-secondary">:method GET → 索引 2 (1 byte)</text>
+      <text x="415" y="66" font-size="9" class="mono t-secondary">host → 索引 62 (1 byte) ← 动态表</text>
+      <text x="415" y="80" font-size="9" class="mono t-secondary">cookie → 索引 63 (1 byte) ← 动态表</text>
+
+      <!-- 效果对比 -->
+      <rect x="30" y="110" width="740" height="70" rx="10" class="fill-card" stroke="#4a6080" stroke-width="0.5"/>
+      <text x="400" y="132" text-anchor="middle" class="t-primary" font-size="11" font-weight="700">压缩效果量化</text>
+      <text x="400" y="155" text-anchor="middle" class="t-secondary" font-size="10">典型的 HTTP 请求首部约 700~800 字节 → HPACK 压缩后首次约 300 字节，后续重复首部仅需 <tspan class="t-green" font-weight="700">几个字节</tspan></text>
+      <text x="400" y="172" text-anchor="middle" class="t-secondary" font-size="10">整体首部大小减少 85%~90% — 对移动网络和大量 API 调用的场景效果显著</text>
+    </svg>
+    <div class="diagram-caption">HPACK 首部压缩 — 静态表索引常见首部，动态表索引会话中的重复首部</div>
+  </div>
+
+
+  <h3>HTTP/2 六大核心特性全景</h3>
+  <p>HTTP/2 相对 HTTP/1.1 的改进不是简单的性能调优，而是重新设计了数据在传输层的组织方式。以下六大特性是 HTTP/2 的完整升级清单，它们相互配合构成了一个统一的协议升级。</p>
+
+  <div class="diagram-wrap">
+    <svg viewBox="0 0 800 380" xmlns="http://www.w3.org/2000/svg">
+      <rect x="30" y="20" width="350" height="100" rx="12" class="fill-blue stroke-blue" stroke-width="1"/>
+      <text x="205" y="48" text-anchor="middle" class="t-blue" font-size="13" font-weight="700">① 二进制分帧层</text>
+      <text x="205" y="70" text-anchor="middle" class="t-secondary" font-size="10">所有传输的最小单元变成"帧"（二进制）</text>
+      <text x="205" y="90" text-anchor="middle" class="t-secondary" font-size="10">是其他所有特性的技术基础</text>
+      <text x="205" y="108" text-anchor="middle" class="t-muted" font-size="9">Binary Framing Layer</text>
+
+      <rect x="400" y="20" width="370" height="100" rx="12" class="fill-teal stroke-teal" stroke-width="1"/>
+      <text x="585" y="48" text-anchor="middle" class="t-teal" font-size="13" font-weight="700">② 多路复用</text>
+      <text x="585" y="70" text-anchor="middle" class="t-secondary" font-size="10">一个 TCP 连接同时承载多个请求-响应</text>
+      <text x="585" y="90" text-anchor="middle" class="t-secondary" font-size="10">彻底消除 HTTP 层队头阻塞</text>
+      <text x="585" y="108" text-anchor="middle" class="t-muted" font-size="9">Multiplexing over Single Connection</text>
+
+      <rect x="30" y="130" width="350" height="100" rx="12" class="fill-green stroke-green" stroke-width="1"/>
+      <text x="205" y="158" text-anchor="middle" class="t-green" font-size="13" font-weight="700">③ HPACK 首部压缩</text>
+      <text x="205" y="180" text-anchor="middle" class="t-secondary" font-size="10">静态表 + 动态表 + Huffman 编码</text>
+      <text x="205" y="200" text-anchor="middle" class="t-secondary" font-size="10">首部大小减少 85%~90%</text>
+      <text x="205" y="218" text-anchor="middle" class="t-muted" font-size="9">Header Compression (HPACK)</text>
+
+      <rect x="400" y="130" width="370" height="100" rx="12" class="fill-purple stroke-purple" stroke-width="1"/>
+      <text x="585" y="158" text-anchor="middle" class="t-purple" font-size="13" font-weight="700">④ 服务器推送</text>
+      <text x="585" y="180" text-anchor="middle" class="t-secondary" font-size="10">服务器主动推送客户端将需要的资源</text>
+      <text x="585" y="200" text-anchor="middle" class="t-secondary" font-size="10">(已被 Chrome 105 弃用)</text>
+      <text x="585" y="218" text-anchor="middle" class="t-muted" font-size="9">Server Push</text>
+
+      <rect x="30" y="240" width="350" height="100" rx="12" class="fill-amber stroke-amber" stroke-width="1"/>
+      <text x="205" y="268" text-anchor="middle" class="t-amber" font-size="13" font-weight="700">⑤ 默认安全 (事实 TLS)</text>
+      <text x="205" y="290" text-anchor="middle" class="t-secondary" font-size="10">主流浏览器仅支持 HTTPS 下的 HTTP/2</text>
+      <text x="205" y="310" text-anchor="middle" class="t-secondary" font-size="10">明文 HTTP/2 (h2c) 实际上无法在浏览器中使用</text>
+      <text x="205" y="328" text-anchor="middle" class="t-muted" font-size="9">Secure by Default (TLS Required)</text>
+
+      <rect x="400" y="240" width="370" height="100" rx="12" class="fill-pink stroke-pink" stroke-width="1"/>
+      <text x="585" y="268" text-anchor="middle" class="t-pink" font-size="13" font-weight="700">⑥ ALPN 协议协商</text>
+      <text x="585" y="290" text-anchor="middle" class="t-secondary" font-size="10">在 TLS 握手中顺便协商 HTTP 版本</text>
+      <text x="585" y="310" text-anchor="middle" class="t-secondary" font-size="10">省去一次额外的升级往返</text>
+      <text x="585" y="328" text-anchor="middle" class="t-muted" font-size="9">Application-Layer Protocol Negotiation</text>
+
+      <text x="400" y="370" text-anchor="middle" class="t-muted" font-size="10">六大特性构成一个整体：二进制分帧是基础，在其之上实现多路复用和 HPACK；TLS + ALPN 提供安全通道和版本协商</text>
+    </svg>
+    <div class="diagram-caption">HTTP/2 六大核心特性全景 — 每个特性都针对 HTTP/1.1 的特定痛点</div>
+  </div>
+
+  <h4>① 二进制分帧层（Binary Framing Layer）</h4>
+  <p>这是 HTTP/2 最底层、最根本的改变——<strong>所有 HTTP 消息都被拆分成更小的"帧"（Frame），并以二进制格式传输</strong>。HTTP/1.x 是纯文本协议：你用 <code>telnet</code> 连上服务器，手动敲 <code>GET / HTTP/1.1</code> 回车就能发请求。HTTP/2 不再是文本了——它是严格定义的二进制格式，人类根本看不懂。</p>
+  <p>帧是 HTTP/2 通信的最小单元，固定格式：<strong>9 字节的帧头</strong>加上变长的负载。帧头中包含帧长度、类型、标志位和最关键的<strong>流标识符</strong>（Stream ID）。</p>
+
+  <div class="diagram-wrap">
+    <svg viewBox="0 0 800 290" xmlns="http://www.w3.org/2000/svg">
+      <text x="400" y="25" text-anchor="middle" class="t-primary" font-size="12" font-weight="700">HTTP/2 帧结构 (Frame Format)</text>
+
+      <rect x="40" y="45" width="720" height="46" rx="6" class="fill-blue stroke-blue" stroke-width="0.8"/>
+      <text x="400" y="75" text-anchor="middle" class="t-blue" font-size="11" font-weight="600">9 字节帧头 + N 字节负载 (Payload)</text>
+
+      <rect x="40" y="110" width="180" height="40" rx="4" class="fill-blue stroke-blue" stroke-width="0.6"/>
+      <text x="130" y="127" text-anchor="middle" class="t-blue" font-size="10" font-weight="600">Length (3 bytes)</text>
+      <text x="130" y="142" text-anchor="middle" class="t-muted" font-size="9">负载长度，最大 16MB</text>
+
+      <rect x="230" y="110" width="100" height="40" rx="4" class="fill-teal stroke-teal" stroke-width="0.6"/>
+      <text x="280" y="127" text-anchor="middle" class="t-teal" font-size="10" font-weight="600">Type (1 byte)</text>
+      <text x="280" y="142" text-anchor="middle" class="t-muted" font-size="9">帧类型</text>
+
+      <rect x="340" y="110" width="100" height="40" rx="4" class="fill-green stroke-green" stroke-width="0.6"/>
+      <text x="390" y="127" text-anchor="middle" class="t-green" font-size="10" font-weight="600">Flags (1 byte)</text>
+      <text x="390" y="142" text-anchor="middle" class="t-muted" font-size="9">标志位</text>
+
+      <rect x="450" y="110" width="220" height="40" rx="4" class="fill-orange stroke-orange" stroke-width="0.6"/>
+      <text x="560" y="127" text-anchor="middle" class="t-orange" font-size="10" font-weight="600">Stream ID (31 bits, R=1 bit)</text>
+      <text x="560" y="142" text-anchor="middle" class="t-muted" font-size="9">流标识符</text>
+
+      <rect x="680" y="110" width="80" height="40" rx="4" class="fill-purple stroke-purple" stroke-width="0.6"/>
+      <text x="720" y="127" text-anchor="middle" class="t-purple" font-size="10" font-weight="600">Payload</text>
+      <text x="720" y="142" text-anchor="middle" class="t-muted" font-size="9">帧负载</text>
+
+      <text x="400" y="175" text-anchor="middle" class="t-primary" font-size="11" font-weight="700">常见的 10 种帧类型</text>
+
+      <rect x="40" y="188" width="170" height="26" rx="3" class="fill-blue stroke-blue" stroke-width="0.5"/>
+      <text x="125" y="205" text-anchor="middle" class="t-blue" font-size="10">HEADERS — 传输首部</text>
+      <rect x="220" y="188" width="170" height="26" rx="3" class="fill-blue stroke-blue" stroke-width="0.5"/>
+      <text x="305" y="205" text-anchor="middle" class="t-blue" font-size="10">DATA — 传输主体数据</text>
+      <rect x="400" y="188" width="170" height="26" rx="3" class="fill-teal stroke-teal" stroke-width="0.5"/>
+      <text x="485" y="205" text-anchor="middle" class="t-teal" font-size="10">SETTINGS — 连接配置</text>
+      <rect x="580" y="188" width="180" height="26" rx="3" class="fill-teal stroke-teal" stroke-width="0.5"/>
+      <text x="670" y="205" text-anchor="middle" class="t-teal" font-size="10">WINDOW_UPDATE — 流控</text>
+
+      <rect x="40" y="220" width="170" height="26" rx="3" class="fill-purple stroke-purple" stroke-width="0.5"/>
+      <text x="125" y="237" text-anchor="middle" class="t-purple" font-size="10">PUSH_PROMISE — 服务器推送</text>
+      <rect x="220" y="220" width="170" height="26" rx="3" class="fill-orange stroke-orange" stroke-width="0.5"/>
+      <text x="305" y="237" text-anchor="middle" class="t-orange" font-size="10">RST_STREAM — 终止流</text>
+      <rect x="400" y="220" width="170" height="26" rx="3" class="fill-orange stroke-orange" stroke-width="0.5"/>
+      <text x="485" y="237" text-anchor="middle" class="t-orange" font-size="10">GOAWAY — 关闭连接</text>
+      <rect x="580" y="220" width="180" height="26" rx="3" class="fill-green stroke-green" stroke-width="0.5"/>
+      <text x="670" y="237" text-anchor="middle" class="t-green" font-size="10">PING — 保活探测</text>
+
+      <rect x="40" y="252" width="170" height="26" rx="3" class="fill-green stroke-green" stroke-width="0.5"/>
+      <text x="125" y="269" text-anchor="middle" class="t-green" font-size="10">PRIORITY — 流优先级</text>
+      <rect x="220" y="252" width="170" height="26" rx="3" class="fill-green stroke-green" stroke-width="0.5"/>
+      <text x="305" y="269" text-anchor="middle" class="t-green" font-size="10">CONTINUATION — 首部续帧</text>
+    </svg>
+    <div class="diagram-caption">HTTP/2 帧结构 — 9 字节固定帧头 + 负载，共定义 10 种帧类型</div>
+  </div>
+
+  <p>二进制格式有几个巨大的好处：<strong>解析效率高</strong>——二进制按固定字段解析，不需要像文本那样逐字符扫描寻找分隔符；<strong>消除歧义</strong>——文本协议中的空格、换行、大小写都可能引起解析问题，二进制没有这些；<strong>紧凑</strong>——一个状态码用 7 比特就够了（0-127），而 <code>"200 OK"</code> 这几个字符要占 6 字节；<strong>方便扩展</strong>——新增帧类型只需要分配一个新的 Type 值，不影响现有实现。</p>
+  <p>二进制分帧是 HTTP/2 其他所有特性的<strong>技术基础</strong>。没有帧，就没法实现多路复用（因为文本流无法交错）；没有帧，HPACK 也没法设计（因为它需要依赖帧级别的信息）。</p>
+
+  <h4>② 单一连接上的多路复用（Multiplexing over Single Connection）</h4>
+  <p>这是 HTTP/2 <strong>最重要</strong>的特性。有了二进制分帧作为基础，HTTP/2 可以把多个 HTTP 请求的帧在同一个 TCP 连接上<strong>交错传输</strong>——这就是多路复用。</p>
+  <p>理解多路复用需要理解三个概念的层级关系：</p>
+
+  <div class="diagram-wrap">
+    <svg viewBox="0 0 800 260" xmlns="http://www.w3.org/2000/svg">
+      <rect x="30" y="20" width="740" height="90" rx="12" fill="none" stroke="#3b82f6" stroke-width="1"/>
+      <text x="50" y="40" class="t-blue" font-size="11" font-weight="700">Connection (连接)</text>
+      <text x="50" y="55" class="t-muted" font-size="9">一个物理 TCP 连接</text>
+
+      <rect x="60" y="65" width="200" height="35" rx="6" class="fill-green stroke-green" stroke-width="0.8"/>
+      <text x="160" y="85" text-anchor="middle" class="t-green" font-size="10" font-weight="600">Stream 1 (流)</text>
+
+      <rect x="290" y="65" width="200" height="35" rx="6" class="fill-orange stroke-orange" stroke-width="0.8"/>
+      <text x="390" y="85" text-anchor="middle" class="t-orange" font-size="10" font-weight="600">Stream 3 (流)</text>
+
+      <rect x="520" y="65" width="200" height="35" rx="6" class="fill-purple stroke-purple" stroke-width="0.8"/>
+      <text x="620" y="85" text-anchor="middle" class="t-purple" font-size="10" font-weight="600">Stream 5 (流)</text>
+
+      <text x="400" y="134" text-anchor="middle" class="t-primary" font-size="11" font-weight="700">每个流承载一个 Message (消息)，每个消息由多个 Frame (帧) 组成</text>
+
+      <rect x="60" y="150" width="200" height="90" rx="10" class="fill-green" stroke="#22c55e" stroke-width="0.6"/>
+      <text x="160" y="170" text-anchor="middle" class="t-green" font-size="11" font-weight="700">Stream 1 → Message</text>
+      <rect x="80" y="180" width="160" height="16" rx="3" class="fill-blue stroke-blue" stroke-width="0.5"/>
+      <text x="160" y="192" text-anchor="middle" class="t-blue" font-size="9">HEADERS frame</text>
+      <rect x="80" y="200" width="160" height="16" rx="3" class="fill-blue stroke-blue" stroke-width="0.5"/>
+      <text x="160" y="212" text-anchor="middle" class="t-blue" font-size="9">DATA frame</text>
+      <rect x="80" y="220" width="160" height="16" rx="3" class="fill-blue stroke-blue" stroke-width="0.5"/>
+      <text x="160" y="232" text-anchor="middle" class="t-blue" font-size="9">DATA frame</text>
+
+      <rect x="290" y="150" width="200" height="90" rx="10" class="fill-orange" stroke="#f97316" stroke-width="0.6"/>
+      <text x="390" y="170" text-anchor="middle" class="t-orange" font-size="11" font-weight="700">Stream 3 → Message</text>
+      <rect x="310" y="180" width="160" height="16" rx="3" class="fill-blue stroke-blue" stroke-width="0.5"/>
+      <text x="390" y="192" text-anchor="middle" class="t-blue" font-size="9">HEADERS frame</text>
+      <rect x="310" y="200" width="160" height="16" rx="3" class="fill-blue stroke-blue" stroke-width="0.5"/>
+      <text x="390" y="212" text-anchor="middle" class="t-blue" font-size="9">DATA frame</text>
+
+      <rect x="520" y="150" width="200" height="90" rx="10" class="fill-purple" stroke="#a78bfa" stroke-width="0.6"/>
+      <text x="620" y="170" text-anchor="middle" class="t-purple" font-size="11" font-weight="700">Stream 5 → Message</text>
+      <rect x="540" y="180" width="160" height="16" rx="3" class="fill-blue stroke-blue" stroke-width="0.5"/>
+      <text x="620" y="192" text-anchor="middle" class="t-blue" font-size="9">HEADERS frame</text>
+      <rect x="540" y="200" width="160" height="16" rx="3" class="fill-blue stroke-blue" stroke-width="0.5"/>
+      <text x="620" y="212" text-anchor="middle" class="t-blue" font-size="9">DATA frame</text>
+      <rect x="540" y="220" width="160" height="16" rx="3" class="fill-blue stroke-blue" stroke-width="0.5"/>
+      <text x="620" y="232" text-anchor="middle" class="t-blue" font-size="9">DATA frame</text>
+    </svg>
+    <div class="diagram-caption">连接、流、消息、帧的层级关系 — 一个连接可承载多个流，每个流承载一个消息，每个消息由多个帧组成</div>
+  </div>
+
+  <p><strong>关键点</strong>：所有这些帧在同一个 TCP 连接上<strong>交错发送</strong>——流 1 的 HEADERS 帧发出后，不用等它的 DATA 帧全部发完，可以紧接着发流 3 的 HEADERS 帧。接收方根据每个帧的 Stream ID 把帧重新组装成对应的消息。</p>
+
+  <div class="note tip">
+    <h5>流 ID 的编号规则</h5>
+    <p><strong>客户端发起的流</strong>：Stream ID 为<strong>奇数</strong>（1, 3, 5, 7...），且必须递增。</p>
+    <p><strong>服务器推送的流</strong>：Stream ID 为<strong>偶数</strong>（2, 4, 6...）。</p>
+    <p><strong>Stream ID = 0</strong>：保留给连接级控制帧（如 SETTINGS、PING、GOAWAY），这些帧不属于任何具体的流。</p>
+    <p>这种奇偶分配避免了客户端和服务器同时创建流时的 ID 冲突。ID 用完（31位，约 10 亿个流）时连接必须关闭重建，但实际场景下根本用不完。</p>
+  </div>
+
+  <h4>③ 首部压缩 HPACK（Header Compression）</h4>
+  <p>HTTP/1.1 的首部是<strong>纯文本</strong>，而且<strong>每次请求都要完整发送</strong>所有首部。像 <code>Host</code>、<code>User-Agent</code>、<code>Cookie</code>、<code>Accept</code> 这些几乎每次都一样的首部反复传输，浪费大量带宽。一个典型的请求首部有 700~800 字节，20 个请求就重复传输了约 16KB 冗余数据。</p>
+  <p>HPACK（RFC 7541）是 HTTP/2 专门为首部压缩设计的算法，基于三个核心机制：</p>
+
+  <div class="diagram-wrap">
+    <svg viewBox="0 0 800 420" xmlns="http://www.w3.org/2000/svg">
+      <text x="400" y="25" text-anchor="middle" class="t-primary" font-size="13" font-weight="700">HPACK 的三大压缩机制</text>
+
+      <rect x="30" y="45" width="240" height="120" rx="10" class="fill-blue stroke-blue" stroke-width="1"/>
+      <text x="150" y="68" text-anchor="middle" class="t-blue" font-size="12" font-weight="700">① 静态表</text>
+      <text x="150" y="84" text-anchor="middle" class="t-secondary" font-size="10">(Static Table)</text>
+      <text x="150" y="104" text-anchor="middle" class="t-muted" font-size="9">预定义的 61 个常见首部</text>
+      <text x="150" y="120" text-anchor="middle" class="t-muted" font-size="9">:method: GET → 索引 2</text>
+      <text x="150" y="134" text-anchor="middle" class="t-muted" font-size="9">:status: 200 → 索引 8</text>
+      <text x="150" y="148" text-anchor="middle" class="t-muted" font-size="9">accept-encoding: gzip → 16</text>
+
+      <rect x="290" y="45" width="240" height="120" rx="10" class="fill-green stroke-green" stroke-width="1"/>
+      <text x="410" y="68" text-anchor="middle" class="t-green" font-size="12" font-weight="700">② 动态表</text>
+      <text x="410" y="84" text-anchor="middle" class="t-secondary" font-size="10">(Dynamic Table)</text>
+      <text x="410" y="104" text-anchor="middle" class="t-muted" font-size="9">连接期间动态建立</text>
+      <text x="410" y="120" text-anchor="middle" class="t-muted" font-size="9">首次: Cookie: abc... (86字节)</text>
+      <text x="410" y="134" text-anchor="middle" class="t-muted" font-size="9">→ 加入动态表，索引 62</text>
+      <text x="410" y="148" text-anchor="middle" class="t-muted" font-size="9">后续: 索引 62 (1字节)</text>
+
+      <rect x="550" y="45" width="220" height="120" rx="10" class="fill-purple stroke-purple" stroke-width="1"/>
+      <text x="660" y="68" text-anchor="middle" class="t-purple" font-size="12" font-weight="700">③ Huffman 编码</text>
+      <text x="660" y="84" text-anchor="middle" class="t-secondary" font-size="10">(Huffman Coding)</text>
+      <text x="660" y="104" text-anchor="middle" class="t-muted" font-size="9">常用字符用短编码</text>
+      <text x="660" y="120" text-anchor="middle" class="t-muted" font-size="9">罕见字符用长编码</text>
+      <text x="660" y="134" text-anchor="middle" class="t-muted" font-size="9">对表外的字符串值</text>
+      <text x="660" y="148" text-anchor="middle" class="t-muted" font-size="9">再压缩 30%~50%</text>
+
+      <text x="400" y="195" text-anchor="middle" class="t-primary" font-size="11" font-weight="700">编码方式示例 — 7.1 位索引查找 + 字面量编码</text>
+
+      <rect x="30" y="210" width="370" height="30" rx="4" class="fill-card" stroke="#4a6080" stroke-width="0.5"/>
+      <text x="45" y="229" font-size="10" class="mono t-secondary">:method: GET (在静态表)</text>
+      <text x="370" y="229" text-anchor="end" font-size="10" class="mono t-blue">→ 1000 0010 (1 byte)</text>
+
+      <rect x="30" y="248" width="370" height="30" rx="4" class="fill-card" stroke="#4a6080" stroke-width="0.5"/>
+      <text x="45" y="267" font-size="10" class="mono t-secondary">host: api.example.com (新增到动态表)</text>
+      <text x="370" y="267" text-anchor="end" font-size="10" class="mono t-green">→ 首次 ~20 bytes</text>
+
+      <rect x="30" y="286" width="370" height="30" rx="4" class="fill-card" stroke="#4a6080" stroke-width="0.5"/>
+      <text x="45" y="305" font-size="10" class="mono t-secondary">host: api.example.com (再次发送)</text>
+      <text x="370" y="305" text-anchor="end" font-size="10" class="mono t-green">→ 1 byte (索引 62)</text>
+
+      <rect x="410" y="210" width="360" height="106" rx="10" class="fill-card" stroke="#4a6080" stroke-width="0.5"/>
+      <text x="590" y="232" text-anchor="middle" class="t-primary" font-size="11" font-weight="700">整体压缩效果</text>
+      <text x="590" y="254" text-anchor="middle" class="t-secondary" font-size="10">首次请求：~700 bytes → ~300 bytes (57%)</text>
+      <text x="590" y="274" text-anchor="middle" class="t-secondary" font-size="10">重复请求：~700 bytes → &lt;50 bytes (93%)</text>
+      <text x="590" y="294" text-anchor="middle" class="t-green" font-size="10" font-weight="600">平均压缩率 85%~90%</text>
+
+      <rect x="30" y="332" width="740" height="74" rx="10" class="fill-amber" stroke="#f59e0b" stroke-width="0.6"/>
+      <text x="400" y="354" text-anchor="middle" class="t-amber" font-size="11" font-weight="700">HPACK 的安全隐患：CRIME / BREACH 攻击</text>
+      <text x="60" y="376" class="t-secondary" font-size="10">压缩会泄露信息 — 攻击者通过观察压缩后的首部大小变化，可以推测 Cookie 或 CSRF Token 的内容。</text>
+      <text x="60" y="394" class="t-secondary" font-size="10">HPACK 设计时已考虑此问题：静态表不可变 + 敏感字段可标记"不索引"(Never Indexed) 防止写入动态表。</text>
+    </svg>
+    <div class="diagram-caption">HPACK 三层压缩机制 — 静态表索引公共首部 + 动态表索引会话内首部 + Huffman 编码字符串值</div>
+  </div>
+
+  <h4>④ 服务器推送（Server Push）</h4>
+  <p>HTTP/1.1 及之前版本，客户端是完全被动的——必须先请求 HTML，解析发现需要 CSS，再请求 CSS；发现需要 JS，再请求 JS。即使服务器知道客户端马上就会请求这些资源，也无能为力，必须等客户端自己来要。</p>
+  <p>HTTP/2 引入了<strong>服务器推送</strong>机制：服务器可以在客户端请求 HTML 时，<strong>主动把 CSS、JS、图片一起推送过去</strong>，这些资源被缓存在客户端。当浏览器解析 HTML 后发现需要这些资源时，直接从本地缓存读取，省去了一次请求往返。</p>
+
+  <div class="diagram-wrap">
+    <svg viewBox="0 0 800 440" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <marker id="arrSPR" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+          <path d="M1 2L9 5L1 8" fill="none" stroke="#3b82f6" stroke-width="1.5" stroke-linecap="round"/>
+        </marker>
+        <marker id="arrSPL" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+          <path d="M9 2L1 5L9 8" fill="none" stroke="#22c55e" stroke-width="1.5" stroke-linecap="round"/>
+        </marker>
+        <marker id="arrPush" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+          <path d="M9 2L1 5L9 8" fill="none" stroke="#a78bfa" stroke-width="1.5" stroke-linecap="round"/>
+        </marker>
+      </defs>
+
+      <text x="200" y="22" text-anchor="middle" class="t-red" font-size="12" font-weight="700">HTTP/1.1 — 被动拉取</text>
+      <text x="600" y="22" text-anchor="middle" class="t-green" font-size="12" font-weight="700">HTTP/2 — 主动推送</text>
+
+      <rect x="30" y="40" width="340" height="380" rx="12" fill="none" stroke="#ef4444" stroke-width="0.8" stroke-dasharray="5 3"/>
+      <rect x="430" y="40" width="340" height="380" rx="12" fill="none" stroke="#22c55e" stroke-width="0.8" stroke-dasharray="5 3"/>
+
+      <rect x="50" y="55" width="80" height="28" rx="4" class="fill-blue stroke-blue" stroke-width="0.6"/>
+      <text x="90" y="73" text-anchor="middle" class="t-blue" font-size="10">Client</text>
+      <rect x="270" y="55" width="80" height="28" rx="4" class="fill-teal stroke-teal" stroke-width="0.6"/>
+      <text x="310" y="73" text-anchor="middle" class="t-teal" font-size="10">Server</text>
+      <line x1="90" y1="83" x2="90" y2="400" stroke="#566a88" stroke-width="0.4" stroke-dasharray="4 3"/>
+      <line x1="310" y1="83" x2="310" y2="400" stroke="#566a88" stroke-width="0.4" stroke-dasharray="4 3"/>
+
+      <line x1="100" y1="105" x2="300" y2="105" stroke="#3b82f6" stroke-width="1" marker-end="url(#arrSPR)"/>
+      <text x="200" y="100" text-anchor="middle" class="t-secondary" font-size="10">GET /index.html</text>
+      <line x1="300" y1="130" x2="100" y2="130" stroke="#22c55e" stroke-width="1" marker-end="url(#arrSPL)"/>
+      <text x="200" y="125" text-anchor="middle" class="t-secondary" font-size="10">200 OK (HTML)</text>
+      <text x="105" y="148" class="t-muted" font-size="9">浏览器解析 HTML → 发现需要 style.css</text>
+      <line x1="100" y1="170" x2="300" y2="170" stroke="#3b82f6" stroke-width="1" marker-end="url(#arrSPR)"/>
+      <text x="200" y="165" text-anchor="middle" class="t-secondary" font-size="10">GET /style.css</text>
+      <line x1="300" y1="195" x2="100" y2="195" stroke="#22c55e" stroke-width="1" marker-end="url(#arrSPL)"/>
+      <text x="200" y="190" text-anchor="middle" class="t-secondary" font-size="10">200 OK (CSS)</text>
+      <text x="105" y="215" class="t-muted" font-size="9">解析 CSS → 发现需要 bg.png</text>
+      <line x1="100" y1="240" x2="300" y2="240" stroke="#3b82f6" stroke-width="1" marker-end="url(#arrSPR)"/>
+      <text x="200" y="235" text-anchor="middle" class="t-secondary" font-size="10">GET /bg.png</text>
+      <line x1="300" y1="265" x2="100" y2="265" stroke="#22c55e" stroke-width="1" marker-end="url(#arrSPL)"/>
+      <text x="200" y="260" text-anchor="middle" class="t-secondary" font-size="10">200 OK (PNG)</text>
+      <text x="200" y="305" text-anchor="middle" class="t-red" font-size="10" font-weight="600">3 次请求 = 3 次 RTT</text>
+      <text x="200" y="325" text-anchor="middle" class="t-secondary" font-size="9">每个资源都要等浏览器"发现"后再请求</text>
+
+      <rect x="450" y="55" width="80" height="28" rx="4" class="fill-blue stroke-blue" stroke-width="0.6"/>
+      <text x="490" y="73" text-anchor="middle" class="t-blue" font-size="10">Client</text>
+      <rect x="670" y="55" width="80" height="28" rx="4" class="fill-teal stroke-teal" stroke-width="0.6"/>
+      <text x="710" y="73" text-anchor="middle" class="t-teal" font-size="10">Server</text>
+      <line x1="490" y1="83" x2="490" y2="400" stroke="#566a88" stroke-width="0.4" stroke-dasharray="4 3"/>
+      <line x1="710" y1="83" x2="710" y2="400" stroke="#566a88" stroke-width="0.4" stroke-dasharray="4 3"/>
+
+      <line x1="500" y1="105" x2="700" y2="105" stroke="#3b82f6" stroke-width="1" marker-end="url(#arrSPR)"/>
+      <text x="600" y="100" text-anchor="middle" class="t-secondary" font-size="10">GET /index.html</text>
+      <text x="505" y="125" class="t-purple" font-size="9">服务器:"这个页面肯定要 CSS 和图片"</text>
+
+      <line x1="700" y1="150" x2="500" y2="150" stroke="#a78bfa" stroke-width="1" marker-end="url(#arrPush)" stroke-dasharray="3 2"/>
+      <text x="600" y="145" text-anchor="middle" class="t-purple" font-size="10">PUSH_PROMISE: /style.css</text>
+      <line x1="700" y1="170" x2="500" y2="170" stroke="#a78bfa" stroke-width="1" marker-end="url(#arrPush)" stroke-dasharray="3 2"/>
+      <text x="600" y="165" text-anchor="middle" class="t-purple" font-size="10">PUSH_PROMISE: /bg.png</text>
+
+      <line x1="700" y1="205" x2="500" y2="205" stroke="#22c55e" stroke-width="1" marker-end="url(#arrSPL)"/>
+      <text x="600" y="200" text-anchor="middle" class="t-secondary" font-size="10">200 OK (HTML)</text>
+      <line x1="700" y1="225" x2="500" y2="225" stroke="#22c55e" stroke-width="1" marker-end="url(#arrSPL)"/>
+      <text x="600" y="220" text-anchor="middle" class="t-secondary" font-size="10">200 OK (CSS) ← pushed</text>
+      <line x1="700" y1="245" x2="500" y2="245" stroke="#22c55e" stroke-width="1" marker-end="url(#arrSPL)"/>
+      <text x="600" y="240" text-anchor="middle" class="t-secondary" font-size="10">200 OK (PNG) ← pushed</text>
+
+      <text x="505" y="285" class="t-muted" font-size="9">浏览器解析 HTML → 发现需要 style.css</text>
+      <text x="505" y="300" class="t-green" font-size="9">→ 本地已有！直接使用！</text>
+      <text x="600" y="330" text-anchor="middle" class="t-green" font-size="10" font-weight="600">1 次请求完成所有资源</text>
+      <text x="600" y="348" text-anchor="middle" class="t-secondary" font-size="9">服务器提前预判，省去 2 次 RTT</text>
+
+      <text x="400" y="398" text-anchor="middle" class="t-muted" font-size="10">服务器推送先发 PUSH_PROMISE 帧"预告"，再发实际数据 — 客户端可通过 RST_STREAM 拒绝</text>
+    </svg>
+    <div class="diagram-caption">服务器推送工作原理 — 服务器主动发 PUSH_PROMISE + 资源数据，客户端缓存备用</div>
+  </div>
+
+  <div class="note warn">
+    <h5>为什么 Server Push 被弃用了？</h5>
+    <p>理论上很美好，但实际部署有三个大问题：</p>
+    <p><strong>推送策略难设计</strong>：服务器很难准确判断客户端需要什么。如果推错了资源，反而浪费带宽。尤其是 SPA（单页应用）场景下，服务器根本不知道客户端将要用什么。</p>
+    <p><strong>缓存感知困难</strong>：服务器不知道客户端本地是不是已经缓存了这些资源。如果客户端已有缓存，推送就是纯浪费——而服务器又无法提前查询客户端缓存状态。</p>
+    <p><strong>与 HTTP 缓存机制冲突</strong>：推送的资源绕过了客户端的缓存检查（<code>If-None-Match</code>），可能覆盖更新的本地缓存。</p>
+    <p>实际测试显示 Server Push 对性能的提升非常有限，有时甚至是负面的。<strong>Chrome 106（2022 年）正式移除了 HTTP/2 Server Push 支持</strong>，Firefox 也跟进禁用。<code>103 Early Hints</code> 成了替代方案——服务器先返回 103 状态码提示需要的资源，让客户端自己决定要不要预加载。</p>
+  </div>
+
+  <h4>⑤ 默认安全——事实上强制 TLS（Secure by Default）</h4>
+  <p>HTTP/2 协议本身<strong>定义了两种运行方式</strong>：明文 HTTP/2（<code>h2c</code>，即 HTTP/2 cleartext）和加密 HTTP/2（<code>h2</code>，基于 TLS）。但在实际部署中，它变成了"事实上只能用 TLS"。</p>
+  <p>原因是<strong>所有主流浏览器都只实现了 h2（TLS 版本）</strong>——Chrome、Firefox、Safari、Edge 全部拒绝在明文 HTTP 上使用 HTTP/2。这不是协议规范要求，而是厂商统一的商业决定。这背后有三层考虑：</p>
+
+  <div class="feat-list">
+    <div class="feat-item">
+      <div class="feat-dot" style="background: var(--accent-teal);"></div>
+      <div>
+        <h5>推动 Web 全面加密</h5>
+        <p>浏览器厂商希望加速 HTTPS 普及（Google 明确提出 HTTPS Everywhere 战略）。把高性能的 HTTP/2 与 TLS 绑定，相当于告诉网站："想要性能升级？必须上 HTTPS。"</p>
+      </div>
+    </div>
+    <div class="feat-item">
+      <div class="feat-dot" style="background: var(--accent-teal);"></div>
+      <div>
+        <h5>避开中间件干扰</h5>
+        <p>互联网上大量老旧的代理、防火墙、运营商透明代理不理解 HTTP/2 的二进制格式，会对流量进行各种"修改"。加密传输后中间件看不到内容，无法干扰，保证了协议能正确端到端运行。</p>
+      </div>
+    </div>
+    <div class="feat-item">
+      <div class="feat-dot" style="background: var(--accent-teal);"></div>
+      <div>
+        <h5>借助 TLS 协商版本</h5>
+        <p>TLS 握手中的 ALPN 扩展可以顺便协商 HTTP 版本（见下一节），省去了单独的协议升级机制。如果不用 TLS，就要另外设计一套明文升级协议（HTTP Upgrade），部署复杂且容易被中间件破坏。</p>
+      </div>
+    </div>
+  </div>
+
+  <p>所以，虽然 RFC 允许 h2c，<strong>实际的互联网上几乎找不到 h2c 流量</strong>。你的 Nginx 如果想启用 HTTP/2，必须同时配置 TLS 证书：</p>
+
+  <div class="code-wrap">
+    <div class="code-bar"><span class="lang">Nginx</span><span>nginx.conf — HTTP/2 必须配合 TLS</span></div>
+    <pre><code class="language-nginx">server {
+    listen 443 ssl http2;       # ← http2 必须和 ssl 一起用
+    server_name api.bandwidth.com;
+
+    ssl_certificate     /etc/nginx/ssl/cert.pem;
+    ssl_certificate_key /etc/nginx/ssl/key.pem;
+    ssl_protocols       TLSv1.2 TLSv1.3;
+
+    location / {
+        proxy_pass http://127.0.0.1:8000;
+    }
+}
+# 明文 HTTP/2 (h2c) 虽然 Nginx 支持但浏览器不支持，几乎没人用</code></pre>
+  </div>
+
+  <h4>⑥ TLS 期间的协议协商——ALPN（Application-Layer Protocol Negotiation）</h4>
+  <p><strong>ALPN</strong>（RFC 7301）是 TLS 的一个扩展，它让客户端和服务器可以<strong>在 TLS 握手过程中顺便协商要使用的应用层协议</strong>。这个机制极其优雅——不需要额外的往返，不需要独立的协议升级步骤。</p>
+
+  <div class="diagram-wrap">
+    <svg viewBox="0 0 800 340" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <marker id="arrAR" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+          <path d="M1 2L9 5L1 8" fill="none" stroke="#3b82f6" stroke-width="1.5" stroke-linecap="round"/>
+        </marker>
+        <marker id="arrAL" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+          <path d="M9 2L1 5L9 8" fill="none" stroke="#22c55e" stroke-width="1.5" stroke-linecap="round"/>
+        </marker>
+      </defs>
+
+      <rect x="50" y="20" width="120" height="36" rx="6" class="fill-blue stroke-blue" stroke-width="0.8"/>
+      <text x="110" y="43" text-anchor="middle" class="t-blue" font-size="11" font-weight="700">客户端</text>
+      <rect x="630" y="20" width="120" height="36" rx="6" class="fill-teal stroke-teal" stroke-width="0.8"/>
+      <text x="690" y="43" text-anchor="middle" class="t-teal" font-size="11" font-weight="700">服务器</text>
+      <line x1="110" y1="56" x2="110" y2="320" stroke="#566a88" stroke-width="0.4" stroke-dasharray="4 3"/>
+      <line x1="690" y1="56" x2="690" y2="320" stroke="#566a88" stroke-width="0.4" stroke-dasharray="4 3"/>
+
+      <line x1="120" y1="82" x2="680" y2="82" stroke="#3b82f6" stroke-width="1" marker-end="url(#arrAR)"/>
+      <text x="400" y="76" text-anchor="middle" class="t-blue" font-size="11" font-weight="600">ClientHello (TLS 握手第一步)</text>
+      <rect x="180" y="92" width="440" height="54" rx="6" class="fill-card" stroke="#3b82f6" stroke-width="0.5"/>
+      <text x="400" y="110" text-anchor="middle" class="t-secondary" font-size="10">包含 TLS 版本、加密套件列表、SNI、Client Random</text>
+      <text x="400" y="128" text-anchor="middle" class="t-blue" font-size="10" font-weight="600">ALPN 扩展: ["h2", "http/1.1"]</text>
+      <text x="400" y="144" text-anchor="middle" class="t-muted" font-size="9">"我支持这两个协议，按优先级排序"</text>
+
+      <line x1="680" y1="172" x2="120" y2="172" stroke="#22c55e" stroke-width="1" marker-end="url(#arrAL)"/>
+      <text x="400" y="166" text-anchor="middle" class="t-green" font-size="11" font-weight="600">ServerHello</text>
+      <rect x="180" y="182" width="440" height="44" rx="6" class="fill-card" stroke="#22c55e" stroke-width="0.5"/>
+      <text x="400" y="200" text-anchor="middle" class="t-secondary" font-size="10">选定加密套件、Server Random、证书等</text>
+      <text x="400" y="218" text-anchor="middle" class="t-green" font-size="10" font-weight="600">ALPN 扩展: "h2"   ← 选定 HTTP/2</text>
+
+      <rect x="100" y="248" width="600" height="30" rx="6" fill="none" stroke="#1D9E75" stroke-width="1" stroke-dasharray="6 3"/>
+      <text x="400" y="268" text-anchor="middle" class="t-green" font-size="11" font-weight="700">TLS 握手完成 → 立即用 HTTP/2 通信</text>
+
+      <text x="400" y="300" text-anchor="middle" class="t-secondary" font-size="10">关键优势：TLS 握手本来就要发生，ALPN 附带在内，</text>
+      <text x="400" y="316" text-anchor="middle" class="t-secondary" font-size="10">不增加任何额外往返，客户端和服务器在 TLS 完成的那一刻就知道用哪个版本。</text>
+    </svg>
+    <div class="diagram-caption">ALPN 协议协商 — 在 TLS 握手第一步的 ClientHello 中携带支持的协议列表</div>
+  </div>
+
+  <p>ALPN 的精妙之处在于：协议版本协商是"白送"的，不需要额外的网络往返。对比早期 SPDY 用的 NPN（Next Protocol Negotiation）机制，ALPN 由服务器选择协议（而非客户端），更简洁、更高效，已经成为 HTTP/2 和 HTTP/3 版本协商的唯一方式。</p>
+
+  <div class="code-wrap">
+    <div class="code-bar"><span class="lang">Python</span><span>alpn_check.py — 用 Python 检测 ALPN 协商结果</span></div>
+    <pre><code class="language-python">import ssl, socket
+
+def check_alpn(host: str, port: int = 443):
+    """通过 ALPN 检测服务器支持的 HTTP 版本"""
+    ctx = ssl.create_default_context()
+    # 告诉服务器我支持这些协议，按优先级排序
+    ctx.set_alpn_protocols(["h2", "http/1.1"])
+
+    with socket.create_connection((host, port), timeout=5) as sock:
+        with ctx.wrap_socket(sock, server_hostname=host) as ssock:
+            # 获取 TLS 握手结束时 ALPN 协商的结果
+            negotiated = ssock.selected_alpn_protocol()
+            return {
+                "TLS 版本": ssock.version(),
+                "加密套件": ssock.cipher()[0],
+                "ALPN 协商结果": negotiated,   # "h2" 或 "http/1.1"
+            }
+
+for site in ["www.google.com", "www.cloudflare.com", "www.baidu.com"]:
+    print(f"\n═══ {site} ═══")
+    info = check_alpn(site)
+    for k, v in info.items():
+        print(f"  {k}: {v}")
+
+# 典型输出：
+# www.google.com    → ALPN 协商结果: h2 (支持 HTTP/2)
+# www.cloudflare.com → ALPN 协商结果: h2
+# www.baidu.com     → ALPN 协商结果: h2</code></pre>
+  </div>
+
+  <div class="note ok">
+    <h5>六大特性的依赖关系</h5>
+    <p>理解这六大特性之间的<strong>因果链</strong>，就能真正把 HTTP/2 想通：</p>
+    <p><strong>① 二进制分帧</strong> 是技术基石，没它就没有后面的一切；</p>
+    <p><strong>② 多路复用</strong> 建立在二进制分帧之上（文本流无法交错）；</p>
+    <p><strong>③ HPACK</strong> 也建立在二进制分帧之上（需要帧级别的首部块表示）；</p>
+    <p><strong>④ Server Push</strong> 需要 PUSH_PROMISE 这种新的帧类型；</p>
+    <p><strong>⑤ TLS 强制</strong> 是外围的生态决定，推动了 Web 加密；</p>
+    <p><strong>⑥ ALPN</strong> 是和 TLS 配合的版本协商机制，让过渡平滑。</p>
+    <p>前四个是技术升级，后两个是生态协作——缺一不可。</p>
+  </div>
+  <h3>HTTP/2 自身的核心问题</h3>
+  <p>HTTP/2 在应用层解决了队头阻塞，但底层的 TCP 带来了新的（更准确地说是暴露了一个一直存在的）问题：</p>
+
+  <div class="ps-card">
+    <div class="problem">
+      <span class="label">HTTP/2 的核心问题</span>
+      <p><strong>TCP 层队头阻塞</strong> — TCP 是面向字节流的可靠传输协议，它保证数据<strong>按序交付</strong>。如果一个 TCP 包丢失了，即使后续包已经到达，操作系统也必须等待丢失的包重传成功后才能将数据交给应用层。</p>
+      <p>在 HTTP/2 中，所有流共享一个 TCP 连接。一个 TCP 包的丢失会阻塞<strong>所有流</strong>的数据交付——即使丢失的包只属于流 1，流 3 和流 5 的数据也被卡住了。</p>
+      <p>讽刺的是，在丢包率较高的网络环境中（如移动网络、卫星链路），HTTP/2 的实际性能可能<strong>不如 HTTP/1.1</strong>——因为 HTTP/1.1 使用 6 个并行连接，一个连接丢包只影响该连接上的请求，不会波及其他连接。</p>
+    </div>
+    <div class="solution">
+      <span class="label">HTTP/3 的解决</span>
+      <p><strong>放弃 TCP，使用 QUIC 协议</strong> — QUIC 基于 UDP，自己实现了可靠传输，并且<strong>每个流独立控制</strong>。丢包只影响对应的流，其他流继续传输。</p>
+    </div>
+  </div>
+
+  <div class="note warn">
+    <h5>TCP 队头阻塞 vs HTTP 队头阻塞——不要混淆！</h5>
+    <p><strong>HTTP 层队头阻塞</strong>（HTTP/1.1 的问题）：同一连接上的响应必须按请求顺序返回，慢响应阻塞快响应。→ HTTP/2 通过多路复用<strong>解决了</strong>。</p>
+    <p><strong>TCP 层队头阻塞</strong>（HTTP/2 的问题）：TCP 的可靠有序交付保证导致丢包时阻塞所有流。→ HTTP/3 通过 QUIC 协议<strong>解决了</strong>。</p>
+    <p>这是两个不同层面的不同问题，但根源都是"排队等待"——所以都叫"队头阻塞"。</p>
+  </div>
+</section>
+
+<div class="sep"></div>
+
+<!-- ═══════════════════════════════════════════ HTTP/3 ═══════════════════════════════════════════ -->
+<section id="v3" class="version-section">
+  <div class="ver-header">
+    <span class="ver-tag" style="background:rgba(6,182,212,0.1); color:#06b6d4;">HTTP/3</span>
+    <h2>告别 TCP</h2>
+    <span class="ver-year">RFC 9114 · 2022 年</span>
+  </div>
+
+  <p>HTTP/3 是 HTTP 协议诞生以来最激进的一次架构变革——它<strong>放弃了陪伴 HTTP 走过 30 年的 TCP</strong>，转而使用 Google 设计的 QUIC 协议（基于 UDP）。这不是简单的"换了个传输协议"，而是从根基上重新设计了连接管理、拥塞控制和多路复用的实现方式。</p>
+
+  <h3>QUIC 协议的核心设计</h3>
+  <p>QUIC（Quick UDP Internet Connections）不是"裸 UDP"——它在 UDP 之上实现了一整套可靠传输机制，相当于"重新发明了 TCP，但修正了 TCP 在 HTTP 场景下的所有设计缺陷"。</p>
+
+  <div class="diagram-wrap">
+    <svg viewBox="0 0 800 320" xmlns="http://www.w3.org/2000/svg">
+      <!-- 左侧：HTTP/2 over TCP 的问题 -->
+      <rect x="30" y="15" width="340" height="280" rx="14" fill="none" stroke="#ef4444" stroke-width="1" stroke-dasharray="5 3"/>
+      <text x="200" y="40" text-anchor="middle" class="t-red" font-size="12" font-weight="700">HTTP/2 over TCP — 问题</text>
+
+      <!-- TCP 管道（所有流共享） -->
+      <rect x="50" y="55" width="300" height="30" rx="6" class="fill-gray stroke-gray" stroke-width="1"/>
+      <text x="200" y="75" text-anchor="middle" class="t-primary" font-size="10" font-weight="600">一根 TCP 管道（所有流共享）</text>
+
+      <!-- 帧在管道中 -->
+      <rect x="65" y="98" width="35" height="22" rx="3" class="fill-blue stroke-blue" stroke-width="0.5"/>
+      <text x="82" y="113" text-anchor="middle" class="t-blue" font-size="8">A1</text>
+      <rect x="105" y="98" width="35" height="22" rx="3" class="fill-green stroke-green" stroke-width="0.5"/>
+      <text x="122" y="113" text-anchor="middle" class="t-green" font-size="8">B1</text>
+      <rect x="145" y="98" width="35" height="22" rx="3" class="fill-red stroke-red" stroke-width="0.8"/>
+      <text x="162" y="113" text-anchor="middle" class="t-red" font-size="8">丢包!</text>
+      <rect x="185" y="98" width="35" height="22" rx="3" class="fill-orange stroke-orange" stroke-width="0.5"/>
+      <text x="202" y="113" text-anchor="middle" class="t-orange" font-size="8">C1</text>
+      <rect x="225" y="98" width="35" height="22" rx="3" class="fill-blue stroke-blue" stroke-width="0.5"/>
+      <text x="242" y="113" text-anchor="middle" class="t-blue" font-size="8">A2</text>
+      <rect x="265" y="98" width="35" height="22" rx="3" class="fill-green stroke-green" stroke-width="0.5"/>
+      <text x="282" y="113" text-anchor="middle" class="t-green" font-size="8">B2</text>
+
+      <!-- 阻塞标注 -->
+      <rect x="145" y="92" width="35" height="34" rx="3" fill="none" stroke="#ef4444" stroke-width="2"/>
+      <line x1="162" y1="128" x2="162" y2="155" stroke="#ef4444" stroke-width="1"/>
+      <text x="200" y="150" text-anchor="middle" class="t-red" font-size="9" font-weight="600">TCP 发现丢包</text>
+      <text x="200" y="166" text-anchor="middle" class="t-red" font-size="9" font-weight="600">全部数据停止交付！</text>
+      <text x="200" y="182" text-anchor="middle" class="t-red" font-size="9">等待丢包重传...</text>
+
+      <text x="200" y="210" text-anchor="middle" class="t-secondary" font-size="9">即使 B1、C1、A2、B2 都已到达</text>
+      <text x="200" y="226" text-anchor="middle" class="t-secondary" font-size="9">也必须等丢失的包重传成功</text>
+      <text x="200" y="242" text-anchor="middle" class="t-secondary" font-size="9">TCP 才会按序交付给应用层</text>
+
+      <text x="200" y="275" text-anchor="middle" class="t-red" font-size="10" font-weight="600">流 A/B/C 全部被阻塞</text>
+
+      <!-- 右侧：HTTP/3 over QUIC 的解决 -->
+      <rect x="410" y="15" width="360" height="280" rx="14" fill="none" stroke="#06b6d4" stroke-width="1"/>
+      <text x="590" y="40" text-anchor="middle" class="t-cyan" font-size="12" font-weight="700">HTTP/3 over QUIC — 解决</text>
+
+      <!-- 三根独立管道 -->
+      <rect x="430" y="55" width="320" height="24" rx="5" class="fill-blue stroke-blue" stroke-width="0.6"/>
+      <text x="590" y="72" text-anchor="middle" class="t-blue" font-size="9" font-weight="600">流 A — 独立的 QUIC 流</text>
+
+      <rect x="430" y="88" width="320" height="24" rx="5" class="fill-green stroke-green" stroke-width="0.6"/>
+      <text x="590" y="105" text-anchor="middle" class="t-green" font-size="9" font-weight="600">流 B — 独立的 QUIC 流</text>
+
+      <rect x="430" y="121" width="320" height="24" rx="5" class="fill-orange stroke-orange" stroke-width="0.6"/>
+      <text x="590" y="138" text-anchor="middle" class="t-orange" font-size="9" font-weight="600">流 C — 独立的 QUIC 流</text>
+
+      <!-- 丢包标注 -->
+      <rect x="540" y="50" width="50" height="34" rx="4" fill="none" stroke="#ef4444" stroke-width="1.5"/>
+      <text x="565" y="72" text-anchor="middle" class="t-red" font-size="8">丢包</text>
+
+      <!-- 箭头标注 -->
+      <text x="590" y="172" text-anchor="middle" class="t-cyan" font-size="10" font-weight="600">流 A 丢包 → 只有流 A 等待重传</text>
+      <text x="590" y="192" text-anchor="middle" class="t-green" font-size="10" font-weight="600">流 B 继续正常传输 ✓</text>
+      <text x="590" y="212" text-anchor="middle" class="t-orange" font-size="10" font-weight="600">流 C 继续正常传输 ✓</text>
+
+      <text x="590" y="248" text-anchor="middle" class="t-secondary" font-size="9">QUIC 的每个流有独立的确认和重传机制</text>
+      <text x="590" y="264" text-anchor="middle" class="t-secondary" font-size="9">丢包的影响范围被严格限制在单个流内</text>
+      <text x="590" y="280" text-anchor="middle" class="t-cyan" font-size="10" font-weight="600">队头阻塞彻底消除！</text>
+    </svg>
+    <div class="diagram-caption">TCP 层队头阻塞（左）vs QUIC 的独立流机制（右）— HTTP/3 的核心架构优势</div>
+  </div>
+
+  <h3>0-RTT 连接建立</h3>
+  <p>传统的 HTTPS 连接需要多次往返才能开始传输数据。让我们精确比较：</p>
+
+  <div class="diagram-wrap">
+    <svg viewBox="0 0 800 260" xmlns="http://www.w3.org/2000/svg">
+      <!-- TCP + TLS 1.2 -->
+      <rect x="20" y="10" width="230" height="230" rx="10" class="fill-card" stroke="#ef4444" stroke-width="0.6"/>
+      <text x="135" y="32" text-anchor="middle" class="t-red" font-size="11" font-weight="700">TCP + TLS 1.2</text>
+      <text x="35" y="55" class="t-secondary" font-size="9">SYN →</text>
+      <text x="35" y="70" class="t-secondary" font-size="9">← SYN-ACK</text>
+      <text x="35" y="85" class="t-secondary" font-size="9">ACK →</text>
+      <text x="170" y="72" class="t-muted" font-size="9">1.5 RTT</text>
+      <text x="35" y="108" class="t-secondary" font-size="9">ClientHello →</text>
+      <text x="35" y="123" class="t-secondary" font-size="9">← ServerHello+Cert</text>
+      <text x="35" y="138" class="t-secondary" font-size="9">KeyExchange →</text>
+      <text x="35" y="153" class="t-secondary" font-size="9">← Finished</text>
+      <text x="170" y="132" class="t-muted" font-size="9">2 RTT</text>
+      <text x="35" y="178" class="t-secondary" font-size="9">HTTP 请求 →</text>
+      <text x="35" y="193" class="t-secondary" font-size="9">← HTTP 响应</text>
+      <text x="170" y="186" class="t-muted" font-size="9">1 RTT</text>
+      <rect x="35" y="208" width="200" height="22" rx="4" class="fill-red stroke-red" stroke-width="0.6"/>
+      <text x="135" y="224" text-anchor="middle" class="t-red" font-size="10" font-weight="700">总计: 4.5 RTT</text>
+
+      <!-- TCP + TLS 1.3 -->
+      <rect x="275" y="10" width="230" height="230" rx="10" class="fill-card" stroke="#f59e0b" stroke-width="0.6"/>
+      <text x="390" y="32" text-anchor="middle" class="t-amber" font-size="11" font-weight="700">TCP + TLS 1.3</text>
+      <text x="290" y="55" class="t-secondary" font-size="9">SYN →</text>
+      <text x="290" y="70" class="t-secondary" font-size="9">← SYN-ACK</text>
+      <text x="290" y="85" class="t-secondary" font-size="9">ACK →</text>
+      <text x="425" y="72" class="t-muted" font-size="9">1.5 RTT</text>
+      <text x="290" y="108" class="t-secondary" font-size="9">ClientHello →</text>
+      <text x="290" y="123" class="t-secondary" font-size="9">← ServerHello+Fin</text>
+      <text x="425" y="116" class="t-muted" font-size="9">1 RTT</text>
+      <text x="290" y="148" class="t-secondary" font-size="9">HTTP 请求 →</text>
+      <text x="290" y="163" class="t-secondary" font-size="9">← HTTP 响应</text>
+      <text x="425" y="156" class="t-muted" font-size="9">1 RTT</text>
+      <rect x="290" y="208" width="200" height="22" rx="4" class="fill-amber stroke-amber" stroke-width="0.6"/>
+      <text x="390" y="224" text-anchor="middle" class="t-amber" font-size="10" font-weight="700">总计: 3.5 RTT</text>
+
+      <!-- QUIC -->
+      <rect x="530" y="10" width="245" height="230" rx="10" class="fill-card" stroke="#06b6d4" stroke-width="0.8"/>
+      <text x="652" y="32" text-anchor="middle" class="t-cyan" font-size="11" font-weight="700">QUIC (HTTP/3)</text>
+      <text x="545" y="58" class="t-primary" font-size="10" font-weight="600">首次连接</text>
+      <text x="545" y="78" class="t-secondary" font-size="9">QUIC握手+TLS同时 →</text>
+      <text x="545" y="93" class="t-secondary" font-size="9">← 完成 + 响应数据</text>
+      <text x="710" y="86" class="t-muted" font-size="9">1 RTT</text>
+      <rect x="545" y="105" width="215" height="22" rx="4" class="fill-cyan stroke-cyan" stroke-width="0.6"/>
+      <text x="652" y="121" text-anchor="middle" class="t-cyan" font-size="10" font-weight="700">首次: 1 RTT</text>
+
+      <text x="545" y="148" class="t-primary" font-size="10" font-weight="600">再次连接（有缓存密钥）</text>
+      <text x="545" y="168" class="t-secondary" font-size="9">直接发送加密数据 →</text>
+      <text x="545" y="183" class="t-secondary" font-size="9">← 响应</text>
+      <text x="710" y="176" class="t-muted" font-size="9">0 RTT!</text>
+      <rect x="545" y="195" width="215" height="22" rx="4" class="fill-teal stroke-teal" stroke-width="1"/>
+      <text x="652" y="211" text-anchor="middle" class="t-teal" font-size="10" font-weight="700">再次: 0-RTT !</text>
+
+      <text x="652" y="234" text-anchor="middle" class="t-muted" font-size="8">无需等握手，直接发数据</text>
+    </svg>
+    <div class="diagram-caption">连接建立延迟对比 — QUIC 首次 1 RTT、再次 0-RTT vs TCP+TLS 1.2 的 4.5 RTT</div>
+  </div>
+
+  <h3>连接迁移（Connection Migration）</h3>
+  <p>TCP 用四元组（源 IP + 源端口 + 目的 IP + 目的端口）标识一个连接。当你的手机从 Wi-Fi 切换到 4G 时，源 IP 地址变了，TCP 连接就断了——必须重新握手建立新连接。</p>
+  <p>QUIC 用一个<strong>随机的 Connection ID</strong> 标识连接，与 IP 地址无关。即使底层 IP 变了（Wi-Fi → 4G、切换基站），只要 Connection ID 匹配，连接就能无缝继续。用户感知不到任何中断——正在加载的网页、正在播放的视频完全不受影响。</p>
+
+  <h3>HTTP/3 与 QUIC 的其他关键特性</h3>
+  <div class="feat-list">
+    <div class="feat-item">
+      <div class="feat-dot" style="background: var(--accent-cyan);"></div>
+      <div>
+        <h5>内置 TLS 1.3——加密不可选</h5>
+        <p>QUIC 将 TLS 1.3 作为协议的核心组成部分，不是可选的。所有 HTTP/3 通信<strong>默认加密</strong>——连路由器上的运维人员也看不到 HTTP 首部了（TCP + HTTP/1.1 时代，首部是明文的，中间人可以看到你访问的 URL 路径）。这也意味着中间的网络设备（防火墙、DPI 设备）更难对 HTTP/3 流量做深度检测。</p>
+      </div>
+    </div>
+    <div class="feat-item">
+      <div class="feat-dot" style="background: var(--accent-cyan);"></div>
+      <div>
+        <h5>QPACK 替代 HPACK</h5>
+        <p>HTTP/2 的 HPACK 要求首部帧按序到达（因为动态表的状态依赖顺序），这在 QUIC 的独立流机制下行不通。HTTP/3 使用 <strong>QPACK</strong> 替代 HPACK——它用两个专门的单向流来同步动态表，解耦了首部压缩和数据传输，在保持类似压缩率的同时避免了跨流依赖。</p>
+      </div>
+    </div>
+    <div class="feat-item">
+      <div class="feat-dot" style="background: var(--accent-cyan);"></div>
+      <div>
+        <h5>基于 UDP——绕过了操作系统和中间件的限制</h5>
+        <p>TCP 的实现深嵌在操作系统内核中，修改 TCP 的行为需要升级全球所有服务器和客户端的操作系统——这几乎不可能。而 QUIC 运行在用户空间（user space），以库的形式实现，可以随应用程序一起更新部署。Google 可以在 Chrome 的下一个版本中就改进 QUIC 的拥塞控制算法，无需等待 Linux 内核更新。</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="note">
+    <h5>作为网络工程师，HTTP/3 对你意味着什么？</h5>
+    <p><strong>防火墙规则需要更新</strong>：HTTP/3 走 UDP 443 端口，很多企业防火墙默认只放行 TCP 443。你需要确保 UDP 443 也是开放的。</p>
+    <p><strong>QoS 策略需要调整</strong>：传统的基于 TCP 端口的 QoS 策略可能无法正确识别和处理 QUIC 流量。</p>
+    <p><strong>DPI 更难了</strong>：QUIC 加密了几乎所有传输元数据（包括大部分包头），传统的深度包检测设备可能看不到 HTTP 层的信息。</p>
+    <p><strong>连接迁移影响会话追踪</strong>：基于五元组的 NetFlow/sFlow 统计可能在连接迁移时把同一个 QUIC 连接记为两条不同的流。</p>
+  </div>
+</section>
+
+<div class="sep"></div>
+
+<!-- ═══════════════════════════════════════════ QUIC 深度解析 ═══════════════════════════════════════════ -->
+<section id="quic" class="version-section">
+  <div class="ver-header">
+    <span class="ver-tag" style="background:rgba(6,182,212,0.15); color:#06b6d4;">QUIC 深度</span>
+    <h2>QUIC 协议原理详解</h2>
+    <span class="ver-year">RFC 9000 · 传输层革命</span>
+  </div>
+
+  <p>QUIC（Quick UDP Internet Connections）是 HTTP/3 的传输层底座，但它本身是<strong>一个独立的通用传输协议</strong>——不只是给 HTTP 用的，未来 DNS、SMB、数据库连接都可能迁移到 QUIC 上。理解 QUIC 需要跳出"HTTP 的附属品"这个思维框架，把它看作"TCP 的下一代替代品"。</p>
+
+  <h3>一、为什么要发明 QUIC？——TCP 的根本性缺陷</h3>
+  <p>要理解 QUIC，必须先理解它诞生的动机。TCP 诞生于 1974 年，经过 50 年演进已经非常成熟稳定，但它有几个<strong>架构层面的、几乎无法修复</strong>的问题：</p>
+
+  <div class="feat-list">
+    <div class="feat-item">
+      <div class="feat-dot" style="background: var(--accent-red);"></div>
+      <div>
+        <h5>TCP 协议实现在内核——升级困难</h5>
+        <p>TCP 的实现深度嵌入在操作系统内核的网络协议栈中（Linux 下就是 <code>net/ipv4/tcp_*.c</code> 这一堆文件）。任何对 TCP 的改进——新的拥塞控制算法、新的可靠性机制——都需要升级服务器和客户端的内核。考虑到全球几十亿台设备还在运行各种老旧的 Windows、Android 系统，让一个新 TCP 特性普及需要十年以上。</p>
+      </div>
+    </div>
+    <div class="feat-item">
+      <div class="feat-dot" style="background: var(--accent-red);"></div>
+      <div>
+        <h5>中间件僵化（Middlebox Ossification）</h5>
+        <p>互联网上充斥着 NAT、防火墙、负载均衡器、透明代理、DPI 设备——统称中间件（Middleboxes）。这些设备只理解 TCP 和 IP 的固定格式，任何对 TCP 头部的扩展都可能被中间件误判为异常流量丢弃。TCP Fast Open（TCP 快速打开，让第一次握手就能带数据）设计了十年，至今普及率不到 1%——就是因为被中间件各种阻拦。</p>
+      </div>
+    </div>
+    <div class="feat-item">
+      <div class="feat-dot" style="background: var(--accent-red);"></div>
+      <div>
+        <h5>连接建立开销大</h5>
+        <p>TCP 三次握手需要 1.5 RTT，加上 TLS 1.2 握手的 2 RTT，总共 3.5 RTT 才能发送第一个字节的应用数据。在移动网络（RTT 200ms+）环境下，仅连接建立就要花费 700ms+。</p>
+      </div>
+    </div>
+    <div class="feat-item">
+      <div class="feat-dot" style="background: var(--accent-red);"></div>
+      <div>
+        <h5>队头阻塞（HOL Blocking）无法解决</h5>
+        <p>TCP 保证按序交付，一个数据包丢失会阻塞所有后续数据的上交——这在 HTTP/2 多路复用场景下特别致命，一个流的丢包影响所有流。这是 TCP 设计哲学决定的，无法在保持 TCP 语义的前提下修复。</p>
+      </div>
+    </div>
+    <div class="feat-item">
+      <div class="feat-dot" style="background: var(--accent-red);"></div>
+      <div>
+        <h5>连接基于四元组——IP 一变连接就断</h5>
+        <p>TCP 用（源 IP + 源端口 + 目的 IP + 目的端口）四元组标识连接。手机从 Wi-Fi 切换到 4G，源 IP 一变连接立刻中断，必须重新三次握手 + TLS 握手。</p>
+      </div>
+    </div>
+  </div>
+
+  <p>QUIC 的思路是：<strong>既然 TCP 改不动了，那就绕开它</strong>。</p>
+
+  <h3>二、QUIC 的总体架构——UDP 之上的"新 TCP+TLS"</h3>
+  <p>QUIC 的核心设计是：<strong>在 UDP 之上，用用户态代码重新实现一套可靠传输 + 加密 + 多路复用</strong>。</p>
+
+  <div class="diagram-wrap">
+    <svg viewBox="0 0 800 420" xmlns="http://www.w3.org/2000/svg">
+      <text x="200" y="25" text-anchor="middle" class="t-red" font-size="12" font-weight="700">传统 HTTPS 协议栈</text>
+      <text x="600" y="25" text-anchor="middle" class="t-cyan" font-size="12" font-weight="700">HTTP/3 协议栈 (基于 QUIC)</text>
+
+      <rect x="30" y="40" width="340" height="360" rx="12" fill="none" stroke="#ef4444" stroke-width="0.8" stroke-dasharray="5 3"/>
+      <rect x="430" y="40" width="340" height="360" rx="12" fill="none" stroke="#06b6d4" stroke-width="0.8" stroke-dasharray="5 3"/>
+
+      <text x="40" y="70" class="t-muted" font-size="10">User space (用户空间)</text>
+      <rect x="50" y="80" width="300" height="48" rx="6" class="fill-purple stroke-purple" stroke-width="0.8"/>
+      <text x="200" y="100" text-anchor="middle" class="t-purple" font-size="12" font-weight="700">HTTP/1.1 or HTTP/2</text>
+      <text x="200" y="117" text-anchor="middle" class="t-muted" font-size="9">应用层 HTTP 协议</text>
+
+      <text x="40" y="150" class="t-muted" font-size="10">↓ 调用 TLS 库 (OpenSSL)</text>
+      <rect x="50" y="160" width="300" height="48" rx="6" class="fill-purple stroke-purple" stroke-width="0.8"/>
+      <text x="200" y="180" text-anchor="middle" class="t-purple" font-size="12" font-weight="700">TLS 1.2 / 1.3</text>
+      <text x="200" y="197" text-anchor="middle" class="t-muted" font-size="9">加密层，用户空间实现</text>
+
+      <text x="40" y="230" class="t-muted" font-size="10">↓ socket 系统调用进入内核</text>
+
+      <rect x="30" y="245" width="340" height="150" rx="8" class="fill-gray stroke-gray" stroke-width="0.5" opacity="0.4"/>
+      <text x="45" y="265" class="t-muted" font-size="10">Kernel space (内核空间)</text>
+      <rect x="50" y="280" width="300" height="38" rx="6" class="fill-blue stroke-blue" stroke-width="0.8"/>
+      <text x="200" y="303" text-anchor="middle" class="t-blue" font-size="11" font-weight="700">TCP</text>
+
+      <rect x="50" y="326" width="300" height="30" rx="6" class="fill-gray stroke-gray" stroke-width="0.6"/>
+      <text x="200" y="346" text-anchor="middle" class="t-secondary" font-size="10">IP</text>
+      <rect x="50" y="360" width="300" height="28" rx="6" class="fill-gray stroke-gray" stroke-width="0.6"/>
+      <text x="200" y="378" text-anchor="middle" class="t-secondary" font-size="10">网卡驱动</text>
+
+      <text x="440" y="70" class="t-muted" font-size="10">User space (用户空间) — 几乎全部</text>
+      <rect x="450" y="80" width="300" height="48" rx="6" class="fill-purple stroke-purple" stroke-width="0.8"/>
+      <text x="600" y="100" text-anchor="middle" class="t-purple" font-size="12" font-weight="700">HTTP/3</text>
+      <text x="600" y="117" text-anchor="middle" class="t-muted" font-size="9">应用层，使用 QPACK 首部压缩</text>
+
+      <rect x="450" y="140" width="300" height="180" rx="10" class="fill-teal stroke-teal" stroke-width="1.5"/>
+      <text x="600" y="168" text-anchor="middle" class="t-teal" font-size="13" font-weight="700">QUIC</text>
+      <text x="600" y="188" text-anchor="middle" class="t-teal" font-size="10">可靠传输 + 拥塞控制 + 流控</text>
+      <text x="600" y="205" text-anchor="middle" class="t-teal" font-size="10">多路复用 (无队头阻塞)</text>
+      <text x="600" y="222" text-anchor="middle" class="t-teal" font-size="10">内置 TLS 1.3 加密</text>
+      <text x="600" y="239" text-anchor="middle" class="t-teal" font-size="10">连接迁移 (Connection ID)</text>
+      <text x="600" y="256" text-anchor="middle" class="t-teal" font-size="10">0-RTT 连接恢复</text>
+      <text x="600" y="280" text-anchor="middle" class="t-muted" font-size="9">全部在用户空间实现</text>
+      <text x="600" y="296" text-anchor="middle" class="t-muted" font-size="9">随应用程序一起升级</text>
+      <text x="600" y="312" text-anchor="middle" class="t-muted" font-size="9">代表：Google quiche / Cloudflare quiche</text>
+
+      <text x="440" y="340" class="t-muted" font-size="10">↓ sendmsg() / recvmsg() 系统调用</text>
+
+      <rect x="430" y="348" width="340" height="50" rx="8" class="fill-gray stroke-gray" stroke-width="0.5" opacity="0.4"/>
+      <text x="445" y="364" class="t-muted" font-size="10">Kernel space (极薄)</text>
+      <rect x="450" y="370" width="300" height="22" rx="4" class="fill-orange stroke-orange" stroke-width="0.6"/>
+      <text x="600" y="385" text-anchor="middle" class="t-orange" font-size="10" font-weight="600">UDP + IP + 网卡驱动</text>
+    </svg>
+    <div class="diagram-caption">QUIC 将大部分网络栈从内核搬到了用户空间 — 内核只负责 UDP 的最基本收发</div>
+  </div>
+
+  <p>这个架构转变极其深远：</p>
+  <p><strong>可靠性、流控、拥塞控制</strong>——这些在 TCP 里是内核的工作，在 QUIC 里变成了用户空间库的工作。</p>
+  <p><strong>加密</strong>——不再是 TLS 套在传输协议外面，而是<strong>深度融合进 QUIC 本身</strong>。QUIC 的包头都是加密的，不像 TCP+TLS 那样包头完全明文。</p>
+  <p><strong>多路复用</strong>——不再是应用层 HTTP/2 在一个 TCP 流里做，而是 QUIC 在传输层原生支持。</p>
+
+  <h3>三、QUIC 包结构——加密的智慧</h3>
+  <p>QUIC 包（Packet）的结构和 TCP 截然不同。最关键的设计是：<strong>QUIC 的头部大部分是加密的</strong>。这不仅防止窃听，更重要的是<strong>防止中间件僵化</strong>——中间件看不到就没法"优化"也没法误伤。</p>
+
+  <div class="diagram-wrap">
+    <svg viewBox="0 0 800 460" xmlns="http://www.w3.org/2000/svg">
+      <text x="400" y="25" text-anchor="middle" class="t-primary" font-size="13" font-weight="700">QUIC 短包 (Short Header Packet) 结构</text>
+
+      <rect x="30" y="45" width="740" height="60" rx="6" class="fill-gray stroke-gray" stroke-width="0.8"/>
+      <text x="400" y="78" text-anchor="middle" class="t-primary" font-size="11" font-weight="600">UDP Header (8 bytes)</text>
+      <text x="400" y="95" text-anchor="middle" class="t-muted" font-size="9">源端口 + 目的端口 + 长度 + 校验和</text>
+
+      <rect x="30" y="115" width="740" height="320" rx="8" class="fill-amber" stroke="#f59e0b" stroke-width="1"/>
+      <text x="400" y="138" text-anchor="middle" class="t-amber" font-size="12" font-weight="700">QUIC Packet (整个 QUIC 包作为 UDP 负载)</text>
+
+      <rect x="50" y="150" width="700" height="40" rx="4" class="fill-blue stroke-blue" stroke-width="0.6"/>
+      <text x="400" y="165" text-anchor="middle" class="t-blue" font-size="10" font-weight="600">Header Form + Fixed Bit + Spin + Reserved + Key Phase + Packet Number Length (1 byte)</text>
+      <text x="400" y="181" text-anchor="middle" class="t-muted" font-size="9">明文 — 但被 header protection 机制保护</text>
+
+      <rect x="50" y="198" width="700" height="40" rx="4" class="fill-blue stroke-blue" stroke-width="0.6"/>
+      <text x="400" y="213" text-anchor="middle" class="t-blue" font-size="10" font-weight="600">Destination Connection ID (0-20 bytes)</text>
+      <text x="400" y="229" text-anchor="middle" class="t-muted" font-size="9">明文 — 接收方用来识别连接 (不暴露 IP+端口)</text>
+
+      <rect x="50" y="246" width="340" height="40" rx="4" class="fill-green stroke-green" stroke-width="0.6"/>
+      <text x="220" y="266" text-anchor="middle" class="t-green" font-size="10" font-weight="600">Packet Number (1-4 bytes)</text>
+      <text x="220" y="278" text-anchor="middle" class="t-muted" font-size="9">加密 (防篡改)</text>
+
+      <rect x="400" y="246" width="350" height="40" rx="4" class="fill-green stroke-green" stroke-width="0.6"/>
+      <text x="575" y="266" text-anchor="middle" class="t-green" font-size="10" font-weight="600">Payload (Frames)</text>
+      <text x="575" y="278" text-anchor="middle" class="t-muted" font-size="9">加密 (AES-GCM)</text>
+
+      <rect x="50" y="300" width="700" height="120" rx="6" fill="none" stroke="#22c55e" stroke-width="0.8" stroke-dasharray="4 3"/>
+      <text x="400" y="320" text-anchor="middle" class="t-green" font-size="11" font-weight="700">Payload 内部：多个 Frame</text>
+
+      <rect x="70" y="332" width="150" height="26" rx="3" class="fill-purple stroke-purple" stroke-width="0.5"/>
+      <text x="145" y="349" text-anchor="middle" class="t-purple" font-size="9">STREAM 帧 — 传输数据</text>
+      <rect x="230" y="332" width="150" height="26" rx="3" class="fill-purple stroke-purple" stroke-width="0.5"/>
+      <text x="305" y="349" text-anchor="middle" class="t-purple" font-size="9">ACK 帧 — 确认</text>
+      <rect x="390" y="332" width="170" height="26" rx="3" class="fill-purple stroke-purple" stroke-width="0.5"/>
+      <text x="475" y="349" text-anchor="middle" class="t-purple" font-size="9">CRYPTO 帧 — TLS 握手</text>
+      <rect x="570" y="332" width="170" height="26" rx="3" class="fill-purple stroke-purple" stroke-width="0.5"/>
+      <text x="655" y="349" text-anchor="middle" class="t-purple" font-size="9">MAX_STREAMS — 流控</text>
+
+      <rect x="70" y="366" width="150" height="26" rx="3" class="fill-purple stroke-purple" stroke-width="0.5"/>
+      <text x="145" y="383" text-anchor="middle" class="t-purple" font-size="9">RESET_STREAM — 终止流</text>
+      <rect x="230" y="366" width="150" height="26" rx="3" class="fill-purple stroke-purple" stroke-width="0.5"/>
+      <text x="305" y="383" text-anchor="middle" class="t-purple" font-size="9">PING — 保活</text>
+      <rect x="390" y="366" width="170" height="26" rx="3" class="fill-purple stroke-purple" stroke-width="0.5"/>
+      <text x="475" y="383" text-anchor="middle" class="t-purple" font-size="9">NEW_CONNECTION_ID</text>
+      <rect x="570" y="366" width="170" height="26" rx="3" class="fill-purple stroke-purple" stroke-width="0.5"/>
+      <text x="655" y="383" text-anchor="middle" class="t-purple" font-size="9">CONNECTION_CLOSE</text>
+
+      <text x="400" y="410" text-anchor="middle" class="t-muted" font-size="9">QUIC 定义了约 20 种帧类型，每种帧都有独立的语义</text>
+    </svg>
+    <div class="diagram-caption">QUIC 包结构 — 一个 UDP 包承载一个 QUIC 包，QUIC 包内由多个加密帧组成</div>
+  </div>
+
+  <p>注意几个关键点：<strong>Connection ID 是明文的</strong>——因为接收方需要用它找到连接上下文（不能拿 IP+端口，这是连接迁移的基础）。但 ID 本身是随机生成的，不暴露任何业务信息。<strong>Packet Number 是加密的</strong>——防止攻击者通过观察包序列号推测流量模式。<strong>整个 Payload 是加密的</strong>——所有 Frame 及其内容都看不到。这意味着中间件除了知道"这是一个 QUIC 包，属于某个连接"之外，什么都推测不出来。</p>
+
+  <h3>四、多流独立——队头阻塞的彻底解决</h3>
+  <p>这是 QUIC 最核心的技术优势。对比 TCP + HTTP/2 和 QUIC + HTTP/3 在丢包场景下的表现：</p>
+
+  <div class="diagram-wrap">
+    <svg viewBox="0 0 800 420" xmlns="http://www.w3.org/2000/svg">
+      <text x="200" y="25" text-anchor="middle" class="t-red" font-size="12" font-weight="700">TCP + HTTP/2 — 所有流共享一个有序字节流</text>
+      <text x="600" y="25" text-anchor="middle" class="t-cyan" font-size="12" font-weight="700">QUIC — 每个流独立可靠传输</text>
+
+      <rect x="30" y="40" width="340" height="370" rx="12" fill="none" stroke="#ef4444" stroke-width="0.8" stroke-dasharray="5 3"/>
+      <rect x="430" y="40" width="340" height="370" rx="12" fill="none" stroke="#06b6d4" stroke-width="0.8" stroke-dasharray="5 3"/>
+
+      <text x="200" y="65" text-anchor="middle" class="t-muted" font-size="10">TCP 字节流 (必须按序交付)</text>
+      <rect x="50" y="75" width="300" height="38" rx="6" class="fill-gray stroke-gray" stroke-width="0.5"/>
+      <text x="200" y="98" text-anchor="middle" class="t-secondary" font-size="10">单一有序字节流</text>
+
+      <rect x="55" y="125" width="40" height="22" rx="2" class="fill-blue stroke-blue" stroke-width="0.5"/>
+      <text x="75" y="140" text-anchor="middle" class="t-blue" font-size="9">A1</text>
+      <rect x="100" y="125" width="40" height="22" rx="2" class="fill-green stroke-green" stroke-width="0.5"/>
+      <text x="120" y="140" text-anchor="middle" class="t-green" font-size="9">B1</text>
+      <rect x="145" y="125" width="40" height="22" rx="2" class="fill-red stroke-red" stroke-width="1"/>
+      <text x="165" y="140" text-anchor="middle" class="t-red" font-size="9">✗</text>
+      <rect x="190" y="125" width="40" height="22" rx="2" class="fill-orange stroke-orange" stroke-width="0.5"/>
+      <text x="210" y="140" text-anchor="middle" class="t-orange" font-size="9">C1</text>
+      <rect x="235" y="125" width="40" height="22" rx="2" class="fill-blue stroke-blue" stroke-width="0.5"/>
+      <text x="255" y="140" text-anchor="middle" class="t-blue" font-size="9">A2</text>
+      <rect x="280" y="125" width="40" height="22" rx="2" class="fill-green stroke-green" stroke-width="0.5"/>
+      <text x="300" y="140" text-anchor="middle" class="t-green" font-size="9">B2</text>
+      <text x="325" y="140" class="t-muted" font-size="9">...</text>
+
+      <line x1="165" y1="150" x2="165" y2="168" stroke="#ef4444" stroke-width="1.5" stroke-dasharray="3 2"/>
+      <text x="200" y="180" text-anchor="middle" class="t-red" font-size="10" font-weight="600">丢包!</text>
+
+      <rect x="50" y="195" width="300" height="70" rx="6" class="fill-red" stroke="#ef4444" stroke-width="0.8"/>
+      <text x="200" y="215" text-anchor="middle" class="t-red" font-size="10" font-weight="600">TCP 内核：</text>
+      <text x="200" y="233" text-anchor="middle" class="t-secondary" font-size="9">"我必须按序交付"</text>
+      <text x="200" y="248" text-anchor="middle" class="t-secondary" font-size="9">"后续包先缓冲着"</text>
+      <text x="200" y="263" text-anchor="middle" class="t-secondary" font-size="9">"等待重传..."</text>
+
+      <rect x="50" y="280" width="300" height="120" rx="6" class="fill-red" stroke="#ef4444" stroke-width="0.8"/>
+      <text x="200" y="300" text-anchor="middle" class="t-red" font-size="11" font-weight="700">应用层 HTTP/2 看到:</text>
+      <text x="200" y="322" text-anchor="middle" class="t-secondary" font-size="10">流 A, B, C 全部被阻塞!</text>
+      <text x="200" y="345" text-anchor="middle" class="t-secondary" font-size="9">即使 C1、A2、B2 已经到达</text>
+      <text x="200" y="362" text-anchor="middle" class="t-secondary" font-size="9">但 TCP 不把它们交给应用层</text>
+      <text x="200" y="382" text-anchor="middle" class="t-red" font-size="10" font-weight="600">TCP 层队头阻塞</text>
+
+      <text x="600" y="65" text-anchor="middle" class="t-muted" font-size="10">UDP + QUIC 独立流</text>
+
+      <rect x="450" y="75" width="300" height="34" rx="6" class="fill-blue stroke-blue" stroke-width="0.8"/>
+      <text x="600" y="96" text-anchor="middle" class="t-blue" font-size="11" font-weight="600">QUIC Stream A (独立)</text>
+
+      <rect x="450" y="115" width="300" height="34" rx="6" class="fill-green stroke-green" stroke-width="0.8"/>
+      <text x="600" y="136" text-anchor="middle" class="t-green" font-size="11" font-weight="600">QUIC Stream B (独立)</text>
+
+      <rect x="450" y="155" width="300" height="34" rx="6" class="fill-orange stroke-orange" stroke-width="0.8"/>
+      <text x="600" y="176" text-anchor="middle" class="t-orange" font-size="11" font-weight="600">QUIC Stream C (独立)</text>
+
+      <rect x="560" y="80" width="50" height="23" rx="2" fill="none" stroke="#ef4444" stroke-width="1.5"/>
+      <text x="585" y="96" text-anchor="middle" class="t-red" font-size="9" font-weight="600">丢包</text>
+
+      <rect x="450" y="210" width="300" height="190" rx="10" class="fill-teal" stroke="#06b6d4" stroke-width="1"/>
+      <text x="600" y="232" text-anchor="middle" class="t-cyan" font-size="11" font-weight="700">QUIC 的处理方式:</text>
+      <text x="600" y="254" text-anchor="middle" class="t-secondary" font-size="10">流 A 丢包 → 仅流 A 等重传</text>
+      <text x="600" y="274" text-anchor="middle" class="t-green" font-size="10" font-weight="600">流 B 继续交付给应用层 ✓</text>
+      <text x="600" y="294" text-anchor="middle" class="t-green" font-size="10" font-weight="600">流 C 继续交付给应用层 ✓</text>
+      <text x="600" y="322" text-anchor="middle" class="t-secondary" font-size="9">每个流有独立的顺序编号</text>
+      <text x="600" y="340" text-anchor="middle" class="t-secondary" font-size="9">每个流独立的流控窗口</text>
+      <text x="600" y="358" text-anchor="middle" class="t-secondary" font-size="9">流间互不影响</text>
+      <text x="600" y="382" text-anchor="middle" class="t-cyan" font-size="11" font-weight="700">队头阻塞彻底消除!</text>
+    </svg>
+    <div class="diagram-caption">TCP 层队头阻塞 vs QUIC 独立流 — QUIC 的每个流是独立的可靠传输单元</div>
+  </div>
+
+  <p>实现细节：QUIC 为<strong>每个流维护独立的顺序编号</strong>（STREAM 帧中的 Offset），而不是像 TCP 那样全连接共享一个字节流编号。丢包时，只影响该流的 Offset 序列，其他流的 Offset 序列完全独立。这个设计在 TCP 架构下是不可能实现的——TCP 只有一个字节流抽象。</p>
+
+  <h3>五、连接建立——1-RTT 与 0-RTT</h3>
+  <p>QUIC 把传输层握手和加密握手<strong>合并成了一步</strong>。这是它相比 TCP+TLS 最直接的性能优势。</p>
+
+  <div class="diagram-wrap">
+    <svg viewBox="0 0 800 440" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <marker id="arrQR" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+          <path d="M1 2L9 5L1 8" fill="none" stroke="#3b82f6" stroke-width="1.5" stroke-linecap="round"/>
+        </marker>
+        <marker id="arrQL" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+          <path d="M9 2L1 5L9 8" fill="none" stroke="#22c55e" stroke-width="1.5" stroke-linecap="round"/>
+        </marker>
+      </defs>
+
+      <text x="200" y="25" text-anchor="middle" class="t-cyan" font-size="12" font-weight="700">首次连接 — 1-RTT 握手</text>
+      <text x="600" y="25" text-anchor="middle" class="t-green" font-size="12" font-weight="700">再次连接 — 0-RTT 复用</text>
+
+      <rect x="30" y="40" width="340" height="390" rx="12" fill="none" stroke="#06b6d4" stroke-width="0.8" stroke-dasharray="5 3"/>
+      <rect x="430" y="40" width="340" height="390" rx="12" fill="none" stroke="#22c55e" stroke-width="0.8" stroke-dasharray="5 3"/>
+
+      <rect x="50" y="55" width="80" height="28" rx="4" class="fill-blue stroke-blue" stroke-width="0.6"/>
+      <text x="90" y="73" text-anchor="middle" class="t-blue" font-size="10">Client</text>
+      <rect x="270" y="55" width="80" height="28" rx="4" class="fill-teal stroke-teal" stroke-width="0.6"/>
+      <text x="310" y="73" text-anchor="middle" class="t-teal" font-size="10">Server</text>
+      <line x1="90" y1="83" x2="90" y2="420" stroke="#566a88" stroke-width="0.4" stroke-dasharray="4 3"/>
+      <line x1="310" y1="83" x2="310" y2="420" stroke="#566a88" stroke-width="0.4" stroke-dasharray="4 3"/>
+
+      <line x1="100" y1="110" x2="300" y2="110" stroke="#3b82f6" stroke-width="1" marker-end="url(#arrQR)"/>
+      <text x="200" y="103" text-anchor="middle" class="t-blue" font-size="10" font-weight="600">Initial Packet + CRYPTO(TLS ClientHello)</text>
+      <text x="200" y="125" text-anchor="middle" class="t-muted" font-size="9">QUIC 握手 + TLS 握手合并</text>
+
+      <line x1="300" y1="150" x2="100" y2="150" stroke="#22c55e" stroke-width="1" marker-end="url(#arrQL)"/>
+      <text x="200" y="143" text-anchor="middle" class="t-green" font-size="10" font-weight="600">Initial + Handshake + CRYPTO(ServerHello...)</text>
+      <text x="200" y="165" text-anchor="middle" class="t-muted" font-size="9">返回密钥素材和服务器证书</text>
+
+      <rect x="70" y="180" width="260" height="28" rx="6" fill="none" stroke="#1D9E75" stroke-width="1" stroke-dasharray="6 3"/>
+      <text x="200" y="198" text-anchor="middle" class="t-green" font-size="10" font-weight="700">加密密钥协商完成 (1-RTT)</text>
+
+      <line x1="100" y1="225" x2="300" y2="225" stroke="#3b82f6" stroke-width="1.5" marker-end="url(#arrQR)"/>
+      <text x="200" y="218" text-anchor="middle" class="t-blue" font-size="10" font-weight="600">1-RTT Packet + STREAM(HTTP/3 GET /)</text>
+
+      <line x1="300" y1="260" x2="100" y2="260" stroke="#22c55e" stroke-width="1.5" marker-end="url(#arrQL)"/>
+      <text x="200" y="253" text-anchor="middle" class="t-green" font-size="10" font-weight="600">1-RTT Packet + STREAM(200 OK + body)</text>
+
+      <rect x="50" y="290" width="300" height="130" rx="10" class="fill-card" stroke="#06b6d4" stroke-width="0.8"/>
+      <text x="200" y="312" text-anchor="middle" class="t-cyan" font-size="11" font-weight="700">对比传统协议栈</text>
+      <text x="60" y="334" class="t-secondary" font-size="10">TCP 三次握手：1.5 RTT</text>
+      <text x="60" y="352" class="t-secondary" font-size="10">TLS 1.3 握手：1 RTT</text>
+      <text x="60" y="370" class="t-secondary" font-size="10">HTTP 请求-响应：1 RTT</text>
+      <text x="60" y="392" class="t-red" font-size="10" font-weight="600">合计：3.5 RTT</text>
+      <text x="200" y="414" text-anchor="middle" class="t-cyan" font-size="11" font-weight="700">QUIC 合计：2 RTT (节省 1.5 RTT)</text>
+
+      <rect x="450" y="55" width="80" height="28" rx="4" class="fill-blue stroke-blue" stroke-width="0.6"/>
+      <text x="490" y="73" text-anchor="middle" class="t-blue" font-size="10">Client</text>
+      <rect x="670" y="55" width="80" height="28" rx="4" class="fill-teal stroke-teal" stroke-width="0.6"/>
+      <text x="710" y="73" text-anchor="middle" class="t-teal" font-size="10">Server</text>
+      <line x1="490" y1="83" x2="490" y2="420" stroke="#566a88" stroke-width="0.4" stroke-dasharray="4 3"/>
+      <line x1="710" y1="83" x2="710" y2="420" stroke="#566a88" stroke-width="0.4" stroke-dasharray="4 3"/>
+
+      <rect x="450" y="95" width="300" height="54" rx="8" class="fill-amber" stroke="#f59e0b" stroke-width="0.6"/>
+      <text x="600" y="115" text-anchor="middle" class="t-amber" font-size="10" font-weight="600">客户端有上次连接的 Session Ticket</text>
+      <text x="600" y="133" text-anchor="middle" class="t-secondary" font-size="9">(缓存的对称密钥 + 服务器参数)</text>
+
+      <line x1="500" y1="170" x2="700" y2="170" stroke="#3b82f6" stroke-width="1.5" marker-end="url(#arrQR)"/>
+      <text x="600" y="163" text-anchor="middle" class="t-blue" font-size="10" font-weight="600">Initial + 0-RTT Packet</text>
+      <text x="600" y="185" text-anchor="middle" class="t-muted" font-size="9">ClientHello + STREAM(HTTP 请求)</text>
+      <text x="600" y="200" text-anchor="middle" class="t-green" font-size="9" font-weight="600">直接用旧密钥加密请求数据!</text>
+
+      <line x1="700" y1="225" x2="500" y2="225" stroke="#22c55e" stroke-width="1.5" marker-end="url(#arrQL)"/>
+      <text x="600" y="218" text-anchor="middle" class="t-green" font-size="10" font-weight="600">1-RTT + STREAM(200 OK + body)</text>
+      <text x="600" y="240" text-anchor="middle" class="t-muted" font-size="9">完成握手同时返回数据</text>
+
+      <rect x="450" y="265" width="300" height="155" rx="10" class="fill-card" stroke="#22c55e" stroke-width="0.8"/>
+      <text x="600" y="287" text-anchor="middle" class="t-green" font-size="11" font-weight="700">0-RTT 的效果</text>
+      <text x="460" y="308" class="t-secondary" font-size="10">客户端在第一个包里就发了请求</text>
+      <text x="460" y="326" class="t-secondary" font-size="10">服务器的第一个响应包就带了应答</text>
+      <text x="460" y="345" class="t-secondary" font-size="10">应用层数据 0 RTT 就能发出</text>
+      <text x="460" y="370" class="t-amber" font-size="9" font-weight="600">风险：0-RTT 数据可能被重放攻击</text>
+      <text x="460" y="386" class="t-secondary" font-size="9">仅允许幂等操作使用 0-RTT</text>
+      <text x="460" y="402" class="t-secondary" font-size="9">(GET 可以，POST 不允许)</text>
+    </svg>
+    <div class="diagram-caption">QUIC 连接建立 — 首次 1-RTT，再次连接 0-RTT</div>
+  </div>
+
+  <p>0-RTT 的精妙之处：客户端缓存了上次连接结束时收到的 <strong>Session Ticket</strong>（包含协商好的密钥素材），下次连接时直接用这个密钥加密请求数据，<strong>和 ClientHello 放在同一个包里发送</strong>。对于幂等的 GET 请求来说，这意味着<strong>连接建立和数据传输同时完成</strong>——用户体验上近乎"瞬时"。</p>
+
+  <h3>六、连接迁移（Connection Migration）</h3>
+  <p>这是 QUIC 最具创新性的特性之一。TCP 连接用<strong>四元组</strong>（源 IP + 源端口 + 目的 IP + 目的端口）标识，四元组变了连接就断了。QUIC 用<strong>随机的 Connection ID</strong>标识连接，与 IP 地址解耦。</p>
+
+  <div class="diagram-wrap">
+    <svg viewBox="0 0 800 360" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <marker id="arrM" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+          <path d="M1 2L9 5L1 8" fill="none" stroke="#06b6d4" stroke-width="1.5" stroke-linecap="round"/>
+        </marker>
+      </defs>
+
+      <rect x="50" y="30" width="130" height="52" rx="8" class="fill-blue stroke-blue" stroke-width="0.8"/>
+      <text x="115" y="50" text-anchor="middle" class="t-blue" font-size="11" font-weight="700">手机在家中</text>
+      <text x="115" y="68" text-anchor="middle" class="t-muted" font-size="9">Wi-Fi: 192.168.1.100</text>
+
+      <rect x="620" y="30" width="130" height="52" rx="8" class="fill-teal stroke-teal" stroke-width="0.8"/>
+      <text x="685" y="50" text-anchor="middle" class="t-teal" font-size="11" font-weight="700">服务器</text>
+      <text x="685" y="68" text-anchor="middle" class="t-muted" font-size="9">203.0.113.5:443</text>
+
+      <line x1="180" y1="58" x2="620" y2="58" stroke="#06b6d4" stroke-width="1.5" marker-end="url(#arrM)"/>
+      <text x="400" y="52" text-anchor="middle" class="t-cyan" font-size="10" font-weight="600">QUIC 连接 (Connection ID: 0xA1B2...)</text>
+      <text x="400" y="75" text-anchor="middle" class="t-muted" font-size="9">视频通话正在传输中...</text>
+
+      <text x="400" y="120" text-anchor="middle" class="t-amber" font-size="12" font-weight="700">用户走出家门，切换到 4G 网络</text>
+
+      <rect x="50" y="150" width="130" height="52" rx="8" class="fill-blue stroke-blue" stroke-width="0.8"/>
+      <text x="115" y="170" text-anchor="middle" class="t-blue" font-size="11" font-weight="700">手机在户外</text>
+      <text x="115" y="188" text-anchor="middle" class="t-muted" font-size="9">4G: 100.64.5.88</text>
+
+      <rect x="620" y="150" width="130" height="52" rx="8" class="fill-teal stroke-teal" stroke-width="0.8"/>
+      <text x="685" y="170" text-anchor="middle" class="t-teal" font-size="11" font-weight="700">服务器</text>
+      <text x="685" y="188" text-anchor="middle" class="t-muted" font-size="9">203.0.113.5:443</text>
+
+      <line x1="180" y1="178" x2="620" y2="178" stroke="#06b6d4" stroke-width="1.5" marker-end="url(#arrM)"/>
+      <text x="400" y="172" text-anchor="middle" class="t-cyan" font-size="10" font-weight="600">QUIC 连接 (Connection ID: 0xA1B2...)</text>
+      <text x="400" y="195" text-anchor="middle" class="t-green" font-size="9" font-weight="600">同一个连接 ID → 视频通话继续，用户无感知</text>
+
+      <rect x="60" y="225" width="680" height="115" rx="10" class="fill-card" stroke="#06b6d4" stroke-width="0.6"/>
+      <text x="400" y="248" text-anchor="middle" class="t-cyan" font-size="11" font-weight="700">对比：TCP 下会发生什么</text>
+      <text x="80" y="270" class="t-secondary" font-size="10">TCP 连接 = (192.168.1.100:50234, 203.0.113.5:443)</text>
+      <text x="80" y="288" class="t-secondary" font-size="10">网络切换 → 源 IP 变为 100.64.5.88 → 四元组不匹配 → 连接断开</text>
+      <text x="80" y="306" class="t-red" font-size="10" font-weight="600">结果：视频通话中断，需重新建立连接 + 认证 + 加密握手</text>
+      <text x="80" y="326" class="t-cyan" font-size="10" font-weight="600">QUIC：Connection ID 不变 → 连接保持 → 仅需发送 PATH_CHALLENGE 验证新路径</text>
+    </svg>
+    <div class="diagram-caption">连接迁移 — QUIC 用 Connection ID 替代 IP:port 四元组，网络切换不影响连接</div>
+  </div>
+
+  <p>实现机制：服务器和客户端在握手时分别生成自己的 Connection ID，之后每个 QUIC 包的头部都带上对方的 Connection ID。服务器收到一个包后，看 Connection ID 就知道属于哪个连接，而不是看源 IP。</p>
+  <p>安全性保证：为了防止攻击者伪造 Connection ID 劫持连接，QUIC 在迁移路径时会发 <strong>PATH_CHALLENGE 帧</strong>（带随机挑战值），要求新路径上的对端用正确的密钥回应 <strong>PATH_RESPONSE 帧</strong>。只有通过路径验证，才会把这个新路径作为主路径使用。</p>
+
+
+  <h3>七、QUIC 数据包重传机制</h3>
+  <p>QUIC 的可靠传输是在 UDP（本身不可靠）之上用用户态代码重建的——但它<strong>没有简单照搬 TCP 的重传机制</strong>，而是修正了 TCP 里几个困扰了工程师几十年的设计缺陷。理解 QUIC 的重传机制，就能理解它为什么在丢包率高的网络下比 TCP 表现更好。</p>
+
+  <h4>TCP 重传的根本问题：重传歧义（Retransmission Ambiguity）</h4>
+  <p>先看 TCP 的设计缺陷。TCP 用<strong>序列号（Sequence Number）</strong>标识每一个字节。如果一个包丢了要重传，<strong>重传的包使用和原始包完全相同的序列号</strong>——因为序列号表示的是"第几个字节"，而不是"第几次发送"。</p>
+
+  <div class="diagram-wrap">
+    <svg viewBox="0 0 800 360" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <marker id="arrTCPR" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+          <path d="M1 2L9 5L1 8" fill="none" stroke="#3b82f6" stroke-width="1.5" stroke-linecap="round"/>
+        </marker>
+        <marker id="arrTCPL" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+          <path d="M9 2L1 5L9 8" fill="none" stroke="#22c55e" stroke-width="1.5" stroke-linecap="round"/>
+        </marker>
+      </defs>
+
+      <text x="400" y="25" text-anchor="middle" class="t-red" font-size="12" font-weight="700">TCP 的重传歧义问题</text>
+
+      <rect x="60" y="40" width="90" height="28" rx="4" class="fill-blue stroke-blue" stroke-width="0.6"/>
+      <text x="105" y="58" text-anchor="middle" class="t-blue" font-size="10">Client</text>
+      <rect x="650" y="40" width="90" height="28" rx="4" class="fill-teal stroke-teal" stroke-width="0.6"/>
+      <text x="695" y="58" text-anchor="middle" class="t-teal" font-size="10">Server</text>
+      <line x1="105" y1="68" x2="105" y2="340" stroke="#566a88" stroke-width="0.4" stroke-dasharray="4 3"/>
+      <line x1="695" y1="68" x2="695" y2="340" stroke="#566a88" stroke-width="0.4" stroke-dasharray="4 3"/>
+
+      <line x1="115" y1="90" x2="685" y2="90" stroke="#3b82f6" stroke-width="1" marker-end="url(#arrTCPR)"/>
+      <text x="400" y="84" text-anchor="middle" class="t-blue" font-size="10" font-weight="600">TCP 包 Seq=1000 (原始传输)</text>
+      <text x="400" y="105" text-anchor="middle" class="t-muted" font-size="9">T=0ms 发出</text>
+
+      <line x1="115" y1="130" x2="400" y2="130" stroke="#ef4444" stroke-width="1" stroke-dasharray="4 3"/>
+      <text x="260" y="125" text-anchor="middle" class="t-red" font-size="10">? 超时，以为丢了</text>
+
+      <line x1="115" y1="155" x2="685" y2="155" stroke="#f97316" stroke-width="1" marker-end="url(#arrTCPR)"/>
+      <text x="400" y="149" text-anchor="middle" class="t-orange" font-size="10" font-weight="600">TCP 包 Seq=1000 (重传，相同序号!)</text>
+      <text x="400" y="170" text-anchor="middle" class="t-muted" font-size="9">T=500ms 重发</text>
+
+      <line x1="685" y1="200" x2="115" y2="200" stroke="#22c55e" stroke-width="1" marker-end="url(#arrTCPL)"/>
+      <text x="400" y="194" text-anchor="middle" class="t-green" font-size="10" font-weight="600">ACK 1001</text>
+      <text x="400" y="215" text-anchor="middle" class="t-muted" font-size="9">T=600ms 收到 ACK</text>
+
+      <rect x="60" y="240" width="680" height="100" rx="10" class="fill-red" stroke="#ef4444" stroke-width="0.8"/>
+      <text x="400" y="263" text-anchor="middle" class="t-red" font-size="12" font-weight="700">灵魂拷问：这个 ACK 是对哪次传输的回应？</text>
+      <text x="80" y="286" class="t-secondary" font-size="10">情况 A：原始包在路上(慢)，ACK 是对原始包的 → 实际 RTT = 600ms</text>
+      <text x="80" y="304" class="t-secondary" font-size="10">情况 B：原始包真的丢了，ACK 是对重传包的 → 实际 RTT = 100ms</text>
+      <text x="80" y="326" class="t-red" font-size="10" font-weight="600">TCP 无法区分！→ RTT 估算不准 → 拥塞控制决策错误 → 性能劣化</text>
+    </svg>
+    <div class="diagram-caption">TCP 重传歧义 — 重传包使用相同序列号，接收方的 ACK 无法区分是哪次传输</div>
+  </div>
+
+  <p>RTT（往返时间）估算是 TCP 拥塞控制的<strong>最核心依据</strong>。RTT 估算不准，拥塞窗口就会算错，传输速度就会受影响。TCP 的解决方案是 <strong>Karn's Algorithm</strong>——"遇到重传时，不更新 RTT 估算"——这是在不改变协议的前提下的折衷方案，但代价是丢包后 RTT 估算停滞，需要几个 RTT 才能恢复准确。</p>
+
+  <h4>QUIC 的解决方案：Packet Number 严格单调递增</h4>
+  <p>QUIC 把这个问题从根上解决了。它引入了<strong>"包编号"（Packet Number）</strong>的概念，和"流偏移"（Stream Offset）彻底分离：</p>
+  <p><strong>Packet Number</strong>：每发出一个 QUIC 包，Packet Number 就 +1，<strong>永远递增，永不重复</strong>。重传时的新包会使用<strong>新的、更大的</strong> Packet Number。</p>
+  <p><strong>Stream Offset</strong>：标识"这段数据在流中的位置"。同一段数据重传时 Stream Offset 不变。</p>
+
+  <div class="diagram-wrap">
+    <svg viewBox="0 0 800 400" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <marker id="arrQUICR" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+          <path d="M1 2L9 5L1 8" fill="none" stroke="#06b6d4" stroke-width="1.5" stroke-linecap="round"/>
+        </marker>
+        <marker id="arrQUICL" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+          <path d="M9 2L1 5L9 8" fill="none" stroke="#22c55e" stroke-width="1.5" stroke-linecap="round"/>
+        </marker>
+      </defs>
+
+      <text x="400" y="25" text-anchor="middle" class="t-cyan" font-size="12" font-weight="700">QUIC 通过唯一 Packet Number 解决重传歧义</text>
+
+      <rect x="60" y="40" width="90" height="28" rx="4" class="fill-blue stroke-blue" stroke-width="0.6"/>
+      <text x="105" y="58" text-anchor="middle" class="t-blue" font-size="10">Client</text>
+      <rect x="650" y="40" width="90" height="28" rx="4" class="fill-teal stroke-teal" stroke-width="0.6"/>
+      <text x="695" y="58" text-anchor="middle" class="t-teal" font-size="10">Server</text>
+      <line x1="105" y1="68" x2="105" y2="380" stroke="#566a88" stroke-width="0.4" stroke-dasharray="4 3"/>
+      <line x1="695" y1="68" x2="695" y2="380" stroke="#566a88" stroke-width="0.4" stroke-dasharray="4 3"/>
+
+      <line x1="115" y1="90" x2="685" y2="90" stroke="#06b6d4" stroke-width="1" marker-end="url(#arrQUICR)"/>
+      <text x="400" y="84" text-anchor="middle" class="t-cyan" font-size="10" font-weight="600">QUIC 包 PN=42, 内含 STREAM(offset=1000, ...)</text>
+      <text x="400" y="105" text-anchor="middle" class="t-muted" font-size="9">T=0ms 发出原始包</text>
+
+      <line x1="115" y1="130" x2="400" y2="130" stroke="#ef4444" stroke-width="1" stroke-dasharray="4 3"/>
+      <text x="260" y="125" text-anchor="middle" class="t-red" font-size="10">超时，触发重传</text>
+
+      <line x1="115" y1="155" x2="685" y2="155" stroke="#06b6d4" stroke-width="1" marker-end="url(#arrQUICR)"/>
+      <text x="400" y="149" text-anchor="middle" class="t-cyan" font-size="10" font-weight="600">QUIC 包 PN=58 (新!), 内含 STREAM(offset=1000, ...)</text>
+      <text x="400" y="170" text-anchor="middle" class="t-muted" font-size="9">T=500ms 重传，Packet Number 不同但 Stream Offset 相同</text>
+
+      <line x1="685" y1="200" x2="115" y2="200" stroke="#22c55e" stroke-width="1" marker-end="url(#arrQUICL)"/>
+      <text x="400" y="194" text-anchor="middle" class="t-green" font-size="10" font-weight="600">ACK 帧: largest_ack=58</text>
+      <text x="400" y="215" text-anchor="middle" class="t-muted" font-size="9">明确告诉发送端：确认的是 PN=58 这次传输</text>
+
+      <rect x="60" y="240" width="680" height="140" rx="10" class="fill-teal" stroke="#06b6d4" stroke-width="0.8"/>
+      <text x="400" y="263" text-anchor="middle" class="t-cyan" font-size="12" font-weight="700">QUIC 的清晰推断</text>
+      <text x="80" y="286" class="t-secondary" font-size="10">ACK 说"确认 PN=58" → 一定是对重传包(PN=58)的回应 → RTT = 100ms</text>
+      <text x="80" y="304" class="t-secondary" font-size="10">如果 ACK 说"确认 PN=42" → 一定是对原始包(PN=42)的回应 → RTT = 600ms</text>
+      <text x="80" y="326" class="t-green" font-size="10" font-weight="600">✓ RTT 测量永远准确</text>
+      <text x="80" y="346" class="t-green" font-size="10" font-weight="600">✓ 拥塞控制决策精确</text>
+      <text x="80" y="366" class="t-green" font-size="10" font-weight="600">✓ 丢包检测不受重传干扰</text>
+    </svg>
+    <div class="diagram-caption">QUIC 的 Packet Number 永不重复 — 彻底解决了 TCP 的重传歧义问题</div>
+  </div>
+
+  <h4>QUIC ACK 帧的增强</h4>
+  <p>QUIC 的 ACK 帧比 TCP 的 ACK 更强大，支持三个关键改进：</p>
+
+  <div class="feat-list">
+    <div class="feat-item">
+      <div class="feat-dot" style="background: var(--accent-cyan);"></div>
+      <div>
+        <h5>多范围 ACK（ACK Ranges）</h5>
+        <p>TCP 的 ACK 只能说"我已收到 X 之前的所有数据"——如果中间有洞就没法表达（SACK 扩展可以，但不是所有 TCP 栈都支持且有各种限制）。QUIC 的 ACK 帧原生支持多个不连续的范围：<code>[1..10, 15..20, 25..30]</code>，可以精确告诉发送端到底丢了哪些包。</p>
+      </div>
+    </div>
+    <div class="feat-item">
+      <div class="feat-dot" style="background: var(--accent-cyan);"></div>
+      <div>
+        <h5>ACK Delay 显式报告</h5>
+        <p>接收端收到一个包后，不是立即回 ACK，而是等一小段时间看能不能合并多个 ACK（减少 ACK 数量）。这段等待时间在 TCP 里是不可见的，会干扰 RTT 测量。QUIC 的 ACK 帧明确携带一个 <code>ack_delay</code> 字段告诉发送端"我等了多少微秒才回的 ACK"，发送端可以把它减掉，得到真实 RTT。</p>
+      </div>
+    </div>
+    <div class="feat-item">
+      <div class="feat-dot" style="background: var(--accent-cyan);"></div>
+      <div>
+        <h5>ECN 支持（Explicit Congestion Notification）</h5>
+        <p>QUIC 的 ACK 帧可以报告有多少包携带了 ECN 标记（路由器拥塞时打的标记）。这让 QUIC 能在不丢包的情况下就感知到网络拥塞，拥塞控制更精细。</p>
+      </div>
+    </div>
+  </div>
+
+  <h4>丢包检测：PTO 机制替代 RTO</h4>
+  <p>TCP 的超时重传基于 <strong>RTO（Retransmission Timeout）</strong>——如果 RTO 内没收到 ACK 就认为丢了。TCP 的 RTO 最小值 Linux 下是 200ms，这在现代低延迟网络下太保守。</p>
+  <p>QUIC 设计了 <strong>PTO（Probe Timeout，探测超时）</strong>机制——当怀疑丢包但不完全确定时，<strong>主动发一个探测包</strong>而不是立即重传所有未确认数据。探测包会触发接收端回复 ACK，根据 ACK 内容精确判断到底哪些包丢了，再决定重传什么。这比 TCP 的"超时就重传一切"更精细、更快速。</p>
+
+  <div class="diagram-wrap">
+    <svg viewBox="0 0 800 340" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <marker id="arrPTO" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+          <path d="M1 2L9 5L1 8" fill="none" stroke="#06b6d4" stroke-width="1.5" stroke-linecap="round"/>
+        </marker>
+        <marker id="arrPTOL" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+          <path d="M9 2L1 5L9 8" fill="none" stroke="#22c55e" stroke-width="1.5" stroke-linecap="round"/>
+        </marker>
+      </defs>
+
+      <text x="400" y="25" text-anchor="middle" class="t-cyan" font-size="12" font-weight="700">QUIC 的三层丢包检测机制</text>
+
+      <rect x="30" y="45" width="240" height="270" rx="10" class="fill-blue" stroke="#3b82f6" stroke-width="0.8"/>
+      <text x="150" y="68" text-anchor="middle" class="t-blue" font-size="11" font-weight="700">① 快速重传</text>
+      <text x="150" y="85" text-anchor="middle" class="t-secondary" font-size="10">(Fast Retransmit)</text>
+
+      <text x="48" y="110" class="t-secondary" font-size="10">触发条件：</text>
+      <text x="48" y="128" class="t-secondary" font-size="9">收到 ACK 显示某包后面</text>
+      <text x="48" y="142" class="t-secondary" font-size="9">的 3 个包已到达</text>
+
+      <text x="48" y="170" class="t-secondary" font-size="10">结论：</text>
+      <text x="48" y="188" class="t-secondary" font-size="9">该包大概率丢了</text>
+      <text x="48" y="202" class="t-secondary" font-size="9">(乱序可能性小)</text>
+
+      <text x="48" y="230" class="t-blue" font-size="10" font-weight="600">行动：</text>
+      <text x="48" y="248" class="t-secondary" font-size="9">立刻重传，不等超时</text>
+      <text x="48" y="262" class="t-secondary" font-size="9">速度最快</text>
+
+      <text x="48" y="288" class="t-muted" font-size="9">优化：Reordering</text>
+      <text x="48" y="302" class="t-muted" font-size="9">Threshold 可调</text>
+
+      <rect x="280" y="45" width="240" height="270" rx="10" class="fill-amber" stroke="#f59e0b" stroke-width="0.8"/>
+      <text x="400" y="68" text-anchor="middle" class="t-amber" font-size="11" font-weight="700">② PTO 探测</text>
+      <text x="400" y="85" text-anchor="middle" class="t-secondary" font-size="10">(Probe Timeout)</text>
+
+      <text x="298" y="110" class="t-secondary" font-size="10">触发条件：</text>
+      <text x="298" y="128" class="t-secondary" font-size="9">一段时间没收到 ACK</text>
+      <text x="298" y="142" class="t-secondary" font-size="9">但也没凑够 3 个后续包</text>
+
+      <text x="298" y="170" class="t-secondary" font-size="10">结论：</text>
+      <text x="298" y="188" class="t-secondary" font-size="9">可能丢了，也可能只是</text>
+      <text x="298" y="202" class="t-secondary" font-size="9">网络慢，不确定</text>
+
+      <text x="298" y="230" class="t-amber" font-size="10" font-weight="600">行动：</text>
+      <text x="298" y="248" class="t-secondary" font-size="9">发探测包触发 ACK</text>
+      <text x="298" y="262" class="t-secondary" font-size="9">根据 ACK 决定</text>
+
+      <text x="298" y="288" class="t-muted" font-size="9">不会盲目重传全部</text>
+      <text x="298" y="302" class="t-muted" font-size="9">数据，节省带宽</text>
+
+      <rect x="530" y="45" width="240" height="270" rx="10" class="fill-red" stroke="#ef4444" stroke-width="0.8"/>
+      <text x="650" y="68" text-anchor="middle" class="t-red" font-size="11" font-weight="700">③ 尾部丢包探测</text>
+      <text x="650" y="85" text-anchor="middle" class="t-secondary" font-size="10">(Tail Loss Probe)</text>
+
+      <text x="548" y="110" class="t-secondary" font-size="10">触发条件：</text>
+      <text x="548" y="128" class="t-secondary" font-size="9">最后一批数据的 ACK</text>
+      <text x="548" y="142" class="t-secondary" font-size="9">一直没收到</text>
+
+      <text x="548" y="170" class="t-secondary" font-size="10">结论：</text>
+      <text x="548" y="188" class="t-secondary" font-size="9">可能是最后一个包丢了</text>
+      <text x="548" y="202" class="t-secondary" font-size="9">(没后续包触发快重传)</text>
+
+      <text x="548" y="230" class="t-red" font-size="10" font-weight="600">行动：</text>
+      <text x="548" y="248" class="t-secondary" font-size="9">重传最后一个包</text>
+      <text x="548" y="262" class="t-secondary" font-size="9">快速发现尾丢</text>
+
+      <text x="548" y="288" class="t-muted" font-size="9">特别针对 HTTP 请求</text>
+      <text x="548" y="302" class="t-muted" font-size="9">响应的短突发场景</text>
+    </svg>
+    <div class="diagram-caption">QUIC 的三层丢包检测 — 快速重传、PTO 探测、尾部丢包探测层层配合</div>
+  </div>
+
+  <h4>流级别重传：不让丢包影响无辜的流</h4>
+  <p>最后一个关键特性：<strong>QUIC 的重传是在流（Stream）级别进行的</strong>。如果一个 QUIC 包里承载了流 A 和流 B 的数据，这个包丢了，QUIC 会<strong>分别重传流 A 和流 B 的数据</strong>——但它们可以被重新打包到不同的新包中，甚至可以和其他流的新数据合并在一个包里发送。</p>
+  <p>这个设计保证了<strong>流之间的重传互不干扰</strong>：如果流 A 丢了一堆数据，流 B、C 的新数据该怎么发还怎么发，不会因为要等流 A 的重传而阻塞。</p>
+
+  <div class="note ok">
+    <h5>QUIC 重传机制的总体优势</h5>
+    <p>总结一下 QUIC 的重传机制相对 TCP 的五大改进：</p>
+    <p><strong>① 无重传歧义</strong>：Packet Number 唯一递增，RTT 测量永远准确；</p>
+    <p><strong>② ACK 更精确</strong>：多范围 ACK + ack_delay + ECN 支持，让拥塞控制更智能；</p>
+    <p><strong>③ 丢包检测更快</strong>：PTO 机制 + 尾部丢包探测，不用呆等 RTO 超时；</p>
+    <p><strong>④ 流级别独立</strong>：一个流丢包只影响该流重传，不阻塞其他流；</p>
+    <p><strong>⑤ 加密的 Packet Number</strong>：攻击者看不到 Packet Number 变化规律，防止流量分析攻击。</p>
+    <p>这些改进综合作用下，QUIC 在 5% 丢包率的无线网络中，吞吐量可以比 TCP 高 20%~40%。</p>
+  </div>
+  <h3>八、QUIC 在 Linux 下的实现——用户态网络栈</h3>
+  <p>对你这个熟悉 Linux 的网络工程师来说，QUIC 最有意思的地方是它<strong>几乎完全在用户态实现</strong>。这是一个根本性的架构转变。</p>
+
+  <div class="diagram-wrap">
+    <svg viewBox="0 0 800 440" xmlns="http://www.w3.org/2000/svg">
+      <rect x="30" y="30" width="740" height="200" rx="12" fill="none" stroke="#06b6d4" stroke-width="1"/>
+      <text x="50" y="55" class="t-cyan" font-size="12" font-weight="700">用户态 (User Space)</text>
+      <text x="50" y="72" class="t-muted" font-size="9">Nginx / Chrome / Python / Curl 等应用</text>
+
+      <rect x="50" y="90" width="170" height="50" rx="8" class="fill-purple stroke-purple" stroke-width="0.8"/>
+      <text x="135" y="110" text-anchor="middle" class="t-purple" font-size="11" font-weight="700">Nginx + HTTP/3</text>
+      <text x="135" y="128" text-anchor="middle" class="t-muted" font-size="9">--with-http_v3_module</text>
+
+      <rect x="240" y="90" width="170" height="50" rx="8" class="fill-purple stroke-purple" stroke-width="0.8"/>
+      <text x="325" y="110" text-anchor="middle" class="t-purple" font-size="11" font-weight="700">Chrome 浏览器</text>
+      <text x="325" y="128" text-anchor="middle" class="t-muted" font-size="9">内置 QUIC 实现</text>
+
+      <rect x="430" y="90" width="170" height="50" rx="8" class="fill-purple stroke-purple" stroke-width="0.8"/>
+      <text x="515" y="110" text-anchor="middle" class="t-purple" font-size="11" font-weight="700">Python httpx[http2]</text>
+      <text x="515" y="128" text-anchor="middle" class="t-muted" font-size="9">基于 aioquic 库</text>
+
+      <rect x="620" y="90" width="130" height="50" rx="8" class="fill-purple stroke-purple" stroke-width="0.8"/>
+      <text x="685" y="110" text-anchor="middle" class="t-purple" font-size="11" font-weight="700">Curl</text>
+      <text x="685" y="128" text-anchor="middle" class="t-muted" font-size="9">需 --with-nghttp3</text>
+
+      <rect x="50" y="160" width="700" height="56" rx="10" class="fill-teal stroke-teal" stroke-width="1"/>
+      <text x="400" y="182" text-anchor="middle" class="t-teal" font-size="12" font-weight="700">QUIC 协议库 (用户态)</text>
+      <text x="400" y="201" text-anchor="middle" class="t-muted" font-size="10">quiche (Cloudflare) / msquic (Microsoft) / google-quiche / aioquic / ngtcp2</text>
+
+      <rect x="30" y="250" width="740" height="10" rx="5" fill="#D4537E" opacity="0.6"/>
+      <text x="400" y="276" text-anchor="middle" fill="#D4537E" font-size="11" font-weight="600">system call 边界 — sendmsg() / recvmsg() / recvmmsg()</text>
+
+      <rect x="30" y="290" width="740" height="130" rx="12" fill="none" stroke="#4a6080" stroke-width="1"/>
+      <text x="50" y="315" class="t-muted" font-size="12" font-weight="700">内核态 (Kernel Space)</text>
+      <text x="50" y="332" class="t-muted" font-size="9">Linux 内核只负责 UDP 包的收发</text>
+
+      <rect x="50" y="345" width="200" height="50" rx="8" class="fill-orange stroke-orange" stroke-width="0.8"/>
+      <text x="150" y="365" text-anchor="middle" class="t-orange" font-size="11" font-weight="700">UDP 协议 (net/ipv4/udp.c)</text>
+      <text x="150" y="383" text-anchor="middle" class="t-muted" font-size="9">纯粹的无连接数据报</text>
+
+      <rect x="270" y="345" width="220" height="50" rx="8" class="fill-gray stroke-gray" stroke-width="0.8"/>
+      <text x="380" y="365" text-anchor="middle" class="t-primary" font-size="11" font-weight="700">IP 协议栈 (net/ipv4/)</text>
+      <text x="380" y="383" text-anchor="middle" class="t-muted" font-size="9">路由、NAT、iptables</text>
+
+      <rect x="510" y="345" width="240" height="50" rx="8" class="fill-gray stroke-gray" stroke-width="0.8"/>
+      <text x="630" y="365" text-anchor="middle" class="t-primary" font-size="11" font-weight="700">网卡驱动 + 硬件</text>
+      <text x="630" y="383" text-anchor="middle" class="t-muted" font-size="9">DMA、中断、网卡卸载</text>
+    </svg>
+    <div class="diagram-caption">QUIC 在 Linux 下的分层 — 用户态做所有传输层的工作，内核只负责 UDP 收发</div>
+  </div>
+
+  <p><strong>这意味着什么？</strong> 举几个具体的例子：</p>
+
+  <div class="feat-list">
+    <div class="feat-item">
+      <div class="feat-dot" style="background: var(--accent-cyan);"></div>
+      <div>
+        <h5>QUIC 协议升级不需要升级内核</h5>
+        <p>传统场景下想让你的 Ubuntu 20.04 服务器用上 TCP BBR 拥塞控制，得保证内核版本 ≥ 4.9 且加载 BBR 模块。但要升级 QUIC 的拥塞控制算法？只要升级 Nginx 或你使用的 QUIC 库版本就行，内核不用动。Cloudflare 可以在一周内给全球 CDN 推送 QUIC 新特性，不用等用户升级操作系统。</p>
+      </div>
+    </div>
+    <div class="feat-item">
+      <div class="feat-dot" style="background: var(--accent-cyan);"></div>
+      <div>
+        <h5>CPU 开销高于 TCP</h5>
+        <p>QUIC 的每个包需要在用户态完成加密、解密、包序号管理、拥塞控制——这些在 TCP 里由内核高效处理。早期 QUIC 实现的 CPU 开销是 TCP+TLS 的 2~3 倍。Cloudflare 和 Google 做了大量优化（GSO generic segmentation offload 在 UDP 上、批量系统调用 <code>sendmmsg</code>、零拷贝等）后差距缩小到 20% 以内。</p>
+      </div>
+    </div>
+    <div class="feat-item">
+      <div class="feat-dot" style="background: var(--accent-cyan);"></div>
+      <div>
+        <h5>传统 Linux 网络工具看不懂 QUIC</h5>
+        <p><code>netstat</code>、<code>ss</code>、<code>tcpdump</code>、<code>iftop</code> 这些基于内核的工具，只能看到 UDP 层的流量，看不到 QUIC 连接层面的信息（比如有多少个流、流的状态、拥塞窗口）。需要用专门的工具如 <code>qvis</code>（可视化 qlog）或者应用程序自己暴露的接口。</p>
+      </div>
+    </div>
+    <div class="feat-item">
+      <div class="feat-dot" style="background: var(--accent-cyan);"></div>
+      <div>
+        <h5>防火墙规则需要调整</h5>
+        <p>你的 Linux 服务器如果跑 HTTP/3，<code>iptables</code> 需要放开 UDP 443。传统的只开 TCP 443 的防火墙规则会让 QUIC 完全失效——客户端此时会 fallback 到 HTTP/2（通过 Alt-Svc 机制）。</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="code-wrap">
+    <div class="code-bar"><span class="lang">Bash</span><span>Linux 下部署和调试 QUIC 的实用命令</span></div>
+    <pre><code class="language-bash"># ═══ 1. 防火墙开放 UDP 443 ═══
+sudo iptables -A INPUT -p udp --dport 443 -j ACCEPT
+sudo firewall-cmd --permanent --add-port=443/udp    # firewalld 系统
+
+# ═══ 2. 查看 UDP 443 上的流量 ═══
+sudo tcpdump -i any -n udp port 443
+# 你只能看到 UDP 包，无法解析 QUIC 内部结构（除非 Wireshark + 密钥日志）
+
+# ═══ 3. 导出 QUIC 密钥给 Wireshark 解密（Chrome / Firefox）═══
+export SSLKEYLOGFILE=~/quic-keys.log
+google-chrome
+# Wireshark → 首选项 → Protocols → TLS → (Pre)-Master-Secret 文件
+# 配置后可以解密 Chrome 的 QUIC 流量查看具体帧内容
+
+# ═══ 4. 查看 TCP 拥塞控制算法 (对比 QUIC 的可替换性) ═══
+sysctl net.ipv4.tcp_available_congestion_control
+# cubic reno bbr
+sysctl net.ipv4.tcp_congestion_control
+# 修改 TCP 算法需要内核支持 + root 权限
+
+# ═══ 5. 检测服务器是否支持 HTTP/3 ═══
+curl -v --http3 https://www.cloudflare.com/
+# 或查看响应头的 Alt-Svc
+curl -I https://www.cloudflare.com/ | grep -i alt-svc
+# Alt-Svc: h3=":443"; ma=86400   ← 声明支持 HTTP/3
+
+# ═══ 6. Nginx 开启 HTTP/3 (Nginx 1.25.0+) ═══
+# nginx.conf:
+#   server {
+#       listen 443 ssl;
+#       listen 443 quic reuseport;              # ← UDP 443 上的 QUIC
+#       http2 on;
+#       http3 on;
+#       add_header Alt-Svc 'h3=":443"; ma=86400';
+#       ssl_certificate     /etc/nginx/ssl/cert.pem;
+#       ssl_certificate_key /etc/nginx/ssl/key.pem;
+#   }</code></pre>
+  </div>
+
+  <h3>九、QUIC 当前的局限与未来</h3>
+
+  <div class="feat-list">
+    <div class="feat-item">
+      <div class="feat-dot" style="background: var(--accent-amber);"></div>
+      <div>
+        <h5>运营商 UDP 限速问题</h5>
+        <p>部分运营商为了防止 UDP flood 攻击，对 UDP 流量进行限速或 QoS 降级。这会导致 QUIC 性能实际上不如 TCP。国内某些移动网络环境下，HTTP/3 的实际吞吐反而不如 HTTP/2。</p>
+      </div>
+    </div>
+    <div class="feat-item">
+      <div class="feat-dot" style="background: var(--accent-amber);"></div>
+      <div>
+        <h5>企业防火墙往往封禁 UDP 443</h5>
+        <p>很多企业内网只放行 TCP 443，不放行 UDP 443。浏览器探测 QUIC 失败后会 fallback 到 HTTP/2，但每次都会有探测开销。</p>
+      </div>
+    </div>
+    <div class="feat-item">
+      <div class="feat-dot" style="background: var(--accent-amber);"></div>
+      <div>
+        <h5>深度包检测困难</h5>
+        <p>因为 QUIC 包内容几乎全部加密，传统基于 DPI 的安全设备无法检查 QUIC 流量的内容。这是运营商和安全厂商对 QUIC 不友好的主要原因之一。</p>
+      </div>
+    </div>
+    <div class="feat-item">
+      <div class="feat-dot" style="background: var(--accent-cyan);"></div>
+      <div>
+        <h5>内核化尝试：io_uring + eBPF</h5>
+        <p>为了提升性能，Linux 社区正在探索把 QUIC 的热点路径移回内核。<strong>eBPF</strong> 可以在内核中运行 QUIC 包处理代码（但不是完整实现），<strong>io_uring</strong> 提供零拷贝的 UDP 收发接口。2024 年开始已经有实验性的内核 QUIC 实现（Red Hat 的 kernel QUIC、Google 的 netstack QUIC）。</p>
+      </div>
+    </div>
+    <div class="feat-item">
+      <div class="feat-dot" style="background: var(--accent-cyan);"></div>
+      <div>
+        <h5>MASQUE — QUIC 之上的代理协议</h5>
+        <p>基于 QUIC 构建的新一代代理和 VPN 协议，性能远超传统 OpenVPN/IPSec。苹果的 iCloud Private Relay 已经基于 MASQUE。</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="note ok">
+    <h5>总结：QUIC 的设计哲学</h5>
+    <p>QUIC 的每个设计决策都指向一个核心目标：<strong>在现代互联网的复杂环境下，构建一个可演进、可部署、不受中间件约束的新一代传输协议</strong>。</p>
+    <p>它不是简单的 TCP 替代品——它是<strong>传输层的用户态化尝试</strong>，是对"内核协议栈僵化"这一根本问题的回答。这个架构思想的影响将远超 HTTP/3 本身——未来可能会看到更多基于 UDP + 用户态栈的新协议出现。</p>
+    <p>对你这个网络工程师来说，QUIC 代表着一个趋势：<strong>网络协议的创新正在从内核移向用户态</strong>。过去 20 年网络设备厂商主导的协议创新，未来将越来越多地由云厂商和浏览器厂商主导——因为他们能在用户态快速部署新协议。</p>
+  </div>
+</section>
+
+<div class="sep"></div>
+
+<!-- ═══════════════════════════════════════════ 版本协商与回退 ═══════════════════════════════════════════ -->
+<section id="negotiation" class="version-section">
+  <div class="ver-header">
+    <span class="ver-tag" style="background:rgba(236,72,153,0.15); color:#ec4899;">协商与回退</span>
+    <h2>HTTP 协议版本协商与回退机制</h2>
+    <span class="ver-year">多版本共存时代的必修课</span>
+  </div>
+
+  <p>当一个客户端访问一个服务器时，怎么知道双方都支持哪些 HTTP 版本？怎么决定实际使用哪一个？如果高版本失败了怎么办？这些问题就是<strong>协议协商</strong>（Protocol Negotiation）和<strong>协议回退</strong>（Protocol Fallback）要解决的。</p>
+
+  <p>在 HTTP/1.1 时代这不是问题——大家都用 HTTP/1.1 就行。但现在互联网上<strong>四个版本并存</strong>（HTTP/1.1、HTTP/2、HTTP/3，甚至还有不支持 HTTPS 的老系统用 HTTP/1.0），协商和回退机制至关重要。</p>
+
+  <h3>一、HTTP/1.1 → HTTP/2 的协商</h3>
+  <p>HTTP/2 和 HTTP/1.1 的语义相同但字节格式完全不同。客户端和服务器必须在开始通信前<strong>明确达成一致</strong>，否则一方按 HTTP/2 的二进制格式发，另一方按 HTTP/1.1 的文本格式解析，就会彻底乱套。</p>
+
+  <h4>方式 A：ALPN（主流，几乎唯一实际使用的方式）</h4>
+  <p>在 TLS 握手的第一个包（ClientHello）中，通过 <strong>ALPN 扩展</strong>携带客户端支持的协议列表，服务器从中选一个。这在 HTTP/2 章节已经详细讲过——这也是现实中浏览器访问 HTTPS 网站时<strong>唯一使用</strong>的协商方式。</p>
+
+  <div class="code-wrap">
+    <div class="code-bar"><span class="lang">Bash</span><span>用 openssl 命令实际观察 ALPN 协商</span></div>
+    <pre><code class="language-bash"># 连接 Google 并声明支持 h2 和 http/1.1
+openssl s_client -alpn h2,http/1.1 -connect www.google.com:443 &lt;&lt;&lt; ""
+# 关键输出:
+# ALPN protocol: h2          ← 服务器选择了 HTTP/2
+
+# 测试只支持 HTTP/1.1 的情况
+openssl s_client -alpn http/1.1 -connect www.google.com:443 &lt;&lt;&lt; ""
+# ALPN protocol: http/1.1   ← 服务器回退到 HTTP/1.1
+
+# 不发 ALPN 扩展
+openssl s_client -connect www.google.com:443 &lt;&lt;&lt; ""
+# No ALPN negotiated       ← 默认降级为 HTTP/1.1</code></pre>
+  </div>
+
+  <h4>方式 B：HTTP Upgrade（明文升级，已废弃）</h4>
+  <p>这是 HTTP/2 规范定义的一种<strong>在明文 HTTP/1.1 上升级到 HTTP/2</strong>的方式，对应 <code>h2c</code>（HTTP/2 cleartext）。客户端先发一个普通的 HTTP/1.1 请求，附带一个特殊的 <code>Upgrade</code> 首部：</p>
+
+  <div class="code-wrap">
+    <div class="code-bar"><span class="lang">HTTP</span><span>h2c Upgrade 请求（仅作了解，实际场景几乎不用）</span></div>
+    <pre><code class="language-http">GET / HTTP/1.1
+Host: example.com
+Connection: Upgrade, HTTP2-Settings
+Upgrade: h2c                            # 我想升级到 HTTP/2 明文
+HTTP2-Settings: AAMAAABkAARAAAAAAAIAAAAA  # Base64 编码的 SETTINGS 帧
+
+# 服务器有两种可能的响应:
+
+# 情况 A: 接受升级
+HTTP/1.1 101 Switching Protocols
+Connection: Upgrade
+Upgrade: h2c
+# ← 之后的所有数据按 HTTP/2 二进制格式传输
+
+# 情况 B: 拒绝升级
+HTTP/1.1 200 OK                         # 服务器忽略 Upgrade 头，继续用 HTTP/1.1
+Content-Type: text/html
+...</code></pre>
+  </div>
+
+  <div class="note warn">
+    <h5>为什么 h2c Upgrade 机制几乎没人用？</h5>
+    <p><strong>浏览器不支持</strong>：Chrome、Firefox、Safari 全部只实现了 TLS 上的 HTTP/2（h2），明文 HTTP/2（h2c）完全不支持。这是我们在 HTTP/2 章节讲"默认安全"时提到的——浏览器厂商的商业决定。</p>
+    <p><strong>中间件干扰</strong>：互联网上大量代理、负载均衡器不认识 <code>Upgrade: h2c</code>，会直接转发为普通 HTTP/1.1 请求，导致升级失败。</p>
+    <p><strong>结论</strong>：h2c Upgrade 机制虽然在 RFC 中定义了，但几乎只出现在内网微服务之间（Go 的 gRPC 框架会用）。公网上的 HTTP/2 流量 99.9% 都通过 ALPN 协商。</p>
+  </div>
+
+  <h4>方式 C：Prior Knowledge（直接发 HTTP/2）</h4>
+  <p>如果客户端"确信"服务器支持 HTTP/2（比如配置里写死了），就可以<strong>直接发送 HTTP/2 连接前言</strong>（Connection Preface：固定的 24 字节魔术字符串）和 HTTP/2 二进制帧，跳过所有协商。这仅在<strong>受控环境</strong>（微服务内部通信、已知服务器能力）使用。如果对面不支持 HTTP/2，直接就彻底失败。</p>
+
+  <h3>二、HTTP/2 → HTTP/3 的协商</h3>
+  <p>HTTP/3 跑在 UDP 上，跟 TCP 上的 HTTP/1.1/HTTP/2 完全不是一回事——ALPN 机制不适用（ALPN 是 TLS 握手里的，但 QUIC 跑在 UDP 上，首次连接时客户端根本不知道对面有没有 QUIC 服务）。HTTP/3 的发现需要一个全新的机制。</p>
+
+  <h4>方式 A：Alt-Svc 响应头（当前主流）</h4>
+  <p>客户端第一次用 HTTPS（HTTP/1.1 或 HTTP/2）访问服务器，服务器在响应中通过 <strong><code>Alt-Svc</code></strong>（Alternative Service）首部告诉客户端"我也支持 HTTP/3，你下次可以试试"：</p>
+
+  <div class="diagram-wrap">
+    <svg viewBox="0 0 800 360" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <marker id="arrAlt" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+          <path d="M1 2L9 5L1 8" fill="none" stroke="#06b6d4" stroke-width="1.5" stroke-linecap="round"/>
+        </marker>
+        <marker id="arrAltL" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+          <path d="M9 2L1 5L9 8" fill="none" stroke="#22c55e" stroke-width="1.5" stroke-linecap="round"/>
+        </marker>
+      </defs>
+
+      <text x="400" y="25" text-anchor="middle" class="t-cyan" font-size="12" font-weight="700">Alt-Svc 机制：HTTP/2 + HTTP/3 的优雅过渡</text>
+
+      <rect x="50" y="45" width="90" height="28" rx="4" class="fill-blue stroke-blue" stroke-width="0.6"/>
+      <text x="95" y="63" text-anchor="middle" class="t-blue" font-size="10">Client</text>
+      <rect x="660" y="45" width="90" height="28" rx="4" class="fill-teal stroke-teal" stroke-width="0.6"/>
+      <text x="705" y="63" text-anchor="middle" class="t-teal" font-size="10">Server</text>
+      <line x1="95" y1="73" x2="95" y2="340" stroke="#566a88" stroke-width="0.4" stroke-dasharray="4 3"/>
+      <line x1="705" y1="73" x2="705" y2="340" stroke="#566a88" stroke-width="0.4" stroke-dasharray="4 3"/>
+
+      <text x="400" y="97" text-anchor="middle" class="t-blue" font-size="11" font-weight="700">第一次访问 (通过 HTTP/2 over TLS)</text>
+
+      <line x1="105" y1="117" x2="695" y2="117" stroke="#06b6d4" stroke-width="1" marker-end="url(#arrAlt)"/>
+      <text x="400" y="111" text-anchor="middle" class="t-secondary" font-size="10">GET / HTTP/2 (通过 TCP+TLS)</text>
+
+      <line x1="695" y1="150" x2="105" y2="150" stroke="#22c55e" stroke-width="1" marker-end="url(#arrAltL)"/>
+      <text x="400" y="144" text-anchor="middle" class="t-green" font-size="10" font-weight="600">200 OK + Alt-Svc: h3=":443"; ma=86400</text>
+      <text x="400" y="166" text-anchor="middle" class="t-muted" font-size="9">告诉客户端："我也支持 HTTP/3，在 UDP 443 端口上，这个消息 24 小时有效"</text>
+
+      <text x="400" y="200" text-anchor="middle" class="t-muted" font-size="10">客户端缓存这个信息</text>
+
+      <text x="400" y="227" text-anchor="middle" class="t-cyan" font-size="11" font-weight="700">第二次访问同一服务器</text>
+
+      <line x1="105" y1="248" x2="695" y2="248" stroke="#06b6d4" stroke-width="1.5" marker-end="url(#arrAlt)"/>
+      <text x="400" y="242" text-anchor="middle" class="t-cyan" font-size="10" font-weight="600">QUIC Initial Packet (通过 UDP 443)</text>
+      <text x="400" y="263" text-anchor="middle" class="t-muted" font-size="9">直接尝试 HTTP/3，不走 TCP+TLS 了</text>
+
+      <line x1="695" y1="288" x2="105" y2="288" stroke="#22c55e" stroke-width="1.5" marker-end="url(#arrAltL)"/>
+      <text x="400" y="282" text-anchor="middle" class="t-green" font-size="10" font-weight="600">QUIC 响应，1-RTT 完成握手</text>
+      <text x="400" y="304" text-anchor="middle" class="t-muted" font-size="9">后续所有请求走 HTTP/3</text>
+
+      <text x="400" y="330" text-anchor="middle" class="t-green" font-size="10" font-weight="600">✓ 对用户透明，首次访问一次就能"学会"走 HTTP/3</text>
+    </svg>
+    <div class="diagram-caption">Alt-Svc 机制 — 通过首次 HTTP/2 响应告知客户端"我也支持 HTTP/3"</div>
+  </div>
+
+  <p><code>Alt-Svc</code> 首部的完整语法：</p>
+
+  <div class="code-wrap">
+    <div class="code-bar"><span class="lang">HTTP</span><span>Alt-Svc 首部的各种形式</span></div>
+    <pre><code class="language-http">Alt-Svc: h3=":443"; ma=86400
+#        └─┬─┘ └─┬─┘  └──┬───┘
+#       协议   端口   缓存有效期（秒）
+#
+# 解读：我支持 HTTP/3（h3），在本服务器的 443 端口上，这条信息 86400 秒有效
+
+# 指向不同的主机名
+Alt-Svc: h3="cdn.example.com:443"; ma=86400
+
+# 同时声明多个替代协议
+Alt-Svc: h3=":443"; ma=86400, h3-29=":443"; ma=86400
+#                              └─┬─┘
+#                          兼容老版本的 HTTP/3 草案
+
+# 清除之前的 Alt-Svc 记录
+Alt-Svc: clear</code></pre>
+  </div>
+
+  <h4>方式 B：HTTPS DNS 记录（SVCB/HTTPS RR，更先进）</h4>
+  <p>Alt-Svc 的缺点是<strong>首次访问必须走 HTTP/2</strong>——用户第一次打开网站时享受不到 HTTP/3 的好处。新的方案把这个信息放在 DNS 层：</p>
+
+  <div class="code-wrap">
+    <div class="code-bar"><span class="lang">DNS</span><span>HTTPS RR 记录 (RFC 9460)</span></div>
+    <pre><code class="language-bash"># 查询 Cloudflare 的 HTTPS 记录
+dig www.cloudflare.com HTTPS
+
+# 返回示例:
+# www.cloudflare.com. 300 IN HTTPS 1 . alpn="h3,h2" port="443" ipv4hint=104.16.132.229
+
+# 解读：
+# alpn="h3,h2"  ← 声明支持 HTTP/3 和 HTTP/2，按优先级排序
+# port="443"    ← 服务端口
+# ipv4hint      ← IPv4 提示地址
+
+# 浏览器做 DNS 查询时顺便拿到这些信息，
+# 就知道"这个域名直接上 HTTP/3 吧"，
+# 首次访问就能用上 HTTP/3！</code></pre>
+  </div>
+
+  <p>支持情况：Chrome、Firefox、Safari 都已经支持 HTTPS DNS 记录（2022 年起）；Cloudflare、Google、Apple 的 DNS 都支持查询；iOS 14+ 和 macOS 11+ 系统层面支持。HTTPS RR 正在成为 HTTP/3 发现的<strong>新标准</strong>。</p>
+
+  <h3>三、协议回退机制（Fallback）</h3>
+  <p>协商是"怎么挑版本"，回退是"高版本失败了怎么办"。现实网络环境复杂，高版本并不总是能成功——UDP 可能被防火墙封、QUIC 包可能被运营商 QoS 降速、丢包率高的网络 QUIC 可能比 TCP 还慢。浏览器必须有<strong>智能的回退策略</strong>。</p>
+
+  <div class="diagram-wrap">
+    <svg viewBox="0 0 800 460" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <marker id="arrFB" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+          <path d="M1 2L9 5L1 8" fill="none" stroke="#4a6080" stroke-width="1.5" stroke-linecap="round"/>
+        </marker>
+      </defs>
+
+      <text x="400" y="25" text-anchor="middle" class="t-primary" font-size="13" font-weight="700">浏览器的协议回退决策树</text>
+
+      <rect x="310" y="45" width="180" height="44" rx="8" class="fill-cyan stroke-cyan" stroke-width="1"/>
+      <text x="400" y="63" text-anchor="middle" class="t-cyan" font-size="11" font-weight="700">访问 https://example.com</text>
+      <text x="400" y="80" text-anchor="middle" class="t-muted" font-size="9">客户端决定用什么协议</text>
+
+      <line x1="400" y1="89" x2="400" y2="115" stroke="#4a6080" stroke-width="1" marker-end="url(#arrFB)"/>
+
+      <rect x="280" y="117" width="240" height="48" rx="8" class="fill-card" stroke="#4a6080" stroke-width="0.6"/>
+      <text x="400" y="138" text-anchor="middle" class="t-primary" font-size="10" font-weight="600">查缓存：之前访问过吗？</text>
+      <text x="400" y="155" text-anchor="middle" class="t-muted" font-size="9">有 Alt-Svc 记录吗？HTTPS RR 吗？</text>
+
+      <line x1="400" y1="165" x2="400" y2="190" stroke="#4a6080" stroke-width="1" marker-end="url(#arrFB)"/>
+
+      <rect x="250" y="192" width="300" height="46" rx="8" class="fill-teal stroke-teal" stroke-width="1"/>
+      <text x="400" y="213" text-anchor="middle" class="t-teal" font-size="11" font-weight="700">① 尝试 HTTP/3 (QUIC, UDP 443)</text>
+      <text x="400" y="230" text-anchor="middle" class="t-muted" font-size="9">设 200~500ms 探测超时</text>
+
+      <line x1="300" y1="240" x2="180" y2="275" stroke="#4a6080" stroke-width="1" marker-end="url(#arrFB)"/>
+      <text x="230" y="258" class="t-green" font-size="10" font-weight="600">✓ 成功</text>
+
+      <line x1="500" y1="240" x2="620" y2="275" stroke="#ef4444" stroke-width="1" marker-end="url(#arrFB)" stroke-dasharray="4 3"/>
+      <text x="560" y="258" class="t-red" font-size="10" font-weight="600">✗ 失败/超时</text>
+
+      <rect x="80" y="278" width="240" height="44" rx="8" class="fill-green stroke-green" stroke-width="0.8"/>
+      <text x="200" y="298" text-anchor="middle" class="t-green" font-size="10" font-weight="700">继续用 HTTP/3</text>
+      <text x="200" y="314" text-anchor="middle" class="t-muted" font-size="9">性能最优</text>
+
+      <rect x="480" y="278" width="240" height="44" rx="8" class="fill-amber stroke-amber" stroke-width="0.8"/>
+      <text x="600" y="298" text-anchor="middle" class="t-amber" font-size="10" font-weight="700">② 回退到 HTTP/2 (TLS + TCP)</text>
+      <text x="600" y="314" text-anchor="middle" class="t-muted" font-size="9">ALPN 协商</text>
+
+      <line x1="600" y1="322" x2="480" y2="360" stroke="#4a6080" stroke-width="1" marker-end="url(#arrFB)"/>
+      <text x="545" y="348" class="t-green" font-size="10" font-weight="600">✓ 成功</text>
+
+      <line x1="620" y1="322" x2="680" y2="360" stroke="#ef4444" stroke-width="1" marker-end="url(#arrFB)" stroke-dasharray="4 3"/>
+      <text x="670" y="348" class="t-red" font-size="10" font-weight="600">✗ 失败</text>
+
+      <rect x="360" y="362" width="240" height="44" rx="8" class="fill-green stroke-green" stroke-width="0.8"/>
+      <text x="480" y="382" text-anchor="middle" class="t-green" font-size="10" font-weight="700">使用 HTTP/2</text>
+      <text x="480" y="398" text-anchor="middle" class="t-muted" font-size="9">次优选择</text>
+
+      <rect x="620" y="362" width="160" height="44" rx="8" class="fill-red stroke-red" stroke-width="0.8"/>
+      <text x="700" y="382" text-anchor="middle" class="t-red" font-size="10" font-weight="700">③ HTTP/1.1</text>
+      <text x="700" y="398" text-anchor="middle" class="t-muted" font-size="9">保底方案</text>
+
+      <text x="400" y="440" text-anchor="middle" class="t-muted" font-size="10">整个过程对用户透明，由浏览器自动管理</text>
+    </svg>
+    <div class="diagram-caption">浏览器的协议回退决策树 — 先试最新，失败则降级</div>
+  </div>
+
+  <h4>Happy Eyeballs v2 — 并发探测策略</h4>
+  <p>简单的"先试 HTTP/3，失败再试 HTTP/2"有个问题：如果 HTTP/3 要等 200ms 超时才算失败，用户就得多等 200ms 才能开始页面加载。更聪明的做法是<strong>同时发起多个协议的连接，哪个先成功用哪个</strong>——这就是 Happy Eyeballs v2 的思路。</p>
+
+  <div class="code-wrap">
+    <div class="code-bar"><span class="lang">伪代码</span><span>Happy Eyeballs v2 for HTTP/3</span></div>
+    <pre><code class="language-python">async def connect_smartly(host, port):
+    # 同时发起三个连接尝试
+    quic_task = asyncio.create_task(try_quic(host, port))        # HTTP/3
+
+    # 稍等 50ms，如果 QUIC 还没成功就并发启动 TCP
+    await asyncio.sleep(0.050)
+    if quic_task.done() and quic_task.result():
+        return quic_task.result()  # HTTP/3 已经成功
+
+    tcp_task = asyncio.create_task(try_tcp_tls(host, port))      # HTTP/2 或 1.1
+
+    # 等待任意一个成功
+    done, pending = await asyncio.wait(
+        [quic_task, tcp_task],
+        return_when=asyncio.FIRST_COMPLETED
+    )
+
+    # 用先成功的那个
+    for task in done:
+        if task.result():
+            # 取消其他任务
+            for p in pending:
+                p.cancel()
+            return task.result()
+
+    # 两个都失败，抛错
+    raise ConnectionError("无法连接服务器")</code></pre>
+  </div>
+
+  <h4>回退触发条件</h4>
+  <p>浏览器什么情况下会判定 HTTP/3 "不行"从而回退？主要是以下几种：</p>
+
+  <div class="feat-list">
+    <div class="feat-item">
+      <div class="feat-dot" style="background: var(--accent-red);"></div>
+      <div>
+        <h5>UDP 443 端口不通</h5>
+        <p>防火墙封禁 UDP 443（企业内网常见），QUIC Initial Packet 发出去没有任何回应。一般 200~500ms 超时后触发回退。</p>
+      </div>
+    </div>
+    <div class="feat-item">
+      <div class="feat-dot" style="background: var(--accent-red);"></div>
+      <div>
+        <h5>QUIC 握手失败</h5>
+        <p>服务器虽然监听 UDP 443，但配置错了、证书问题、协议版本不兼容等。</p>
+      </div>
+    </div>
+    <div class="feat-item">
+      <div class="feat-dot" style="background: var(--accent-red);"></div>
+      <div>
+        <h5>连接过程中持续丢包</h5>
+        <p>一些运营商会对 UDP 流量降级。如果 QUIC 建立后短时间内丢包率过高、吞吐远低于 TCP，浏览器会记录这个服务器"对我来说 HTTP/3 不好用"，下次直接走 HTTP/2。</p>
+      </div>
+    </div>
+    <div class="feat-item">
+      <div class="feat-dot" style="background: var(--accent-red);"></div>
+      <div>
+        <h5>Alt-Svc/HTTPS RR 缓存被标记为失效</h5>
+        <p>当上述情况发生后，浏览器会在本地缓存中把这个服务器的 HTTP/3 支持标记为"临时不可用"，持续时间通常几小时到一天，然后再次尝试。</p>
+      </div>
+    </div>
+  </div>
+
+  <h3>四、Python 中的版本控制实战</h3>
+
+  <div class="code-wrap">
+    <div class="code-bar"><span class="lang">Python</span><span>用 httpx 精确控制 HTTP 协议版本</span></div>
+    <pre><code class="language-python">import httpx
+
+# ═══ 默认行为：同时支持 HTTP/1.1 和 HTTP/2 ═══
+# httpx 会通过 ALPN 协商选择最高支持的版本
+client = httpx.Client(http2=True)
+resp = client.get("https://www.google.com")
+print(resp.http_version)  # "HTTP/2" 或 "HTTP/1.1"
+
+# ═══ 强制使用 HTTP/1.1 ═══
+# 禁用 HTTP/2，即使服务器支持也不用
+client = httpx.Client(http2=False)
+resp = client.get("https://www.google.com")
+print(resp.http_version)  # "HTTP/1.1"
+
+# ═══ HTTP/3 支持：用 aioquic 库 ═══
+# httpx 本身不支持 HTTP/3，需要用专门的 HTTP/3 库
+# pip install aioquic
+import asyncio
+from aioquic.asyncio.client import connect
+from aioquic.h3.connection import H3_ALPN
+from aioquic.quic.configuration import QuicConfiguration
+
+async def get_via_http3(host, port, path):
+    config = QuicConfiguration(alpn_protocols=H3_ALPN, is_client=True)
+    async with connect(host, port, configuration=config) as quic:
+        # 通过 QUIC 发 HTTP/3 请求
+        ...
+
+asyncio.run(get_via_http3("www.cloudflare.com", 443, "/"))</code></pre>
+  </div>
+
+  <div class="code-wrap">
+    <div class="code-bar"><span class="lang">Bash</span><span>curl 中强制指定 HTTP 版本</span></div>
+    <pre><code class="language-bash"># 强制使用 HTTP/1.1
+curl --http1.1 https://www.cloudflare.com/
+
+# 强制使用 HTTP/2 (需 curl 编译时支持)
+curl --http2 https://www.cloudflare.com/
+
+# 强制使用 HTTP/3 (需 curl 编译时支持 + HTTP/3 库)
+curl --http3 https://www.cloudflare.com/
+# 输出示例：
+# * ALPN, offering h3
+# * Connected to www.cloudflare.com via HTTP/3
+
+# 检测服务器是否通告了 HTTP/3 (Alt-Svc)
+curl -s -D - https://www.cloudflare.com/ -o /dev/null | grep -i alt-svc
+# alt-svc: h3=":443"; ma=86400
+
+# 查询 HTTPS DNS 记录 (RFC 9460)
+dig www.cloudflare.com HTTPS +short
+# 1 . alpn="h3,h2" port="443" ipv4hint=104.16.132.229</code></pre>
+  </div>
+
+  <div class="note ok">
+    <h5>协议协商与回退的全景图</h5>
+    <p>总结一下现代浏览器访问一个网站时的完整协议决策流程：</p>
+    <p><strong>① DNS 查询阶段</strong>：浏览器做 DNS 查询时顺便查 HTTPS RR 记录。如果拿到 <code>alpn="h3,h2"</code>，就知道这个域名直接上 HTTP/3。</p>
+    <p><strong>② 协议选择阶段</strong>：如果 DNS 告知支持 HTTP/3 且本地没有 HTTP/3 失败记录，发起 QUIC 连接（UDP 443）；同时可以并发发起 TCP+TLS 尝试（Happy Eyeballs v2）。</p>
+    <p><strong>③ TLS 握手阶段</strong>：TCP 这边，ALPN 协商 HTTP/2 或 HTTP/1.1；QUIC 这边，内置 TLS 1.3 握手同时完成 HTTP/3 协议协商。</p>
+    <p><strong>④ 回退阶段</strong>：如果 QUIC 超时/失败，使用已经准备好的 TCP 连接，继续走 HTTP/2 或 HTTP/1.1。</p>
+    <p><strong>⑤ 学习阶段</strong>：整个访问过程中，浏览器会根据服务器的 Alt-Svc 响应、连接成功/失败记录，更新本地缓存，指导下次访问。</p>
+    <p>这一整套机制对用户完全透明，让互联网能在<strong>保持向后兼容的同时平滑演进</strong>——这是 HTTP 协议族生命力的关键。</p>
+  </div>
+</section>
+
+<div class="sep"></div>
+
+<!-- ═══════════════════════════════════════════ 总对比 ═══════════════════════════════════════════ -->
+<section id="compare" class="version-section">
+  <div class="ver-header">
+    <span class="ver-tag" style="background:rgba(139,92,246,0.1); color:#8b5cf6;">总对比</span>
+    <h2>HTTP 版本演进全景</h2>
+  </div>
+
+  <h3>关键参数对比</h3>
+  <div class="table-wrap">
+  <table>
+    <tr>
+      <th>特性</th><th>HTTP/0.9</th><th>HTTP/1.0</th><th>HTTP/1.1</th><th>HTTP/2</th><th>HTTP/3</th>
+    </tr>
+    <tr>
+      <td><strong>年份</strong></td><td>1991</td><td>1996</td><td>1997</td><td>2015</td><td>2022</td>
+    </tr>
+    <tr>
+      <td><strong>传输层</strong></td><td>TCP</td><td>TCP</td><td>TCP</td><td>TCP</td><td><strong>QUIC (UDP)</strong></td>
+    </tr>
+    <tr>
+      <td><strong>编码格式</strong></td><td>纯文本</td><td>纯文本</td><td>纯文本</td><td><strong>二进制</strong></td><td><strong>二进制</strong></td>
+    </tr>
+    <tr>
+      <td><strong>连接模式</strong></td><td>短连接</td><td>短连接</td><td>持久连接</td><td>多路复用</td><td>多路复用</td>
+    </tr>
+    <tr>
+      <td><strong>并行请求</strong></td><td>不支持</td><td>不支持</td><td>6 个 TCP 并行</td><td>单连接无限并行</td><td>单连接无限并行</td>
+    </tr>
+    <tr>
+      <td><strong>首部压缩</strong></td><td>无首部</td><td>无压缩</td><td>无压缩</td><td>HPACK</td><td>QPACK</td>
+    </tr>
+    <tr>
+      <td><strong>队头阻塞</strong></td><td>—</td><td>—</td><td style="color:var(--accent-red)">HTTP 层阻塞</td><td style="color:var(--accent-orange)">TCP 层阻塞</td><td style="color:var(--accent-green)"><strong>无阻塞</strong></td>
+    </tr>
+    <tr>
+      <td><strong>加密</strong></td><td>无</td><td>无</td><td>可选 TLS</td><td>几乎必须 TLS</td><td><strong>内置 TLS 1.3</strong></td>
+    </tr>
+    <tr>
+      <td><strong>首次连接延迟</strong></td><td>1 RTT</td><td>1.5 RTT</td><td>1.5 RTT</td><td>3.5 RTT (TLS 1.3)</td><td><strong>1 RTT / 0-RTT</strong></td>
+    </tr>
+    <tr>
+      <td><strong>连接迁移</strong></td><td>不支持</td><td>不支持</td><td>不支持</td><td>不支持</td><td style="color:var(--accent-green)"><strong>支持</strong></td>
+    </tr>
+  </table>
+  </div>
+
+  <h3>演进链条——每一代都是前一代痛点的回应</h3>
+
+  <div class="diagram-wrap">
+    <svg viewBox="0 0 800 200" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <marker id="aEvo" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+          <path d="M1 2L9 5L1 8" fill="none" stroke="#4a6080" stroke-width="1.5" stroke-linecap="round"/>
+        </marker>
+      </defs>
+      <!-- 版本节点 -->
+      <rect x="20" y="20" width="110" height="50" rx="8" class="fill-gray stroke-gray" stroke-width="1"/>
+      <text x="75" y="42" text-anchor="middle" class="t-primary" font-size="11" font-weight="700">HTTP/0.9</text>
+      <text x="75" y="60" text-anchor="middle" class="t-muted" font-size="8">只有 GET + HTML</text>
+
+      <line x1="130" y1="45" x2="170" y2="45" stroke="#4a6080" stroke-width="1" marker-end="url(#aEvo)"/>
+
+      <rect x="170" y="20" width="110" height="50" rx="8" class="fill-red stroke-red" stroke-width="1"/>
+      <text x="225" y="42" text-anchor="middle" class="t-red" font-size="11" font-weight="700">HTTP/1.0</text>
+      <text x="225" y="60" text-anchor="middle" class="t-muted" font-size="8">Headers + 状态码</text>
+
+      <line x1="280" y1="45" x2="320" y2="45" stroke="#4a6080" stroke-width="1" marker-end="url(#aEvo)"/>
+
+      <rect x="320" y="20" width="110" height="50" rx="8" class="fill-green stroke-green" stroke-width="1"/>
+      <text x="375" y="42" text-anchor="middle" class="t-green" font-size="11" font-weight="700">HTTP/1.1</text>
+      <text x="375" y="60" text-anchor="middle" class="t-muted" font-size="8">持久连接 + Host</text>
+
+      <line x1="430" y1="45" x2="470" y2="45" stroke="#4a6080" stroke-width="1" marker-end="url(#aEvo)"/>
+
+      <rect x="470" y="20" width="110" height="50" rx="8" class="fill-blue stroke-blue" stroke-width="1"/>
+      <text x="525" y="42" text-anchor="middle" class="t-blue" font-size="11" font-weight="700">HTTP/2</text>
+      <text x="525" y="60" text-anchor="middle" class="t-muted" font-size="8">二进制 + 多路复用</text>
+
+      <line x1="580" y1="45" x2="620" y2="45" stroke="#4a6080" stroke-width="1" marker-end="url(#aEvo)"/>
+
+      <rect x="620" y="20" width="140" height="50" rx="8" class="fill-cyan stroke-cyan" stroke-width="1.2"/>
+      <text x="690" y="42" text-anchor="middle" class="t-cyan" font-size="11" font-weight="700">HTTP/3</text>
+      <text x="690" y="60" text-anchor="middle" class="t-muted" font-size="8">QUIC (UDP) + 0-RTT</text>
+
+      <!-- 问题标注 -->
+      <text x="75" y="100" text-anchor="middle" class="t-red" font-size="9">功能太少</text>
+      <line x1="75" y1="105" x2="75" y2="110" stroke="#4a6080" stroke-width="0.5"/>
+      <line x1="75" y1="110" x2="225" y2="110" stroke="#4a6080" stroke-width="0.5" stroke-dasharray="3 2"/>
+      <text x="150" y="124" text-anchor="middle" class="t-muted" font-size="8">加 Headers、状态码、POST</text>
+
+      <text x="225" y="100" text-anchor="middle" class="t-red" font-size="9">短连接太慢</text>
+      <line x1="225" y1="105" x2="225" y2="140" stroke="#4a6080" stroke-width="0.5"/>
+      <line x1="225" y1="140" x2="375" y2="140" stroke="#4a6080" stroke-width="0.5" stroke-dasharray="3 2"/>
+      <text x="300" y="154" text-anchor="middle" class="t-muted" font-size="8">持久连接、缓存、Host</text>
+
+      <text x="375" y="100" text-anchor="middle" class="t-red" font-size="9">HTTP 队头阻塞</text>
+      <line x1="375" y1="105" x2="375" y2="168" stroke="#4a6080" stroke-width="0.5"/>
+      <line x1="375" y1="168" x2="525" y2="168" stroke="#4a6080" stroke-width="0.5" stroke-dasharray="3 2"/>
+      <text x="450" y="182" text-anchor="middle" class="t-muted" font-size="8">二进制帧、多路复用、HPACK</text>
+
+      <text x="525" y="100" text-anchor="middle" class="t-red" font-size="9">TCP 队头阻塞</text>
+      <line x1="525" y1="105" x2="525" y2="140" stroke="#4a6080" stroke-width="0.5"/>
+      <line x1="525" y1="140" x2="690" y2="140" stroke="#4a6080" stroke-width="0.5" stroke-dasharray="3 2"/>
+      <text x="607" y="154" text-anchor="middle" class="t-muted" font-size="8">QUIC、独立流、0-RTT</text>
+    </svg>
+    <div class="diagram-caption">HTTP 版本演进链条 — 每一代都是前一代核心痛点的直接回应</div>
+  </div>
+
+  <h4>Python 实战：检测服务器支持的 HTTP 版本</h4>
+  <div class="code-wrap">
+    <div class="code-bar"><span class="lang">Python</span><span>http_version_detect.py — 检测网站支持的 HTTP 版本</span></div>
+    <pre><code class="language-python">import subprocess, ssl, socket
+
+def check_http_versions(host: str):
+    """检测目标服务器支持哪些 HTTP 版本"""
+    results = {}
+
+    # 检查 HTTP/1.1 — 用 socket 手动发请求
+    try:
+        ctx = ssl.create_default_context()
+        with socket.create_connection((host, 443), timeout=5) as sock:
+            with ctx.wrap_socket(sock, server_hostname=host) as ssock:
+                ssock.send(f"HEAD / HTTP/1.1\r\nHost: {host}\r\nConnection: close\r\n\r\n".encode())
+                resp = ssock.recv(1024).decode()
+                results["HTTP/1.1"] = "HTTP/1.1" in resp
+    except Exception as e:
+        results["HTTP/1.1"] = f"Error: {e}"
+
+    # 检查 HTTP/2 — 通过 TLS ALPN 协商
+    try:
+        ctx = ssl.create_default_context()
+        ctx.set_alpn_protocols(["h2", "http/1.1"])
+        with socket.create_connection((host, 443), timeout=5) as sock:
+            with ctx.wrap_socket(sock, server_hostname=host) as ssock:
+                negotiated = ssock.selected_alpn_protocol()
+                results["HTTP/2 (ALPN)"] = negotiated == "h2"
+                results["ALPN 协商结果"] = negotiated
+    except Exception as e:
+        results["HTTP/2"] = f"Error: {e}"
+
+    # 检查 HTTP/3 — 通过 Alt-Svc 响应头
+    try:
+        ctx = ssl.create_default_context()
+        with socket.create_connection((host, 443), timeout=5) as sock:
+            with ctx.wrap_socket(sock, server_hostname=host) as ssock:
+                ssock.send(f"HEAD / HTTP/1.1\r\nHost: {host}\r\nConnection: close\r\n\r\n".encode())
+                resp = ssock.recv(4096).decode()
+                has_h3 = "alt-svc" in resp.lower() and "h3" in resp.lower()
+                results["HTTP/3 (Alt-Svc)"] = has_h3
+    except Exception as e:
+        results["HTTP/3"] = f"Error: {e}"
+
+    return results
+
+# 检测主流网站
+for site in ["www.google.com", "www.cloudflare.com", "www.baidu.com"]:
+    print(f"\n═══ {site} ═══")
+    info = check_http_versions(site)
+    for k, v in info.items():
+        status = "✅" if v is True else "❌" if v is False else f"({v})"
+        print(f"  {k}: {status}")</code></pre>
+  </div>
+
+  <div class="note ok">
+    <h5>总结：HTTP 协议 30 年演进的核心逻辑</h5>
+    <p>回顾整个演进历程，有一条清晰的主线：<strong>减少网络往返次数（RTT），提高单个连接的利用率</strong>。</p>
+    <p>HTTP/0.9 → 1.0：从"什么都没有"到"一个像样的协议"（加 Headers、状态码、多种方法）。</p>
+    <p>HTTP/1.0 → 1.1：从"每次都新建连接"到"连接可以复用"（Keep-Alive），节省了大量 TCP 握手时间。</p>
+    <p>HTTP/1.1 → 2：从"响应必须排队"到"帧交错传输"（多路复用），消除了 HTTP 层队头阻塞。</p>
+    <p>HTTP/2 → 3：从"所有流共享 TCP"到"每个流独立传输"（QUIC），消除了 TCP 层队头阻塞，并实现了 0-RTT 连接和连接迁移。</p>
+    <p>下一步的演进方向可能是：<strong>DNS over QUIC</strong>（将 DNS 查询也纳入 QUIC 生态）、<strong>MASQUE</strong>（基于 QUIC 的代理协议）、以及更智能的拥塞控制算法。</p>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <p>HTTP 版本演进深度解析 — 从 HTTP/0.9 到 HTTP/3 的完整技术演进</p>
+  <p>所有 SVG 配图均为渲染矢量图形 · 配合 Python 代码实战</p>
+</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-python.min.js"></script>
+</body>
+</html>
