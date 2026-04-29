@@ -1,0 +1,1702 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>第4章 · 视图 & 模板</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500;700;900&family=JetBrains+Mono:wght@400;500;600&family=Playfair+Display:wght@700;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg-primary: #0a0e17;
+    --bg-secondary: #111827;
+    --bg-card: #1a2235;
+    --bg-code: #0d1320;
+    --accent-green: #22d3a7;
+    --accent-blue: #3b82f6;
+    --accent-purple: #a78bfa;
+    --accent-orange: #f59e0b;
+    --accent-pink: #f472b6;
+    --accent-red: #ef4444;
+    --accent-cyan: #06b6d4;
+    --accent-yellow: #eab308;
+    --text-primary: #e2e8f0;
+    --text-secondary: #94a3b8;
+    --text-dim: #64748b;
+    --border: #1e293b;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+
+  body {
+    font-family: 'Noto Sans SC', sans-serif;
+    background: var(--bg-primary);
+    color: var(--text-primary);
+    line-height: 1.8;
+    font-size: 16px;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* ===== HERO ===== */
+  .hero {
+    position: relative;
+    min-height: 55vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    background: radial-gradient(ellipse at 30% 50%, #3b82f610 0%, transparent 60%),
+                radial-gradient(ellipse at 70% 30%, #22d3a710 0%, transparent 60%),
+                var(--bg-primary);
+  }
+
+  .hero::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background-image:
+      repeating-linear-gradient(90deg, #3b82f606 0px, transparent 1px, transparent 80px),
+      repeating-linear-gradient(0deg, #3b82f606 0px, transparent 1px, transparent 80px);
+    animation: gridPulse 8s ease-in-out infinite;
+  }
+
+  @keyframes gridPulse {
+    0%, 100% { opacity: 0.3; }
+    50% { opacity: 0.7; }
+  }
+
+  .hero-content {
+    text-align: center;
+    z-index: 1;
+    padding: 2rem;
+    animation: fadeUp 1s ease-out;
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(30px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .hero-badge {
+    display: inline-block;
+    padding: 6px 18px;
+    border-radius: 100px;
+    background: var(--accent-blue);
+    color: white;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-bottom: 1.5rem;
+  }
+
+  .hero h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(2.2rem, 5vw, 3.8rem);
+    font-weight: 900;
+    line-height: 1.15;
+    margin-bottom: 1rem;
+    background: linear-gradient(135deg, var(--accent-blue), var(--accent-cyan), var(--accent-green));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .hero p {
+    font-size: 1.1rem;
+    color: var(--text-secondary);
+    max-width: 650px;
+    margin: 0 auto;
+  }
+
+  .container {
+    max-width: 920px;
+    margin: 0 auto;
+    padding: 0 1.5rem 6rem;
+  }
+
+  .section {
+    margin-top: 4rem;
+    animation: fadeUp 0.6s ease-out both;
+  }
+
+  .section-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--accent-blue);
+    margin-bottom: 1rem;
+  }
+
+  .section-label::before {
+    content: '';
+    width: 24px;
+    height: 2px;
+    background: var(--accent-blue);
+  }
+
+  .section h2 {
+    font-size: 1.85rem;
+    font-weight: 900;
+    margin-bottom: 1.5rem;
+    color: var(--text-primary);
+  }
+
+  .section h3 {
+    font-size: 1.25rem;
+    font-weight: 700;
+    margin: 2rem 0 1rem;
+    color: var(--accent-cyan);
+  }
+
+  .section h4 {
+    font-size: 1.05rem;
+    font-weight: 600;
+    margin: 1.5rem 0 0.75rem;
+    color: var(--accent-green);
+  }
+
+  .section p {
+    color: var(--text-secondary);
+    margin-bottom: 1rem;
+    font-weight: 300;
+  }
+
+  .section p strong {
+    color: var(--text-primary);
+    font-weight: 500;
+  }
+
+  code.inline {
+    font-family: 'JetBrains Mono', monospace;
+    background: var(--bg-code);
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-size: 0.85em;
+    color: var(--accent-orange);
+    border: 1px solid var(--border);
+  }
+
+  /* ===== CODE BLOCK ===== */
+  .code-block {
+    background: var(--bg-code);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    margin: 1.5rem 0;
+    overflow: hidden;
+  }
+
+  .code-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 16px;
+    background: #0a0f1a;
+    border-bottom: 1px solid var(--border);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.75rem;
+    color: var(--text-dim);
+  }
+
+  .code-dot { width: 10px; height: 10px; border-radius: 50%; }
+  .code-dot.r { background: #ef4444; }
+  .code-dot.y { background: #f59e0b; }
+  .code-dot.g { background: #22c55e; }
+
+  .code-block pre {
+    padding: 1.25rem 1.5rem;
+    overflow-x: auto;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.82rem;
+    line-height: 1.75;
+    color: var(--text-secondary);
+  }
+
+  .code-block pre .comment { color: #475569; font-style: italic; }
+  .code-block pre .keyword { color: var(--accent-purple); }
+  .code-block pre .string { color: var(--accent-green); }
+  .code-block pre .func { color: var(--accent-blue); }
+  .code-block pre .number { color: var(--accent-orange); }
+  .code-block pre .tag { color: var(--accent-pink); }
+  .code-block pre .attr { color: var(--accent-cyan); }
+  .code-block pre .highlight { color: var(--accent-yellow); font-weight: 600; background: #eab30815; padding: 0 4px; border-radius: 3px; }
+  .code-block pre .prompt { color: var(--accent-green); font-weight: 600; }
+  .code-block pre .output { color: var(--text-dim); }
+
+  /* ===== ANALOGY ===== */
+  .analogy {
+    background: linear-gradient(135deg, #3b82f608, #22d3a708);
+    border: 1px solid #3b82f620;
+    border-radius: 14px;
+    padding: 1.5rem 1.75rem;
+    margin: 1.5rem 0;
+    position: relative;
+  }
+
+  .analogy::before {
+    content: '💡';
+    position: absolute;
+    top: -12px;
+    left: 20px;
+    font-size: 22px;
+    background: var(--bg-primary);
+    padding: 0 8px;
+  }
+
+  .analogy .analogy-title {
+    font-weight: 700;
+    font-size: 0.9rem;
+    color: var(--accent-blue);
+    margin-bottom: 8px;
+  }
+
+  .analogy p { font-size: 0.92rem; }
+
+  /* ===== WARNING ===== */
+  .warning {
+    background: linear-gradient(135deg, #f59e0b08, #ef444408);
+    border: 1px solid #f59e0b30;
+    border-radius: 14px;
+    padding: 1.25rem 1.5rem;
+    margin: 1.25rem 0;
+    border-left: 3px solid var(--accent-orange);
+  }
+
+  .warning .w-title {
+    font-weight: 700;
+    font-size: 0.88rem;
+    color: var(--accent-orange);
+    margin-bottom: 6px;
+  }
+
+  .warning p { font-size: 0.88rem; margin-bottom: 0; }
+
+  /* ===== TERM CARD ===== */
+  .term-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--accent-purple);
+    border-radius: 10px;
+    padding: 1.25rem 1.5rem;
+    margin: 1.25rem 0;
+  }
+
+  .term-card .term-name {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: var(--accent-purple);
+    margin-bottom: 4px;
+  }
+
+  .term-card .term-en {
+    font-size: 0.75rem;
+    color: var(--text-dim);
+    margin-bottom: 8px;
+  }
+
+  .term-card .term-def {
+    color: var(--text-secondary);
+    font-size: 0.92rem;
+    line-height: 1.7;
+  }
+
+  /* ===== DATA TABLE ===== */
+  .data-table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    margin: 1.5rem 0;
+    border-radius: 12px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    font-size: 0.88rem;
+  }
+
+  .data-table th {
+    background: var(--bg-card);
+    padding: 12px 16px;
+    font-weight: 700;
+    color: var(--text-primary);
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+    font-size: 0.82rem;
+  }
+
+  .data-table td {
+    padding: 10px 16px;
+    color: var(--text-secondary);
+    border-bottom: 1px solid var(--border);
+    background: var(--bg-secondary);
+  }
+
+  .data-table td code {
+    font-family: 'JetBrains Mono', monospace;
+    background: var(--bg-code);
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-size: 0.82em;
+    color: var(--accent-orange);
+  }
+
+  .data-table tr:last-child td { border-bottom: none; }
+
+  /* ===== STEP CARD ===== */
+  .step-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 1.75rem;
+    margin: 1.5rem 0;
+    position: relative;
+    border-left: 4px solid var(--accent-blue);
+  }
+
+  .step-card .step-num {
+    position: absolute;
+    top: -14px;
+    left: 20px;
+    background: var(--accent-blue);
+    color: white;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.78rem;
+    font-weight: 700;
+    padding: 4px 14px;
+    border-radius: 6px;
+    letter-spacing: 1px;
+  }
+
+  .step-card h4 {
+    margin-top: 0.25rem;
+    color: var(--text-primary);
+    font-size: 1.2rem;
+  }
+
+  /* ===== PRACTICE ===== */
+  .practice {
+    background: var(--bg-card);
+    border: 1px solid var(--accent-orange);
+    border-radius: 14px;
+    padding: 1.75rem;
+    margin: 2rem 0;
+  }
+
+  .practice .practice-badge {
+    display: inline-block;
+    padding: 3px 12px;
+    border-radius: 6px;
+    background: var(--accent-orange);
+    color: var(--bg-primary);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    margin-bottom: 1rem;
+  }
+
+  .practice h4 {
+    font-size: 1.1rem;
+    margin-bottom: 0.75rem;
+    color: var(--text-primary);
+    margin-top: 0;
+  }
+
+  .practice ol, .practice ul {
+    padding-left: 1.5rem;
+    color: var(--text-secondary);
+    font-size: 0.92rem;
+  }
+
+  .practice li { margin-bottom: 0.5rem; }
+
+  /* ===== COMPARE BOX ===== */
+  .compare-box {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+    margin: 1.5rem 0;
+  }
+
+  .compare-box > div {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.2rem;
+  }
+
+  .compare-box .bad { border-left: 3px solid var(--accent-red); }
+  .compare-box .good { border-left: 3px solid var(--accent-green); }
+
+  .compare-box .label {
+    font-size: 0.78rem;
+    font-weight: 700;
+    margin-bottom: 8px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+
+  .compare-box .bad .label { color: var(--accent-red); }
+  .compare-box .good .label { color: var(--accent-green); }
+
+  .compare-box pre {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.76rem;
+    color: var(--text-secondary);
+    line-height: 1.6;
+    overflow-x: auto;
+  }
+
+  /* ===== BROWSER MOCKUP ===== */
+  .browser-mockup {
+    background: #0a0f1a;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+    margin: 1.5rem 0;
+  }
+
+  .browser-bar {
+    background: #1e293b;
+    padding: 10px 14px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .browser-dots { display: flex; gap: 6px; }
+  .browser-dots span { width: 11px; height: 11px; border-radius: 50%; display: block; }
+  .browser-dots span:nth-child(1) { background: #ef4444; }
+  .browser-dots span:nth-child(2) { background: #f59e0b; }
+  .browser-dots span:nth-child(3) { background: #22c55e; }
+
+  .browser-url {
+    flex: 1;
+    background: var(--bg-primary);
+    border-radius: 6px;
+    padding: 6px 12px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.8rem;
+    color: var(--text-secondary);
+    border: 1px solid var(--border);
+  }
+
+  .browser-content {
+    padding: 2rem;
+    background: white;
+    color: #1a1a1a;
+    font-family: sans-serif;
+    min-height: 200px;
+  }
+
+  .browser-content h1 { color: #2563eb; margin-bottom: 1rem; font-weight: 700; }
+  .browser-content table { width: 100%; border-collapse: collapse; margin-top: 1rem; }
+  .browser-content th { background: #f3f4f6; padding: 8px; border: 1px solid #e5e7eb; text-align: left; font-size: 0.9rem; }
+  .browser-content td { padding: 8px; border: 1px solid #e5e7eb; font-size: 0.88rem; }
+  .browser-content .low { color: #16a34a; font-weight: 600; }
+  .browser-content .mid { color: #ea580c; font-weight: 600; }
+  .browser-content .high { color: #dc2626; font-weight: 600; }
+
+  /* ===== DATA FLOW DIAGRAM ===== */
+  .flow-diagram {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 2rem 1.5rem;
+    margin: 1.5rem 0;
+    overflow-x: auto;
+  }
+
+  .flow-diagram svg { width: 100%; min-width: 700px; height: auto; }
+
+  /* ===== REVEAL ===== */
+  .reveal {
+    opacity: 0;
+    transform: translateY(20px);
+    transition: opacity 0.6s ease, transform 0.6s ease;
+  }
+  .reveal.visible { opacity: 1; transform: translateY(0); }
+
+  @media (max-width: 768px) {
+    .compare-box { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<!-- =================== HERO =================== -->
+<header class="hero">
+  <div class="hero-content">
+    <div class="hero-badge">Chapter 04 · 视图 & 模板</div>
+    <h1>视图 V 和模板 T<br>真正动起来</h1>
+    <p>View 是业务逻辑的落脚点，Template 是页面呈现的地方。这一章你会写出第一个<strong>带样式的真正网页</strong>。</p>
+  </div>
+</header>
+
+<main class="container">
+
+<!-- =================== 开篇 =================== -->
+<section class="section reveal">
+  <div class="section-label">开篇</div>
+  <h2>View 的本质</h2>
+
+  <p>在 MVT 架构里，View 是<strong>业务逻辑的中心</strong>。抛开所有花哨的东西，一个 View 本质上就做一件事：</p>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-dot r"></span><span class="code-dot y"></span><span class="code-dot g"></span>
+      <span>View 的本质</span>
+    </div>
+<pre><span class="keyword">def</span> <span class="func">任意视图</span>(request, ...):
+    <span class="comment"># ① 接收 HttpRequest 对象</span>
+    <span class="comment"># ② 处理业务逻辑（查询数据、计算、调用其他系统）</span>
+    <span class="comment"># ③ 返回 HttpResponse 对象</span>
+    <span class="keyword">return</span> <span class="func">HttpResponse</span>(...)</pre>
+  </div>
+
+  <div class="analogy">
+    <div class="analogy-title">一个 View 就是一次"服务"</div>
+    <p>把 View 想象成公司里的一位员工：客户（浏览器）提交了一个需求单（HttpRequest），员工处理完（查数据、做计算、生成报表），把结果（HttpResponse）回传给客户。<strong>请求进 → 响应出</strong>，这就是 View 的完整生命。<br><br>
+    你现在的 Python 脚本 v5.1.0 里那些"从 Zabbix 拉数据 → 计算 TOP95 → 写入数据库"的逻辑，搬到 Django 里就是若干个 View。本质一样，只是触发方式从"定时执行"变成了"请求触发"。</p>
+  </div>
+</section>
+
+<!-- =================== 四种返回姿势 =================== -->
+<section class="section reveal">
+  <div class="section-label">Section 01</div>
+  <h2>View 的四种返回姿势</h2>
+
+  <p>Django 提供了几种常用的响应类型，对应不同的返回需求：</p>
+
+  <table class="data-table">
+    <thead>
+      <tr>
+        <th>返回方式</th>
+        <th>用途</th>
+        <th>Content-Type</th>
+        <th>典型场景</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><code>HttpResponse</code></td>
+        <td>返回任意文本/HTML</td>
+        <td>text/html</td>
+        <td>简单测试、纯文本响应</td>
+      </tr>
+      <tr>
+        <td><code>JsonResponse</code></td>
+        <td>返回 JSON 数据</td>
+        <td>application/json</td>
+        <td>API 接口（前后端分离）</td>
+      </tr>
+      <tr>
+        <td><code>render()</code></td>
+        <td>渲染 HTML 模板</td>
+        <td>text/html</td>
+        <td>传统 Web 页面</td>
+      </tr>
+      <tr>
+        <td><code>redirect()</code></td>
+        <td>跳转到别的 URL</td>
+        <td>(302 状态码)</td>
+        <td>表单提交后跳转</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="step-card">
+    <span class="step-num">1.1</span>
+    <h4>HttpResponse：最原始的响应</h4>
+
+    <div class="code-block">
+      <div class="code-header">
+        <span class="code-dot r"></span><span class="code-dot y"></span><span class="code-dot g"></span>
+        <span>circuits/views.py</span>
+      </div>
+<pre><span class="keyword">from</span> django.http <span class="keyword">import</span> HttpResponse
+
+<span class="keyword">def</span> <span class="func">plain_text</span>(request):
+    <span class="comment"># 返回纯文本</span>
+    <span class="keyword">return</span> <span class="func">HttpResponse</span>(<span class="string">"运维平台运行中"</span>)
+
+<span class="keyword">def</span> <span class="func">with_status</span>(request):
+    <span class="comment"># 自定义状态码和 Content-Type</span>
+    <span class="keyword">return</span> <span class="func">HttpResponse</span>(
+        <span class="string">"&lt;h1&gt;Hello&lt;/h1&gt;"</span>,
+        content_type=<span class="string">"text/html"</span>,
+        status=<span class="number">201</span>,
+    )
+
+<span class="keyword">def</span> <span class="func">with_headers</span>(request):
+    <span class="comment"># 自定义响应头</span>
+    response = <span class="func">HttpResponse</span>(<span class="string">"Download me"</span>)
+    response[<span class="string">"Content-Disposition"</span>] = <span class="string">'attachment; filename="report.txt"'</span>
+    <span class="keyword">return</span> response</pre>
+    </div>
+  </div>
+
+  <div class="step-card">
+    <span class="step-num">1.2</span>
+    <h4>JsonResponse：API 接口首选</h4>
+
+    <p>你的运维平台前端用 React，后端要返回 JSON 给前端用——<strong>绝大多数 View 都会用 JsonResponse</strong>。</p>
+
+    <div class="code-block">
+      <div class="code-header">
+        <span class="code-dot r"></span><span class="code-dot y"></span><span class="code-dot g"></span>
+        <span>circuits/views.py</span>
+      </div>
+<pre><span class="keyword">from</span> django.http <span class="keyword">import</span> JsonResponse
+
+<span class="keyword">def</span> <span class="func">circuit_detail</span>(request, pk):
+    <span class="comment"># 返回一个 dict，Django 会自动转 JSON</span>
+    data = {
+        <span class="string">"circuit_id"</span>: <span class="func">f</span><span class="string">"CMCC-BJ-{pk:03d}"</span>,
+        <span class="string">"bandwidth"</span>: <span class="number">1000</span>,
+        <span class="string">"utilization"</span>: <span class="number">0.65</span>,
+        <span class="string">"provider"</span>: <span class="string">"China Mobile"</span>,
+    }
+    <span class="keyword">return</span> <span class="func">JsonResponse</span>(data)
+
+<span class="keyword">def</span> <span class="func">circuit_list</span>(request):
+    <span class="comment"># 返回数组要设 safe=False（Django 默认只允许 dict）</span>
+    data = [
+        {<span class="string">"id"</span>: <span class="number">1</span>, <span class="string">"name"</span>: <span class="string">"电路A"</span>},
+        {<span class="string">"id"</span>: <span class="number">2</span>, <span class="string">"name"</span>: <span class="string">"电路B"</span>},
+    ]
+    <span class="keyword">return</span> <span class="func">JsonResponse</span>(data, <span class="highlight">safe=<span class="keyword">False</span></span>)
+
+<span class="keyword">def</span> <span class="func">error_response</span>(request):
+    <span class="comment"># 错误响应带状态码</span>
+    <span class="keyword">return</span> <span class="func">JsonResponse</span>(
+        {<span class="string">"error"</span>: <span class="string">"电路不存在"</span>, <span class="string">"code"</span>: <span class="string">"CIRCUIT_NOT_FOUND"</span>},
+        status=<span class="number">404</span>
+    )</pre>
+    </div>
+
+    <div class="warning">
+      <div class="w-title">⚠️ safe=False 是什么？</div>
+      <p>JSON 标准里<strong>顶层必须是对象</strong>（dict）才绝对安全。老版浏览器存在漏洞，如果顶层是数组可能被劫持。Django 默认只让你传 dict，传列表需要显式 <code>safe=False</code>——表示"我知道这有轻微风险，但我要这样"。现代浏览器基本都修了这个漏洞，设上就行。</p>
+    </div>
+  </div>
+
+  <div class="step-card">
+    <span class="step-num">1.3</span>
+    <h4>render()：渲染 HTML 页面</h4>
+
+    <p>当你要返回一个"真网页"（HTML）时，用 <code>render()</code>。它做两件事：<strong>① 把模板文件和数据合起来 → ② 生成 HTML → ③ 包装成 HttpResponse</strong>。</p>
+
+    <div class="code-block">
+      <div class="code-header">
+        <span class="code-dot r"></span><span class="code-dot y"></span><span class="code-dot g"></span>
+        <span>render 的用法</span>
+      </div>
+<pre><span class="keyword">from</span> django.shortcuts <span class="keyword">import</span> render
+
+<span class="keyword">def</span> <span class="func">circuit_list_page</span>(request):
+    <span class="comment"># 准备数据（后续章节会从数据库查）</span>
+    circuits = [
+        {<span class="string">"id"</span>: <span class="number">1</span>, <span class="string">"name"</span>: <span class="string">"电路A"</span>, <span class="string">"utilization"</span>: <span class="number">0.65</span>},
+        {<span class="string">"id"</span>: <span class="number">2</span>, <span class="string">"name"</span>: <span class="string">"电路B"</span>, <span class="string">"utilization"</span>: <span class="number">0.92</span>},
+    ]
+
+    <span class="comment"># render(请求, 模板路径, 传给模板的上下文数据)</span>
+    <span class="keyword">return</span> <span class="func">render</span>(
+        request,
+        <span class="string">"circuits/list.html"</span>,        <span class="comment"># 模板文件路径</span>
+        {<span class="string">"circuits"</span>: circuits}         <span class="comment"># ← 这个 dict 叫 context</span>
+    )</pre>
+    </div>
+
+    <div class="term-card">
+      <div class="term-name">上下文（Context）</div>
+      <div class="term-en">Template Context</div>
+      <div class="term-def">View 传给 Template 的<strong>数据字典</strong>。Template 里就能用 <code>{{ circuits }}</code> 访问这个数据。是 View 和 Template 之间唯一的通信桥梁。</div>
+    </div>
+  </div>
+
+  <div class="step-card">
+    <span class="step-num">1.4</span>
+    <h4>redirect()：页面跳转</h4>
+
+    <div class="code-block">
+      <div class="code-header">
+        <span class="code-dot r"></span><span class="code-dot y"></span><span class="code-dot g"></span>
+        <span>redirect 的几种用法</span>
+      </div>
+<pre><span class="keyword">from</span> django.shortcuts <span class="keyword">import</span> redirect
+
+<span class="keyword">def</span> <span class="func">after_create</span>(request):
+    <span class="comment"># ① 跳转到硬编码的 URL（不推荐）</span>
+    <span class="keyword">return</span> <span class="func">redirect</span>(<span class="string">"/api/circuits/"</span>)
+
+    <span class="comment"># ② 跳转到路由名（推荐 ✓）</span>
+    <span class="keyword">return</span> <span class="func">redirect</span>(<span class="string">"circuits:list"</span>)
+
+    <span class="comment"># ③ 跳转到带参数的路由名</span>
+    <span class="keyword">return</span> <span class="func">redirect</span>(<span class="string">"circuits:detail"</span>, pk=<span class="number">42</span>)
+
+    <span class="comment"># ④ 跳转到外部 URL</span>
+    <span class="keyword">return</span> <span class="func">redirect</span>(<span class="string">"https://netbox.example.com"</span>)</pre>
+    </div>
+
+    <p>redirect 默认返回 <code>302 Found</code> 状态码（临时重定向）。浏览器收到后会自动跳转到新 URL。</p>
+  </div>
+</section>
+
+<!-- =================== FBV vs CBV =================== -->
+<section class="section reveal">
+  <div class="section-label">Section 02</div>
+  <h2>函数视图 vs 类视图：选哪个？</h2>
+
+  <p>Django 允许你用两种写法写 View：<strong>函数</strong>或<strong>类</strong>。两种都合法，各有适用场景。</p>
+
+  <div class="term-card">
+    <div class="term-name">FBV（Function-Based View）</div>
+    <div class="term-en">函数视图</div>
+    <div class="term-def">用普通 Python 函数写 View。<strong>简单直接</strong>，代码行为一目了然。新手、简单逻辑、原型验证都用它。</div>
+  </div>
+
+  <div class="term-card">
+    <div class="term-name">CBV（Class-Based View）</div>
+    <div class="term-en">类视图</div>
+    <div class="term-def">用 Python 类写 View。<strong>可复用性强</strong>，Django 提供了一批通用基类（ListView、DetailView 等），几行代码能实现完整的增删改查。适合标准 CRUD 场景。</div>
+  </div>
+
+  <div class="compare-box">
+    <div class="good">
+      <div class="label">FBV · 函数视图</div>
+<pre><span style="color:#475569"># views.py</span>
+<span style="color:#a78bfa">from</span> django.http <span style="color:#a78bfa">import</span> JsonResponse
+
+<span style="color:#a78bfa">def</span> <span style="color:#3b82f6">circuit_detail</span>(request, pk):
+    <span style="color:#a78bfa">if</span> request.method == <span style="color:#22d3a7">"GET"</span>:
+        <span style="color:#a78bfa">return</span> <span style="color:#3b82f6">JsonResponse</span>({<span style="color:#22d3a7">"id"</span>: pk})
+    <span style="color:#a78bfa">elif</span> request.method == <span style="color:#22d3a7">"POST"</span>:
+        <span style="color:#a78bfa">return</span> <span style="color:#3b82f6">JsonResponse</span>({<span style="color:#22d3a7">"created"</span>: <span style="color:#a78bfa">True</span>})
+
+<span style="color:#475569"># urls.py</span>
+path(<span style="color:#22d3a7">"&lt;int:pk&gt;/"</span>,
+     views.circuit_detail,  <span style="color:#475569"># 直接传函数</span>
+     name=<span style="color:#22d3a7">"detail"</span>)</pre>
+    </div>
+    <div class="good">
+      <div class="label">CBV · 类视图</div>
+<pre><span style="color:#475569"># views.py</span>
+<span style="color:#a78bfa">from</span> django.views <span style="color:#a78bfa">import</span> View
+<span style="color:#a78bfa">from</span> django.http <span style="color:#a78bfa">import</span> JsonResponse
+
+<span style="color:#a78bfa">class</span> <span style="color:#3b82f6">CircuitDetailView</span>(View):
+    <span style="color:#a78bfa">def</span> <span style="color:#3b82f6">get</span>(self, request, pk):
+        <span style="color:#a78bfa">return</span> <span style="color:#3b82f6">JsonResponse</span>({<span style="color:#22d3a7">"id"</span>: pk})
+
+    <span style="color:#a78bfa">def</span> <span style="color:#3b82f6">post</span>(self, request, pk):
+        <span style="color:#a78bfa">return</span> <span style="color:#3b82f6">JsonResponse</span>({<span style="color:#22d3a7">"created"</span>: <span style="color:#a78bfa">True</span>})
+
+<span style="color:#475569"># urls.py</span>
+path(<span style="color:#22d3a7">"&lt;int:pk&gt;/"</span>,
+     views.CircuitDetailView<span style="color:#eab308">.as_view()</span>,
+     name=<span style="color:#22d3a7">"detail"</span>)</pre>
+    </div>
+  </div>
+
+  <div class="analogy">
+    <div class="analogy-title">怎么选？给你一个简单建议</div>
+    <p><strong>入门阶段：坚持用 FBV。</strong>函数更好读、更好调试，错误信息也直接。你能看清楚"请求进来→做了什么→返回什么"的完整流程。<br><br>
+    <strong>进阶阶段（学 DRF 时）：</strong>会大量用 CBV——DRF 的 <code>APIView</code>、<code>ViewSet</code> 都是类视图。那时候你已经理解了 View 的本质，再接受类视图不会觉得别扭。<br><br>
+    <strong>我们第 8 章学 DRF 时，会从 CBV 开始。</strong>本章先专注 FBV，把基础打牢。</p>
+  </div>
+
+  <div class="warning">
+    <div class="w-title">💡 CBV 在 urls.py 里要加 .as_view()</div>
+    <p>注意 CBV 挂路由时是 <code>MyView.as_view()</code>——末尾有括号，调用了一个方法。这是 Django 的机制：它会帮你把类"转换"成一个可调用的函数再注册。FBV 则是直接传函数本身（不加括号）。</p>
+  </div>
+</section>
+
+<!-- =================== HttpRequest 对象 =================== -->
+<section class="section reveal">
+  <div class="section-label">Section 03</div>
+  <h2>HttpRequest 对象：请求里能拿到什么</h2>
+
+  <p>View 函数的第一个参数叫 <code class="inline">request</code>，它是一个 <code class="inline">HttpRequest</code> 对象——封装了浏览器这次请求的所有信息。这些属性你要烂熟于心：</p>
+
+  <table class="data-table">
+    <thead>
+      <tr>
+        <th>属性</th>
+        <th>说明</th>
+        <th>示例</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><code>request.method</code></td>
+        <td>HTTP 方法</td>
+        <td><code>"GET"</code> / <code>"POST"</code></td>
+      </tr>
+      <tr>
+        <td><code>request.path</code></td>
+        <td>请求路径</td>
+        <td><code>"/api/circuits/42/"</code></td>
+      </tr>
+      <tr>
+        <td><code>request.GET</code></td>
+        <td>查询参数（字典式）</td>
+        <td><code>request.GET.get('provider')</code></td>
+      </tr>
+      <tr>
+        <td><code>request.POST</code></td>
+        <td>表单数据</td>
+        <td><code>request.POST.get('name')</code></td>
+      </tr>
+      <tr>
+        <td><code>request.body</code></td>
+        <td>原始请求体（bytes）</td>
+        <td>POST JSON 时用</td>
+      </tr>
+      <tr>
+        <td><code>request.headers</code></td>
+        <td>请求头</td>
+        <td><code>request.headers['User-Agent']</code></td>
+      </tr>
+      <tr>
+        <td><code>request.COOKIES</code></td>
+        <td>Cookies 字典</td>
+        <td><code>request.COOKIES.get('sessionid')</code></td>
+      </tr>
+      <tr>
+        <td><code>request.user</code></td>
+        <td>当前登录用户</td>
+        <td><code>request.user.username</code></td>
+      </tr>
+      <tr>
+        <td><code>request.session</code></td>
+        <td>会话数据</td>
+        <td><code>request.session['theme']</code></td>
+      </tr>
+      <tr>
+        <td><code>request.FILES</code></td>
+        <td>上传的文件</td>
+        <td><code>request.FILES['avatar']</code></td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-dot r"></span><span class="code-dot y"></span><span class="code-dot g"></span>
+      <span>一个"调试型"View：打印所有请求信息</span>
+    </div>
+<pre><span class="keyword">from</span> django.http <span class="keyword">import</span> JsonResponse
+
+<span class="keyword">def</span> <span class="func">debug_request</span>(request):
+    <span class="string">"""调试用：返回请求的详细信息"""</span>
+    <span class="keyword">return</span> <span class="func">JsonResponse</span>({
+        <span class="string">"method"</span>: request.method,
+        <span class="string">"path"</span>: request.path,
+        <span class="string">"full_url"</span>: request.build_absolute_uri(),
+        <span class="string">"query_params"</span>: <span class="func">dict</span>(request.GET),
+        <span class="string">"user_agent"</span>: request.headers.<span class="func">get</span>(<span class="string">"User-Agent"</span>),
+        <span class="string">"is_authenticated"</span>: request.user.is_authenticated,
+        <span class="string">"remote_ip"</span>: request.META.<span class="func">get</span>(<span class="string">"REMOTE_ADDR"</span>),
+    })
+
+<span class="comment"># 访问 http://127.0.0.1:8001/api/debug/?foo=bar</span>
+<span class="comment"># 返回：{"method":"GET","path":"/api/debug/", ...}</span></pre>
+  </div>
+
+  <div class="analogy">
+    <div class="analogy-title">一个学习技巧</div>
+    <p>开发时如果不确定 <code>request</code> 对象里有什么，在 View 里打个断点（或者 <code>print(dir(request))</code>）看看。<code>request</code> 对象就是你跟用户浏览器之间的全部连接，吃透它就吃透了一半 Django。</p>
+  </div>
+</section>
+
+<!-- =================== Template 模板系统 =================== -->
+<section class="section reveal">
+  <div class="section-label">Section 04</div>
+  <h2>模板系统：从 View 到 HTML</h2>
+
+  <p>现在进入 MVT 的 T——<strong>模板（Template）</strong>。它解决一个问题：<strong>如何把动态数据塞到 HTML 里</strong>？</p>
+
+  <div class="term-card">
+    <div class="term-name">模板（Template）</div>
+    <div class="term-en">Django Template Language, DTL</div>
+    <div class="term-def">一个<strong>带占位符的 HTML 文件</strong>。Django 用自己的模板语言（DTL）在 HTML 里插入变量、条件判断、循环等逻辑。模板文件通常放在每个 App 的 <code>templates/</code> 目录里，后缀是 <code>.html</code>。</div>
+  </div>
+
+  <div class="flow-diagram">
+    <svg viewBox="0 0 700 280" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+          <path d="M0,0 L10,5 L0,10 z" fill="#22d3a7"/>
+        </marker>
+      </defs>
+
+      <!-- View box -->
+      <rect x="20" y="60" width="160" height="160" rx="12" fill="#3b82f620" stroke="#3b82f6" stroke-width="1.5"/>
+      <text x="100" y="90" font-family="Noto Sans SC" font-size="13" font-weight="700" fill="#e2e8f0" text-anchor="middle">View 函数</text>
+      <text x="100" y="115" font-family="JetBrains Mono" font-size="10" fill="#94a3b8" text-anchor="middle">views.py</text>
+      <line x1="40" y1="130" x2="160" y2="130" stroke="#1e293b"/>
+      <text x="100" y="150" font-family="JetBrains Mono" font-size="10" fill="#22d3a7" text-anchor="middle">context = {</text>
+      <text x="100" y="168" font-family="JetBrains Mono" font-size="10" fill="#94a3b8" text-anchor="middle">  circuits: [...]</text>
+      <text x="100" y="186" font-family="JetBrains Mono" font-size="10" fill="#22d3a7" text-anchor="middle">}</text>
+
+      <!-- Template box -->
+      <rect x="270" y="60" width="160" height="160" rx="12" fill="#a78bfa20" stroke="#a78bfa" stroke-width="1.5"/>
+      <text x="350" y="90" font-family="Noto Sans SC" font-size="13" font-weight="700" fill="#e2e8f0" text-anchor="middle">Template 模板</text>
+      <text x="350" y="115" font-family="JetBrains Mono" font-size="10" fill="#94a3b8" text-anchor="middle">list.html</text>
+      <line x1="290" y1="130" x2="410" y2="130" stroke="#1e293b"/>
+      <text x="350" y="150" font-family="JetBrains Mono" font-size="9" fill="#94a3b8" text-anchor="middle">&lt;h1&gt;电路列表&lt;/h1&gt;</text>
+      <text x="350" y="166" font-family="JetBrains Mono" font-size="9" fill="#eab308" text-anchor="middle">{% for c in circuits %}</text>
+      <text x="350" y="182" font-family="JetBrains Mono" font-size="9" fill="#eab308" text-anchor="middle">{{ c.name }}</text>
+      <text x="350" y="198" font-family="JetBrains Mono" font-size="9" fill="#eab308" text-anchor="middle">{% endfor %}</text>
+
+      <!-- HTML box -->
+      <rect x="520" y="60" width="160" height="160" rx="12" fill="#22d3a720" stroke="#22d3a7" stroke-width="1.5"/>
+      <text x="600" y="90" font-family="Noto Sans SC" font-size="13" font-weight="700" fill="#e2e8f0" text-anchor="middle">生成的 HTML</text>
+      <text x="600" y="115" font-family="JetBrains Mono" font-size="10" fill="#94a3b8" text-anchor="middle">响应给浏览器</text>
+      <line x1="540" y1="130" x2="660" y2="130" stroke="#1e293b"/>
+      <text x="600" y="150" font-family="JetBrains Mono" font-size="9" fill="#94a3b8" text-anchor="middle">&lt;h1&gt;电路列表&lt;/h1&gt;</text>
+      <text x="600" y="166" font-family="JetBrains Mono" font-size="9" fill="#22d3a7" text-anchor="middle">电路A</text>
+      <text x="600" y="182" font-family="JetBrains Mono" font-size="9" fill="#22d3a7" text-anchor="middle">电路B</text>
+      <text x="600" y="198" font-family="JetBrains Mono" font-size="9" fill="#22d3a7" text-anchor="middle">电路C</text>
+
+      <!-- Arrows -->
+      <line x1="180" y1="140" x2="265" y2="140" stroke="#22d3a7" stroke-width="2" marker-end="url(#arr)"/>
+      <text x="222" y="132" font-family="Noto Sans SC" font-size="10" fill="#22d3a7" text-anchor="middle">render()</text>
+
+      <line x1="430" y1="140" x2="515" y2="140" stroke="#22d3a7" stroke-width="2" marker-end="url(#arr)"/>
+      <text x="472" y="132" font-family="Noto Sans SC" font-size="10" fill="#22d3a7" text-anchor="middle">引擎渲染</text>
+
+      <text x="350" y="255" font-family="Noto Sans SC" font-size="11" fill="#64748b" text-anchor="middle">render() 把数据 + 模板 → 合成 HTML → 包装成 HttpResponse 返回浏览器</text>
+    </svg>
+  </div>
+
+  <h3>一个完整的最小例子</h3>
+
+  <div class="step-card">
+    <span class="step-num">4.1</span>
+    <h4>第 1 步：创建模板目录</h4>
+
+    <div class="code-block">
+      <div class="code-header">
+        <span class="code-dot r"></span><span class="code-dot y"></span><span class="code-dot g"></span>
+        <span>Terminal</span>
+      </div>
+<pre><span class="prompt">(venv) $</span> mkdir -p circuits/templates/circuits
+<span class="prompt">(venv) $</span> touch circuits/templates/circuits/list.html</pre>
+    </div>
+
+    <div class="warning">
+      <div class="w-title">💡 为什么是 templates/circuits/list.html 这么绕？</div>
+      <p>Django 会在所有 App 的 <code>templates/</code> 目录里搜索模板。如果两个 App 都有 <code>list.html</code>，会冲突——所以<strong>约定每个 App 的模板再嵌套一层以 App 名命名的目录</strong>，变成 <code>circuits/list.html</code>、<code>traffic/list.html</code>，就不会撞车了。</p>
+    </div>
+  </div>
+
+  <div class="step-card">
+    <span class="step-num">4.2</span>
+    <h4>第 2 步：写模板文件</h4>
+
+    <div class="code-block">
+      <div class="code-header">
+        <span class="code-dot r"></span><span class="code-dot y"></span><span class="code-dot g"></span>
+        <span>circuits/templates/circuits/list.html</span>
+      </div>
+<pre><span class="tag">&lt;!DOCTYPE html&gt;</span>
+<span class="tag">&lt;html</span> <span class="attr">lang</span>=<span class="string">"zh-CN"</span><span class="tag">&gt;</span>
+<span class="tag">&lt;head&gt;</span>
+    <span class="tag">&lt;meta</span> <span class="attr">charset</span>=<span class="string">"UTF-8"</span><span class="tag">&gt;</span>
+    <span class="tag">&lt;title&gt;</span>电路列表<span class="tag">&lt;/title&gt;</span>
+<span class="tag">&lt;/head&gt;</span>
+<span class="tag">&lt;body&gt;</span>
+    <span class="tag">&lt;h1&gt;</span>电路列表<span class="tag">&lt;/h1&gt;</span>
+
+    <span class="highlight">{% if circuits %}</span>
+        <span class="tag">&lt;ul&gt;</span>
+            <span class="highlight">{% for circuit in circuits %}</span>
+                <span class="tag">&lt;li&gt;</span>
+                    <span class="highlight">{{ circuit.name }}</span> —
+                    利用率 <span class="highlight">{{ circuit.utilization }}</span>
+                <span class="tag">&lt;/li&gt;</span>
+            <span class="highlight">{% endfor %}</span>
+        <span class="tag">&lt;/ul&gt;</span>
+    <span class="highlight">{% else %}</span>
+        <span class="tag">&lt;p&gt;</span>暂无电路数据<span class="tag">&lt;/p&gt;</span>
+    <span class="highlight">{% endif %}</span>
+<span class="tag">&lt;/body&gt;</span>
+<span class="tag">&lt;/html&gt;</span></pre>
+    </div>
+  </div>
+
+  <div class="step-card">
+    <span class="step-num">4.3</span>
+    <h4>第 3 步：View 里用 render 返回模板</h4>
+
+    <div class="code-block">
+      <div class="code-header">
+        <span class="code-dot r"></span><span class="code-dot y"></span><span class="code-dot g"></span>
+        <span>circuits/views.py</span>
+      </div>
+<pre><span class="keyword">from</span> django.shortcuts <span class="keyword">import</span> render
+
+<span class="keyword">def</span> <span class="func">circuit_list_page</span>(request):
+    circuits = [
+        {<span class="string">"name"</span>: <span class="string">"CMCC-BJ-001"</span>, <span class="string">"utilization"</span>: <span class="number">0.65</span>},
+        {<span class="string">"name"</span>: <span class="string">"CMCC-BJ-002"</span>, <span class="string">"utilization"</span>: <span class="number">0.92</span>},
+        {<span class="string">"name"</span>: <span class="string">"CTCC-SH-001"</span>, <span class="string">"utilization"</span>: <span class="number">0.45</span>},
+    ]
+
+    <span class="keyword">return</span> <span class="func">render</span>(request, <span class="string">"circuits/list.html"</span>, {
+        <span class="string">"circuits"</span>: circuits,
+    })
+
+<span class="comment"># urls.py 添加路由</span>
+<span class="func">path</span>(<span class="string">"list-page/"</span>, views.circuit_list_page, name=<span class="string">"list-page"</span>),</pre>
+    </div>
+
+    <p>启动服务器 <code class="inline">python manage.py runserver 8001</code>，访问 <code class="inline">http://127.0.0.1:8001/api/circuits/list-page/</code>：</p>
+
+    <div class="browser-mockup">
+      <div class="browser-bar">
+        <div class="browser-dots"><span></span><span></span><span></span></div>
+        <div class="browser-url">🔒 http://127.0.0.1:8001/api/circuits/list-page/</div>
+      </div>
+      <div class="browser-content">
+        <h1>电路列表</h1>
+        <ul style="padding-left:1.5rem;">
+          <li>CMCC-BJ-001 — 利用率 0.65</li>
+          <li>CMCC-BJ-002 — 利用率 0.92</li>
+          <li>CTCC-SH-001 — 利用率 0.45</li>
+        </ul>
+      </div>
+    </div>
+
+    <p>页面渲染出来了！——数据在 View 里准备，模板负责展示，<strong>M/V/T 关注点分离</strong>的价值在这里第一次真正体现。</p>
+  </div>
+</section>
+
+<!-- =================== 模板语法 =================== -->
+<section class="section reveal">
+  <div class="section-label">Section 05</div>
+  <h2>模板语法三大件</h2>
+
+  <p>Django 模板语言（DTL）有三种"特殊语法"：</p>
+
+  <table class="data-table">
+    <thead>
+      <tr>
+        <th>语法</th>
+        <th>作用</th>
+        <th>示例</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><code>{{ 变量 }}</code></td>
+        <td>输出变量的值</td>
+        <td><code>{{ user.name }}</code></td>
+      </tr>
+      <tr>
+        <td><code>{% 标签 %}</code></td>
+        <td>逻辑控制（if / for / url 等）</td>
+        <td><code>{% if user %}...{% endif %}</code></td>
+      </tr>
+      <tr>
+        <td><code>{{ 变量|过滤器 }}</code></td>
+        <td>对变量做加工处理</td>
+        <td><code>{{ price|floatformat:2 }}</code></td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="step-card">
+    <span class="step-num">5.1</span>
+    <h4>变量输出 {{ ... }}</h4>
+
+    <div class="code-block">
+      <div class="code-header">
+        <span class="code-dot r"></span><span class="code-dot y"></span><span class="code-dot g"></span>
+        <span>模板变量</span>
+      </div>
+<pre><span class="comment">&lt;!-- View 传了 {"circuit": Circuit对象, "user": User对象} --&gt;</span>
+
+<span class="comment">&lt;!-- 基本类型 --&gt;</span>
+<span class="highlight">{{ message }}</span>                  <span class="comment">&lt;!-- 字符串 --&gt;</span>
+<span class="highlight">{{ count }}</span>                    <span class="comment">&lt;!-- 数字 --&gt;</span>
+
+<span class="comment">&lt;!-- 对象属性访问（用点，不是括号！）--&gt;</span>
+<span class="highlight">{{ circuit.name }}</span>             <span class="comment">&lt;!-- 属性 --&gt;</span>
+<span class="highlight">{{ circuit.bandwidth }}</span>        <span class="comment">&lt;!-- 属性 --&gt;</span>
+
+<span class="comment">&lt;!-- 字典访问（也用点！）--&gt;</span>
+<span class="highlight">{{ user.name }}</span>                <span class="comment">&lt;!-- 即 user["name"] --&gt;</span>
+
+<span class="comment">&lt;!-- 列表索引（点 + 数字）--&gt;</span>
+<span class="highlight">{{ circuits.0.name }}</span>          <span class="comment">&lt;!-- 第一个电路的 name --&gt;</span>
+
+<span class="comment">&lt;!-- 方法调用（自动调用，无括号！）--&gt;</span>
+<span class="highlight">{{ circuit.get_absolute_url }}</span>  <span class="comment">&lt;!-- 等价于 circuit.get_absolute_url() --&gt;</span></pre>
+    </div>
+
+    <div class="warning">
+      <div class="w-title">⚠️ 模板里没有 () 调用方法</div>
+      <p>Python 里调方法要 <code>obj.method()</code>，但 <strong>Django 模板里不需要写括号</strong>——写 <code>{{ obj.method }}</code> 它就自动调用。这是 Django 模板的刻意限制：<strong>不允许传参</strong>，只能调用无参方法。避免模板里写复杂逻辑。</p>
+    </div>
+  </div>
+
+  <div class="step-card">
+    <span class="step-num">5.2</span>
+    <h4>控制标签 {% ... %}</h4>
+
+    <div class="code-block">
+      <div class="code-header">
+        <span class="code-dot r"></span><span class="code-dot y"></span><span class="code-dot g"></span>
+        <span>if 条件判断</span>
+      </div>
+<pre><span class="highlight">{% if circuit.utilization &gt; 0.9 %}</span>
+    <span class="tag">&lt;span</span> <span class="attr">class</span>=<span class="string">"high"</span><span class="tag">&gt;</span>⚠️ 高危<span class="tag">&lt;/span&gt;</span>
+<span class="highlight">{% elif circuit.utilization &gt; 0.7 %}</span>
+    <span class="tag">&lt;span</span> <span class="attr">class</span>=<span class="string">"mid"</span><span class="tag">&gt;</span>🟡 警戒<span class="tag">&lt;/span&gt;</span>
+<span class="highlight">{% else %}</span>
+    <span class="tag">&lt;span</span> <span class="attr">class</span>=<span class="string">"low"</span><span class="tag">&gt;</span>✓ 正常<span class="tag">&lt;/span&gt;</span>
+<span class="highlight">{% endif %}</span></pre>
+    </div>
+
+    <div class="code-block">
+      <div class="code-header">
+        <span class="code-dot r"></span><span class="code-dot y"></span><span class="code-dot g"></span>
+        <span>for 循环</span>
+      </div>
+<pre><span class="highlight">{% for circuit in circuits %}</span>
+    <span class="tag">&lt;tr&gt;</span>
+        <span class="tag">&lt;td&gt;</span>{{ forloop.counter }}<span class="tag">&lt;/td&gt;</span>   <span class="comment">&lt;!-- 1, 2, 3... --&gt;</span>
+        <span class="tag">&lt;td&gt;</span>{{ circuit.name }}<span class="tag">&lt;/td&gt;</span>
+        <span class="tag">&lt;td&gt;</span>{{ circuit.utilization }}<span class="tag">&lt;/td&gt;</span>
+    <span class="tag">&lt;/tr&gt;</span>
+<span class="highlight">{% empty %}</span>                        <span class="comment">&lt;!-- 列表为空时显示 --&gt;</span>
+    <span class="tag">&lt;tr&gt;&lt;td</span> <span class="attr">colspan</span>=<span class="string">"3"</span><span class="tag">&gt;</span>暂无数据<span class="tag">&lt;/td&gt;&lt;/tr&gt;</span>
+<span class="highlight">{% endfor %}</span>
+
+<span class="comment">&lt;!-- forloop 的几个有用变量 --&gt;</span>
+<span class="comment">&lt;!-- forloop.counter  从 1 开始计数 --&gt;</span>
+<span class="comment">&lt;!-- forloop.counter0 从 0 开始计数 --&gt;</span>
+<span class="comment">&lt;!-- forloop.first   是不是第一个 --&gt;</span>
+<span class="comment">&lt;!-- forloop.last    是不是最后一个 --&gt;</span></pre>
+    </div>
+
+    <div class="code-block">
+      <div class="code-header">
+        <span class="code-dot r"></span><span class="code-dot y"></span><span class="code-dot g"></span>
+        <span>url 标签（反向解析）</span>
+      </div>
+<pre><span class="comment">&lt;!-- 回忆第 3 章：别在 HTML 里硬编码 URL --&gt;</span>
+
+<span class="comment">&lt;!-- ❌ 不好 --&gt;</span>
+<span class="tag">&lt;a</span> <span class="attr">href</span>=<span class="string">"/api/circuits/42/"</span><span class="tag">&gt;</span>查看<span class="tag">&lt;/a&gt;</span>
+
+<span class="comment">&lt;!-- ✓ 好 --&gt;</span>
+<span class="tag">&lt;a</span> <span class="attr">href</span>=<span class="string">"</span><span class="highlight">{% url 'circuits:detail' pk=circuit.id %}</span><span class="string">"</span><span class="tag">&gt;</span>查看<span class="tag">&lt;/a&gt;</span>
+<span class="comment">&lt;!-- 渲染后：&lt;a href="/api/circuits/42/"&gt; --&gt;</span></pre>
+    </div>
+  </div>
+
+  <div class="step-card">
+    <span class="step-num">5.3</span>
+    <h4>过滤器 |</h4>
+
+    <p>过滤器用"管道"语法对变量做加工——有点像 Linux shell 的 <code>|</code>：</p>
+
+    <div class="code-block">
+      <div class="code-header">
+        <span class="code-dot r"></span><span class="code-dot y"></span><span class="code-dot g"></span>
+        <span>常用过滤器</span>
+      </div>
+<pre><span class="comment">&lt;!-- 字符串处理 --&gt;</span>
+<span class="highlight">{{ name|upper }}</span>                 <span class="comment">&lt;!-- 转大写 --&gt;</span>
+<span class="highlight">{{ name|lower }}</span>                 <span class="comment">&lt;!-- 转小写 --&gt;</span>
+<span class="highlight">{{ name|length }}</span>                <span class="comment">&lt;!-- 字符串长度 --&gt;</span>
+<span class="highlight">{{ text|truncatechars:30 }}</span>      <span class="comment">&lt;!-- 截断到30字符 --&gt;</span>
+
+<span class="comment">&lt;!-- 数字格式化 --&gt;</span>
+<span class="highlight">{{ price|floatformat:2 }}</span>        <span class="comment">&lt;!-- 保留2位小数 --&gt;</span>
+<span class="highlight">{{ utilization|floatformat:1 }}%</span>  <span class="comment">&lt;!-- 0.6 → 0.6% --&gt;</span>
+
+<span class="comment">&lt;!-- 日期格式化 --&gt;</span>
+<span class="highlight">{{ created_at|date:"Y-m-d H:i" }}</span> <span class="comment">&lt;!-- 2026-04-23 15:30 --&gt;</span>
+
+<span class="comment">&lt;!-- 默认值 --&gt;</span>
+<span class="highlight">{{ description|default:"无描述" }}</span> <span class="comment">&lt;!-- 空时显示默认值 --&gt;</span>
+
+<span class="comment">&lt;!-- 链式使用 --&gt;</span>
+<span class="highlight">{{ title|lower|truncatechars:20 }}</span> <span class="comment">&lt;!-- 先转小写再截断 --&gt;</span>
+
+<span class="comment">&lt;!-- 百分比（自定义，要配合Python） --&gt;</span>
+利用率：<span class="highlight">{{ circuit.utilization|floatformat:1 }}</span></pre>
+    </div>
+  </div>
+</section>
+
+<!-- =================== 模板继承 =================== -->
+<section class="section reveal">
+  <div class="section-label">Section 06</div>
+  <h2>模板继承：写一次，到处用</h2>
+
+  <p>真实网站的每个页面都有相同的"框架"——顶部导航栏、侧边菜单、底部信息。如果每个页面都复制一份这些代码，后面要改导航就得改 N 个文件。<strong>模板继承</strong>就是解决这个的。</p>
+
+  <div class="term-card">
+    <div class="term-name">模板继承（Template Inheritance）</div>
+    <div class="term-en">{% extends %} / {% block %}</div>
+    <div class="term-def">一种代码复用机制：写一个<strong>基础模板（base.html）</strong>定义整体框架，留出几个<strong>可替换区域（block）</strong>；子模板<strong>继承</strong>它，只需填充那些 block 就行。共同的部分（navbar/footer 等）一处维护。</div>
+  </div>
+
+  <div class="step-card">
+    <span class="step-num">6.1</span>
+    <h4>第 1 步：创建基础模板</h4>
+
+    <div class="code-block">
+      <div class="code-header">
+        <span class="code-dot r"></span><span class="code-dot y"></span><span class="code-dot g"></span>
+        <span>templates/base.html（项目级基础模板）</span>
+      </div>
+<pre><span class="tag">&lt;!DOCTYPE html&gt;</span>
+<span class="tag">&lt;html</span> <span class="attr">lang</span>=<span class="string">"zh-CN"</span><span class="tag">&gt;</span>
+<span class="tag">&lt;head&gt;</span>
+    <span class="tag">&lt;meta</span> <span class="attr">charset</span>=<span class="string">"UTF-8"</span><span class="tag">&gt;</span>
+    <span class="tag">&lt;title&gt;</span><span class="highlight">{% block title %}</span>运维平台<span class="highlight">{% endblock %}</span><span class="tag">&lt;/title&gt;</span>
+    <span class="tag">&lt;link</span> <span class="attr">rel</span>=<span class="string">"stylesheet"</span> <span class="attr">href</span>=<span class="string">"/static/css/main.css"</span><span class="tag">&gt;</span>
+    <span class="highlight">{% block extra_head %}{% endblock %}</span>
+<span class="tag">&lt;/head&gt;</span>
+<span class="tag">&lt;body&gt;</span>
+
+    <span class="comment">&lt;!-- 所有页面共用的顶部导航 --&gt;</span>
+    <span class="tag">&lt;nav&gt;</span>
+        <span class="tag">&lt;a</span> <span class="attr">href</span>=<span class="string">"{% url 'circuits:list' %}"</span><span class="tag">&gt;</span>电路<span class="tag">&lt;/a&gt;</span> |
+        <span class="tag">&lt;a</span> <span class="attr">href</span>=<span class="string">"{% url 'traffic:list' %}"</span><span class="tag">&gt;</span>流量<span class="tag">&lt;/a&gt;</span> |
+        <span class="tag">&lt;a</span> <span class="attr">href</span>=<span class="string">"{% url 'sites:list' %}"</span><span class="tag">&gt;</span>站点<span class="tag">&lt;/a&gt;</span>
+    <span class="tag">&lt;/nav&gt;</span>
+
+    <span class="tag">&lt;main&gt;</span>
+        <span class="highlight">{% block content %}</span>
+            <span class="comment">&lt;!-- 子模板要填充的主要内容 --&gt;</span>
+        <span class="highlight">{% endblock %}</span>
+    <span class="tag">&lt;/main&gt;</span>
+
+    <span class="tag">&lt;footer&gt;</span>
+        &copy; 2026 运维平台
+    <span class="tag">&lt;/footer&gt;</span>
+
+<span class="tag">&lt;/body&gt;</span>
+<span class="tag">&lt;/html&gt;</span></pre>
+    </div>
+
+    <p>这里用 <code class="inline">{% block 名字 %}...{% endblock %}</code> 定义了 3 个可替换区域：<code class="inline">title</code>、<code class="inline">extra_head</code>、<code class="inline">content</code>。</p>
+  </div>
+
+  <div class="step-card">
+    <span class="step-num">6.2</span>
+    <h4>第 2 步：子模板继承它</h4>
+
+    <div class="code-block">
+      <div class="code-header">
+        <span class="code-dot r"></span><span class="code-dot y"></span><span class="code-dot g"></span>
+        <span>circuits/templates/circuits/list.html</span>
+      </div>
+<pre><span class="highlight">{% extends "base.html" %}</span>
+
+<span class="highlight">{% block title %}</span>电路列表 - 运维平台<span class="highlight">{% endblock %}</span>
+
+<span class="highlight">{% block content %}</span>
+    <span class="tag">&lt;h1&gt;</span>电路列表<span class="tag">&lt;/h1&gt;</span>
+
+    <span class="tag">&lt;table&gt;</span>
+        <span class="tag">&lt;thead&gt;</span>
+            <span class="tag">&lt;tr&gt;&lt;th&gt;</span>电路ID<span class="tag">&lt;/th&gt;&lt;th&gt;</span>利用率<span class="tag">&lt;/th&gt;&lt;th&gt;</span>状态<span class="tag">&lt;/th&gt;&lt;/tr&gt;</span>
+        <span class="tag">&lt;/thead&gt;</span>
+        <span class="tag">&lt;tbody&gt;</span>
+            {% for circuit in circuits %}
+                <span class="tag">&lt;tr&gt;</span>
+                    <span class="tag">&lt;td&gt;</span>{{ circuit.name }}<span class="tag">&lt;/td&gt;</span>
+                    <span class="tag">&lt;td&gt;</span>{{ circuit.utilization|floatformat:2 }}<span class="tag">&lt;/td&gt;</span>
+                    <span class="tag">&lt;td&gt;</span>
+                        {% if circuit.utilization &gt; 0.9 %}
+                            <span class="tag">&lt;span</span> <span class="attr">class</span>=<span class="string">"high"</span><span class="tag">&gt;</span>高危<span class="tag">&lt;/span&gt;</span>
+                        {% elif circuit.utilization &gt; 0.7 %}
+                            <span class="tag">&lt;span</span> <span class="attr">class</span>=<span class="string">"mid"</span><span class="tag">&gt;</span>警戒<span class="tag">&lt;/span&gt;</span>
+                        {% else %}
+                            <span class="tag">&lt;span</span> <span class="attr">class</span>=<span class="string">"low"</span><span class="tag">&gt;</span>正常<span class="tag">&lt;/span&gt;</span>
+                        {% endif %}
+                    <span class="tag">&lt;/td&gt;</span>
+                <span class="tag">&lt;/tr&gt;</span>
+            {% endfor %}
+        <span class="tag">&lt;/tbody&gt;</span>
+    <span class="tag">&lt;/table&gt;</span>
+<span class="highlight">{% endblock %}</span></pre>
+    </div>
+
+    <div class="warning">
+      <div class="w-title">💡 规则</div>
+      <p><code>{% extends %}</code> 必须放在模板的<strong>第一行</strong>，前面不能有任何内容（空行都不行）。子模板不在任何 block 里的内容会被忽略。</p>
+    </div>
+  </div>
+
+  <div class="step-card">
+    <span class="step-num">6.3</span>
+    <h4>第 3 步：配置 base.html 的位置</h4>
+
+    <p>Django 默认只在每个 App 的 <code class="inline">templates/</code> 里找模板。<code class="inline">base.html</code> 作为项目级的共享资源，建议放项目根下的 <code class="inline">templates/</code>。要让 Django 找到它，改 <code class="inline">settings.py</code>：</p>
+
+    <div class="code-block">
+      <div class="code-header">
+        <span class="code-dot r"></span><span class="code-dot y"></span><span class="code-dot g"></span>
+        <span>config/settings.py · TEMPLATES 配置</span>
+      </div>
+<pre>TEMPLATES = [
+    {
+        <span class="string">'BACKEND'</span>: <span class="string">'django.template.backends.django.DjangoTemplates'</span>,
+        <span class="string">'DIRS'</span>: [<span class="highlight">BASE_DIR / <span class="string">'templates'</span></span>],    <span class="comment"># ← 加这一行</span>
+        <span class="string">'APP_DIRS'</span>: <span class="keyword">True</span>,                       <span class="comment"># 继续在 App 里找</span>
+        <span class="string">'OPTIONS'</span>: { ... },
+    },
+]</pre>
+    </div>
+
+    <p>然后在项目根建目录：</p>
+
+    <div class="code-block">
+      <div class="code-header">
+        <span class="code-dot r"></span><span class="code-dot y"></span><span class="code-dot g"></span>
+        <span>Terminal</span>
+      </div>
+<pre><span class="prompt">(venv) $</span> mkdir -p templates
+<span class="prompt">(venv) $</span> touch templates/base.html   <span class="comment"># 写入上面的 base.html 内容</span></pre>
+    </div>
+  </div>
+
+  <div class="analogy">
+    <div class="analogy-title">模板继承的核心收益</div>
+    <p>将来你有 30 个页面，要加一个"退出登录"按钮到所有页面的导航栏——<strong>只改 base.html 一处</strong>，所有页面自动生效。如果没有模板继承，得改 30 个文件，而且很容易漏改。这是软件工程里"开闭原则"的直接体现。</p>
+  </div>
+</section>
+
+<!-- =================== 静态文件 =================== -->
+<section class="section reveal">
+  <div class="section-label">Section 07</div>
+  <h2>静态文件：CSS / JS / 图片怎么放</h2>
+
+  <p>页面有数据还不够，还要美化——CSS 样式、JS 脚本、图标图片这些"不会动态变化"的文件，在 Django 里叫<strong>静态文件</strong>。</p>
+
+  <div class="term-card">
+    <div class="term-name">静态文件（Static Files）</div>
+    <div class="term-en">CSS / JavaScript / Images / Fonts</div>
+    <div class="term-def">内容固定不变的文件，不经过 Python 处理直接发给浏览器。Django 开发时由 runserver 直接提供；生产环境通常由 Nginx 直接托管（不经过 Django，性能更好）。</div>
+  </div>
+
+  <div class="step-card">
+    <span class="step-num">7.1</span>
+    <h4>标准目录结构</h4>
+
+    <div class="code-block">
+      <div class="code-header">
+        <span class="code-dot r"></span><span class="code-dot y"></span><span class="code-dot g"></span>
+        <span>静态文件目录规范</span>
+      </div>
+<pre>bandwidth_platform/
+├── circuits/
+│   ├── static/
+│   │   └── circuits/                <span class="comment"># ← App 内嵌套 App 名</span>
+│   │       ├── css/
+│   │       │   └── list.css
+│   │       └── js/
+│   │           └── chart.js
+│   └── ...
+├── static/                          <span class="comment"># ← 项目级共享静态文件</span>
+│   ├── css/
+│   │   └── main.css                 <span class="comment"># 所有页面共用的样式</span>
+│   ├── js/
+│   │   └── common.js
+│   └── images/
+│       └── logo.png
+└── ...</pre>
+    </div>
+
+    <p>命名规则和模板一样——App 内部再嵌一层 App 同名目录，避免不同 App 文件名冲突。</p>
+  </div>
+
+  <div class="step-card">
+    <span class="step-num">7.2</span>
+    <h4>settings.py 配置</h4>
+
+    <div class="code-block">
+      <div class="code-header">
+        <span class="code-dot r"></span><span class="code-dot y"></span><span class="code-dot g"></span>
+        <span>config/settings.py</span>
+      </div>
+<pre><span class="comment"># Django 默认已经配置好了：</span>
+
+STATIC_URL = <span class="string">'static/'</span>              <span class="comment"># 浏览器访问静态文件的 URL 前缀</span>
+
+<span class="comment"># 项目级静态文件目录（要手动加）</span>
+STATICFILES_DIRS = [
+    BASE_DIR / <span class="string">'static'</span>,
+]
+
+<span class="comment"># 生产部署时用（现在不用管）</span>
+STATIC_ROOT = BASE_DIR / <span class="string">'staticfiles'</span>  <span class="comment"># collectstatic 收集到的目录</span></pre>
+    </div>
+  </div>
+
+  <div class="step-card">
+    <span class="step-num">7.3</span>
+    <h4>模板里引用静态文件</h4>
+
+    <div class="code-block">
+      <div class="code-header">
+        <span class="code-dot r"></span><span class="code-dot y"></span><span class="code-dot g"></span>
+        <span>base.html · 引用静态文件</span>
+      </div>
+<pre><span class="highlight">{% load static %}</span>    <span class="comment">&lt;!-- 顶部加载 static 标签库，必须！ --&gt;</span>
+
+<span class="tag">&lt;!DOCTYPE html&gt;</span>
+<span class="tag">&lt;html&gt;</span>
+<span class="tag">&lt;head&gt;</span>
+    <span class="comment">&lt;!-- 引用 CSS --&gt;</span>
+    <span class="tag">&lt;link</span> <span class="attr">rel</span>=<span class="string">"stylesheet"</span>
+          <span class="attr">href</span>=<span class="string">"</span><span class="highlight">{% static 'css/main.css' %}</span><span class="string">"</span><span class="tag">&gt;</span>
+    <span class="comment">&lt;!-- 渲染后：&lt;link href="/static/css/main.css"&gt; --&gt;</span>
+<span class="tag">&lt;/head&gt;</span>
+<span class="tag">&lt;body&gt;</span>
+    <span class="comment">&lt;!-- 引用图片 --&gt;</span>
+    <span class="tag">&lt;img</span> <span class="attr">src</span>=<span class="string">"</span><span class="highlight">{% static 'images/logo.png' %}</span><span class="string">"</span><span class="tag">&gt;</span>
+
+    <span class="comment">&lt;!-- 引用 JS --&gt;</span>
+    <span class="tag">&lt;script</span> <span class="attr">src</span>=<span class="string">"</span><span class="highlight">{% static 'js/common.js' %}</span><span class="string">"</span><span class="tag">&gt;&lt;/script&gt;</span>
+<span class="tag">&lt;/body&gt;</span>
+<span class="tag">&lt;/html&gt;</span></pre>
+    </div>
+
+    <div class="warning">
+      <div class="w-title">⚠️ 必须先 {% load static %}</div>
+      <p><code>{% static %}</code> 属于"static 标签库"，用之前必须先加载。每个用到它的模板文件顶部都要写 <code>{% load static %}</code>（或者在 base.html 里写，子模板继承后也能用）。</p>
+    </div>
+  </div>
+
+  <div class="step-card">
+    <span class="step-num">7.4</span>
+    <h4>给电路列表加样式</h4>
+
+    <div class="code-block">
+      <div class="code-header">
+        <span class="code-dot r"></span><span class="code-dot y"></span><span class="code-dot g"></span>
+        <span>static/css/main.css</span>
+      </div>
+<pre><span class="comment">/* 导航栏 */</span>
+nav {
+    background: #1f2937;
+    padding: 1rem;
+}
+nav a {
+    color: #22d3a7;
+    margin-right: 1rem;
+    text-decoration: none;
+}
+
+<span class="comment">/* 表格 */</span>
+table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 1rem;
+}
+th {
+    background: #f3f4f6;
+    padding: 10px;
+    text-align: left;
+}
+td {
+    padding: 10px;
+    border-top: 1px solid #e5e7eb;
+}
+
+<span class="comment">/* 状态 */</span>
+.high { color: #dc2626; font-weight: bold; }
+.mid  { color: #ea580c; font-weight: bold; }
+.low  { color: #16a34a; font-weight: bold; }</pre>
+    </div>
+
+    <p>现在再访问电路列表页面：</p>
+
+    <div class="browser-mockup">
+      <div class="browser-bar">
+        <div class="browser-dots"><span></span><span></span><span></span></div>
+        <div class="browser-url">🔒 http://127.0.0.1:8001/api/circuits/list-page/</div>
+      </div>
+      <div class="browser-content">
+        <div style="background:#1f2937; padding:0.75rem 1rem; margin:-2rem -2rem 1rem -2rem; color:#22d3a7;">
+          <span style="margin-right:1rem;">电路</span>
+          <span style="margin-right:1rem;">流量</span>
+          <span>站点</span>
+        </div>
+        <h1>电路列表</h1>
+        <table>
+          <thead><tr><th>电路ID</th><th>利用率</th><th>状态</th></tr></thead>
+          <tbody>
+            <tr><td>CMCC-BJ-001</td><td>0.65</td><td><span class="low">正常</span></td></tr>
+            <tr><td>CMCC-BJ-002</td><td>0.92</td><td><span class="high">高危</span></td></tr>
+            <tr><td>CTCC-SH-001</td><td>0.45</td><td><span class="low">正常</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- =================== 常见陷阱 =================== -->
+<section class="section reveal">
+  <div class="section-label">Section 08</div>
+  <h2>常见陷阱与排错</h2>
+
+  <table class="data-table">
+    <thead>
+      <tr>
+        <th>报错 / 现象</th>
+        <th>原因 & 解决</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><code>TemplateDoesNotExist</code></td>
+        <td>模板路径不对。检查：① 文件真的在 <code>circuits/templates/circuits/list.html</code>（两层 circuits）？② settings 里 <code>'APP_DIRS': True</code>？</td>
+      </tr>
+      <tr>
+        <td><code>Invalid block tag</code></td>
+        <td>模板标签写错了，常见：<code>{% endif %}</code> 忘了、<code>{% for %}</code> 没配对的 <code>{% endfor %}</code></td>
+      </tr>
+      <tr>
+        <td>模板变量显示为空白</td>
+        <td>检查 View 的 context 字典里是不是真的传了这个 key；拼写错误 Django 不报错，只显示空</td>
+      </tr>
+      <tr>
+        <td>CSS 不生效</td>
+        <td>① 模板顶部有 <code>{% load static %}</code> 吗？<br>② 浏览器按 F12 看 Network，CSS 请求返回 404 还是 200？<br>③ 清浏览器缓存（Ctrl+Shift+R）</td>
+      </tr>
+      <tr>
+        <td><code>NoReverseMatch</code> 在模板里</td>
+        <td><code>{% url %}</code> 里的路由名拼错，或者参数缺失</td>
+      </tr>
+      <tr>
+        <td>JsonResponse 传列表报错</td>
+        <td>加 <code>safe=False</code></td>
+      </tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- =================== 动手练习 =================== -->
+<section class="section reveal">
+  <div class="section-label">动手实践</div>
+  <h2>巩固练习</h2>
+
+  <div class="practice">
+    <div class="practice-badge">🧪 练习 1</div>
+    <h4>实现一个"电路详情页"</h4>
+    <ol>
+      <li>在 <code>circuits/templates/circuits/</code> 下创建 <code>detail.html</code>，继承 base.html</li>
+      <li>在 views.py 写 <code>circuit_detail_page(request, pk)</code>，构造一个包含 name、bandwidth、utilization、provider 等字段的 dict，render 到模板</li>
+      <li>模板里用 <code>{{ circuit.xxx }}</code> 展示每个字段</li>
+      <li>添加路由：<code>path('&lt;int:pk&gt;/page/', views.circuit_detail_page, name='detail-page')</code></li>
+      <li>访问 <code>http://127.0.0.1:8001/api/circuits/42/page/</code> 查看效果</li>
+    </ol>
+  </div>
+
+  <div class="practice">
+    <div class="practice-badge">🧪 练习 2</div>
+    <h4>在列表页面加链接跳转到详情页</h4>
+    <ol>
+      <li>修改 list.html，把表格里的电路名做成链接</li>
+      <li>使用 <code>{% url 'circuits:detail-page' pk=circuit.id %}</code></li>
+      <li>注意：先在 <code>circuits/urls.py</code> 里确认有 <code>app_name = 'circuits'</code>，路由 name 都设好</li>
+      <li>点击列表里的电路名，应该能跳转到详情页</li>
+    </ol>
+  </div>
+
+  <div class="practice">
+    <div class="practice-badge">🧪 练习 3</div>
+    <h4>根据查询参数过滤列表</h4>
+    <ol>
+      <li>修改 <code>circuit_list_page</code> 视图：读取 <code>request.GET.get('provider')</code></li>
+      <li>如果 provider 有值，过滤 circuits 列表（只保留 provider 匹配的）</li>
+      <li>测试访问：
+        <ul>
+          <li><code>http://127.0.0.1:8001/api/circuits/list-page/</code> — 全部</li>
+          <li><code>http://127.0.0.1:8001/api/circuits/list-page/?provider=CMCC</code> — 只有 CMCC</li>
+        </ul>
+      </li>
+      <li>在模板上方加一行：<code>{% if request.GET.provider %}当前筛选：{{ request.GET.provider }}{% endif %}</code></li>
+    </ol>
+  </div>
+
+  <div class="practice">
+    <div class="practice-badge">🎯 思考题</div>
+    <h4>理解检查</h4>
+    <ol>
+      <li>为什么模板里能直接写 <code>{{ circuit.get_absolute_url }}</code> 不用加括号？</li>
+      <li>如果一个 View 同时返回 HTML 页面和 JSON 数据，怎么区分？（提示：通过 <code>Accept</code> 请求头或 URL 后缀）</li>
+      <li>JsonResponse 和 render 最大的区别是什么？（提示：前者直接返回数据给 JS，后者返回完整 HTML 给浏览器渲染）</li>
+      <li>你的运维平台未来用 React 做前端，大部分 View 会用 render 还是 JsonResponse？</li>
+    </ol>
+  </div>
+</section>
+
+<!-- =================== 本章小结 =================== -->
+<section class="section reveal">
+  <div class="section-label">小结</div>
+  <h2>你现在掌握了什么</h2>
+
+  <ul style="list-style:none; padding:0; margin:1rem 0;">
+    <li style="background:var(--bg-card); border:1px solid var(--border); border-left:3px solid var(--accent-blue); padding:12px 16px; margin-bottom:10px; border-radius:8px;">✓ View 的本质：<strong>接收 HttpRequest，返回 HttpResponse</strong></li>
+    <li style="background:var(--bg-card); border:1px solid var(--border); border-left:3px solid var(--accent-blue); padding:12px 16px; margin-bottom:10px; border-radius:8px;">✓ 四种返回姿势：HttpResponse / JsonResponse / render / redirect 各自适用场景</li>
+    <li style="background:var(--bg-card); border:1px solid var(--border); border-left:3px solid var(--accent-blue); padding:12px 16px; margin-bottom:10px; border-radius:8px;">✓ 函数视图（FBV）和类视图（CBV）的区别，以及为什么先学 FBV</li>
+    <li style="background:var(--bg-card); border:1px solid var(--border); border-left:3px solid var(--accent-blue); padding:12px 16px; margin-bottom:10px; border-radius:8px;">✓ <strong>HttpRequest 对象</strong>的常用属性（method / path / GET / POST / headers / user ...）</li>
+    <li style="background:var(--bg-card); border:1px solid var(--border); border-left:3px solid var(--accent-blue); padding:12px 16px; margin-bottom:10px; border-radius:8px;">✓ Template 模板系统：<strong>数据 + 模板 → HTML</strong></li>
+    <li style="background:var(--bg-card); border:1px solid var(--border); border-left:3px solid var(--accent-blue); padding:12px 16px; margin-bottom:10px; border-radius:8px;">✓ 模板语法三大件：<code>{{ 变量 }}</code>、<code>{% 标签 %}</code>、<code>|过滤器</code></li>
+    <li style="background:var(--bg-card); border:1px solid var(--border); border-left:3px solid var(--accent-blue); padding:12px 16px; margin-bottom:10px; border-radius:8px;">✓ <strong>模板继承</strong>：base.html + block 实现框架复用</li>
+    <li style="background:var(--bg-card); border:1px solid var(--border); border-left:3px solid var(--accent-blue); padding:12px 16px; margin-bottom:10px; border-radius:8px;">✓ 静态文件组织和 <code>{% static %}</code> 标签</li>
+    <li style="background:var(--bg-card); border:1px solid var(--border); border-left:3px solid var(--accent-blue); padding:12px 16px; margin-bottom:10px; border-radius:8px;">✓ 常见错误排查：TemplateDoesNotExist / NoReverseMatch / 模板变量为空 等</li>
+  </ul>
+
+  <div class="analogy">
+    <div class="analogy-title">一个阶段性提醒</div>
+    <p>到目前为止，你的所有数据都是 View 里<strong>写死的假数据</strong>——<code>circuits = [{"name": ...}, ...]</code>。真实项目里数据应该来自数据库。<br><br>
+    这就是<strong>下一章 Model & ORM</strong> 要解决的问题：让 View 里能写 <code>Circuit.objects.all()</code>，从真实的 PostgreSQL 数据库里查数据。然后整个运维平台的骨架就真正成型了。</p>
+  </div>
+
+  <div class="analogy">
+    <div class="analogy-title">下一章预告：Model & ORM</div>
+    <p><strong>第 5 章</strong>内容：<br>
+    • 什么是 ORM？Python 代码怎么变成 SQL<br>
+    • 定义第一个 Model（Circuit 模型）<br>
+    • 数据库迁移（makemigrations / migrate）<br>
+    • 常用字段类型（CharField / IntegerField / ForeignKey ...）<br>
+    • QuerySet 的查询语法（filter / exclude / order_by / annotate）<br>
+    • 连接真实的 PostgreSQL（对接你的 Supabase）<br><br>
+    到第 5 章结束，你的运维平台就能<strong>真正存储和查询电路数据</strong>了。</p>
+  </div>
+</section>
+
+</main>
+
+<script>
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) entry.target.classList.add('visible');
+    });
+  }, { threshold: 0.1 });
+  document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+</script>
+
+</body>
+</html>

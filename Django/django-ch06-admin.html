@@ -1,0 +1,1818 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>第6章 · Django Admin 后台管理</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500;700;900&family=JetBrains+Mono:wght@400;500;600&family=Playfair+Display:wght@700;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg-primary: #0a0e17;
+    --bg-secondary: #111827;
+    --bg-card: #1a2235;
+    --bg-code: #0d1320;
+    --accent-green: #22d3a7;
+    --accent-blue: #3b82f6;
+    --accent-purple: #a78bfa;
+    --accent-orange: #f59e0b;
+    --accent-pink: #f472b6;
+    --accent-red: #ef4444;
+    --accent-cyan: #06b6d4;
+    --accent-yellow: #eab308;
+    --text-primary: #e2e8f0;
+    --text-secondary: #94a3b8;
+    --text-dim: #64748b;
+    --border: #1e293b;
+
+    /* Django Admin 配色 */
+    --admin-header: #417690;
+    --admin-nav: #79aec8;
+    --admin-link: #447e9b;
+    --admin-bg: #f8f8f8;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+
+  body {
+    font-family: 'Noto Sans SC', sans-serif;
+    background: var(--bg-primary);
+    color: var(--text-primary);
+    line-height: 1.8;
+    font-size: 16px;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* ===== HERO ===== */
+  .hero {
+    position: relative;
+    min-height: 55vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    background: radial-gradient(ellipse at 30% 50%, #79aec820 0%, transparent 60%),
+                radial-gradient(ellipse at 70% 30%, #f472b610 0%, transparent 60%),
+                var(--bg-primary);
+  }
+
+  .hero::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background-image:
+      repeating-linear-gradient(90deg, #79aec806 0px, transparent 1px, transparent 80px),
+      repeating-linear-gradient(0deg, #79aec806 0px, transparent 1px, transparent 80px);
+    animation: gridPulse 8s ease-in-out infinite;
+  }
+
+  @keyframes gridPulse {
+    0%, 100% { opacity: 0.3; }
+    50% { opacity: 0.7; }
+  }
+
+  .hero-content {
+    text-align: center;
+    z-index: 1;
+    padding: 2rem;
+    animation: fadeUp 1s ease-out;
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(30px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .hero-badge {
+    display: inline-block;
+    padding: 6px 18px;
+    border-radius: 100px;
+    background: var(--admin-nav);
+    color: white;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-bottom: 1.5rem;
+  }
+
+  .hero h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(2.2rem, 5vw, 3.8rem);
+    font-weight: 900;
+    line-height: 1.15;
+    margin-bottom: 1rem;
+    background: linear-gradient(135deg, var(--admin-nav), var(--accent-pink), var(--accent-orange));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .hero p {
+    font-size: 1.1rem;
+    color: var(--text-secondary);
+    max-width: 650px;
+    margin: 0 auto;
+  }
+
+  .container {
+    max-width: 920px;
+    margin: 0 auto;
+    padding: 0 1.5rem 6rem;
+  }
+
+  .section {
+    margin-top: 4rem;
+    animation: fadeUp 0.6s ease-out both;
+  }
+
+  .section-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--admin-nav);
+    margin-bottom: 1rem;
+  }
+
+  .section-label::before {
+    content: '';
+    width: 24px;
+    height: 2px;
+    background: var(--admin-nav);
+  }
+
+  .section h2 {
+    font-size: 1.85rem;
+    font-weight: 900;
+    margin-bottom: 1.5rem;
+    color: var(--text-primary);
+  }
+
+  .section h3 {
+    font-size: 1.25rem;
+    font-weight: 700;
+    margin: 2rem 0 1rem;
+    color: var(--accent-cyan);
+  }
+
+  .section h4 {
+    font-size: 1.05rem;
+    font-weight: 600;
+    margin: 1.5rem 0 0.75rem;
+    color: var(--accent-green);
+  }
+
+  .section p {
+    color: var(--text-secondary);
+    margin-bottom: 1rem;
+    font-weight: 300;
+  }
+
+  .section p strong {
+    color: var(--text-primary);
+    font-weight: 500;
+  }
+
+  code.inline {
+    font-family: 'JetBrains Mono', monospace;
+    background: var(--bg-code);
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-size: 0.85em;
+    color: var(--accent-orange);
+    border: 1px solid var(--border);
+  }
+
+  /* ===== CODE BLOCK ===== */
+  .code-block {
+    background: var(--bg-code);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    margin: 1.5rem 0;
+    overflow: hidden;
+  }
+
+  .code-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 16px;
+    background: #0a0f1a;
+    border-bottom: 1px solid var(--border);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.75rem;
+    color: var(--text-dim);
+  }
+
+  .code-dot { width: 10px; height: 10px; border-radius: 50%; }
+  .code-dot.r { background: #ef4444; }
+  .code-dot.y { background: #f59e0b; }
+  .code-dot.g { background: #22c55e; }
+
+  .code-block pre {
+    padding: 1.25rem 1.5rem;
+    overflow-x: auto;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.82rem;
+    line-height: 1.75;
+    color: var(--text-secondary);
+  }
+
+  .code-block pre .comment { color: #475569; font-style: italic; }
+  .code-block pre .keyword { color: var(--accent-purple); }
+  .code-block pre .string { color: var(--accent-green); }
+  .code-block pre .func { color: var(--accent-blue); }
+  .code-block pre .number { color: var(--accent-orange); }
+  .code-block pre .highlight { color: var(--accent-yellow); font-weight: 600; background: #eab30815; padding: 0 4px; border-radius: 3px; }
+  .code-block pre .prompt { color: var(--accent-green); font-weight: 600; }
+  .code-block pre .output { color: var(--text-dim); }
+  .code-block pre .success { color: var(--accent-green); font-weight: 600; }
+
+  /* ===== ANALOGY ===== */
+  .analogy {
+    background: linear-gradient(135deg, #79aec815, #a78bfa08);
+    border: 1px solid #79aec830;
+    border-radius: 14px;
+    padding: 1.5rem 1.75rem;
+    margin: 1.5rem 0;
+    position: relative;
+  }
+
+  .analogy::before {
+    content: '💡';
+    position: absolute;
+    top: -12px;
+    left: 20px;
+    font-size: 22px;
+    background: var(--bg-primary);
+    padding: 0 8px;
+  }
+
+  .analogy .analogy-title {
+    font-weight: 700;
+    font-size: 0.9rem;
+    color: var(--admin-nav);
+    margin-bottom: 8px;
+  }
+
+  .analogy p { font-size: 0.92rem; }
+
+  /* ===== WARNING ===== */
+  .warning {
+    background: linear-gradient(135deg, #f59e0b08, #ef444408);
+    border: 1px solid #f59e0b30;
+    border-radius: 14px;
+    padding: 1.25rem 1.5rem;
+    margin: 1.25rem 0;
+    border-left: 3px solid var(--accent-orange);
+  }
+
+  .warning .w-title {
+    font-weight: 700;
+    font-size: 0.88rem;
+    color: var(--accent-orange);
+    margin-bottom: 6px;
+  }
+
+  .warning p { font-size: 0.88rem; margin-bottom: 0; }
+
+  /* ===== TERM CARD ===== */
+  .term-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--accent-purple);
+    border-radius: 10px;
+    padding: 1.25rem 1.5rem;
+    margin: 1.25rem 0;
+  }
+
+  .term-card .term-name {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: var(--accent-purple);
+    margin-bottom: 4px;
+  }
+
+  .term-card .term-en {
+    font-size: 0.75rem;
+    color: var(--text-dim);
+    margin-bottom: 8px;
+  }
+
+  .term-card .term-def {
+    color: var(--text-secondary);
+    font-size: 0.92rem;
+    line-height: 1.7;
+  }
+
+  /* ===== STEP CARD ===== */
+  .step-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 1.75rem;
+    margin: 1.5rem 0;
+    position: relative;
+    border-left: 4px solid var(--admin-nav);
+  }
+
+  .step-card .step-num {
+    position: absolute;
+    top: -14px;
+    left: 20px;
+    background: var(--admin-nav);
+    color: white;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.78rem;
+    font-weight: 700;
+    padding: 4px 14px;
+    border-radius: 6px;
+    letter-spacing: 1px;
+  }
+
+  .step-card h4 {
+    margin-top: 0.25rem;
+    color: var(--text-primary);
+    font-size: 1.2rem;
+  }
+
+  /* ===== DATA TABLE ===== */
+  .data-table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    margin: 1.5rem 0;
+    border-radius: 12px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    font-size: 0.88rem;
+  }
+
+  .data-table th {
+    background: var(--bg-card);
+    padding: 12px 16px;
+    font-weight: 700;
+    color: var(--text-primary);
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+    font-size: 0.82rem;
+  }
+
+  .data-table td {
+    padding: 10px 16px;
+    color: var(--text-secondary);
+    border-bottom: 1px solid var(--border);
+    background: var(--bg-secondary);
+  }
+
+  .data-table td code {
+    font-family: 'JetBrains Mono', monospace;
+    background: var(--bg-code);
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-size: 0.82em;
+    color: var(--accent-orange);
+  }
+
+  .data-table tr:last-child td { border-bottom: none; }
+
+  /* ===== ADMIN SCREENSHOT ===== */
+  .admin-screenshot {
+    background: var(--admin-bg);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+    margin: 1.5rem 0;
+    color: #333;
+    font-family: "Segoe UI", Arial, sans-serif;
+    font-size: 0.85rem;
+  }
+
+  .admin-header {
+    background: var(--admin-header);
+    color: white;
+    padding: 12px 20px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.9rem;
+  }
+
+  .admin-header .site-title { font-weight: 700; font-size: 1.05rem; }
+  .admin-header .user-tools { font-size: 0.8rem; opacity: 0.9; }
+
+  .admin-breadcrumb {
+    background: var(--admin-nav);
+    color: white;
+    padding: 8px 20px;
+    font-size: 0.78rem;
+  }
+
+  .admin-breadcrumb a { color: white; text-decoration: underline; }
+
+  .admin-content {
+    padding: 20px;
+    background: white;
+  }
+
+  .admin-content h1 {
+    font-size: 1.3rem;
+    color: #333;
+    margin-bottom: 1rem;
+    font-weight: 700;
+  }
+
+  .admin-content h2 {
+    font-size: 1.1rem;
+    color: #666;
+    margin: 1rem 0 0.5rem;
+    font-weight: 600;
+  }
+
+  .admin-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.82rem;
+    margin-top: 1rem;
+  }
+
+  .admin-table th {
+    background: #f6f6f6;
+    border: 1px solid #e0e0e0;
+    padding: 8px 10px;
+    text-align: left;
+    font-weight: 600;
+    color: #333;
+  }
+
+  .admin-table th a { color: var(--admin-link); text-decoration: none; }
+
+  .admin-table td {
+    border: 1px solid #e0e0e0;
+    padding: 8px 10px;
+    color: #333;
+  }
+
+  .admin-table tr:nth-child(even) td { background: #fafafa; }
+  .admin-table tr:hover td { background: #fffbe0; }
+  .admin-table a { color: var(--admin-link); text-decoration: none; }
+
+  .admin-filter-box {
+    background: #f6f6f6;
+    border: 1px solid #e0e0e0;
+    padding: 10px 14px;
+    margin-bottom: 1rem;
+    font-size: 0.78rem;
+  }
+
+  .admin-filter-box h3 {
+    color: #666;
+    font-size: 0.8rem;
+    margin-bottom: 4px;
+    font-weight: 600;
+  }
+
+  .admin-filter-box a { color: var(--admin-link); text-decoration: none; margin-right: 8px; }
+
+  .admin-sidebar {
+    background: #f6f6f6;
+    border-left: 3px solid var(--admin-nav);
+    padding: 10px 14px;
+    margin-left: 1rem;
+    min-width: 180px;
+    font-size: 0.78rem;
+  }
+
+  .admin-sidebar h3 { color: #333; font-size: 0.85rem; margin-bottom: 6px; font-weight: 700; }
+  .admin-sidebar ul { list-style: none; padding: 0; }
+  .admin-sidebar li { padding: 3px 0; color: #666; }
+  .admin-sidebar li.active { font-weight: 700; color: var(--admin-link); }
+
+  .admin-flex { display: flex; gap: 0; }
+  .admin-main { flex: 1; }
+
+  .admin-form-row {
+    margin-bottom: 1rem;
+    padding: 8px 0;
+    border-bottom: 1px solid #eee;
+    font-size: 0.82rem;
+  }
+
+  .admin-form-row label {
+    display: inline-block;
+    min-width: 140px;
+    color: #666;
+    font-weight: 600;
+  }
+
+  .admin-form-row input,
+  .admin-form-row select {
+    padding: 4px 8px;
+    border: 1px solid #ccc;
+    border-radius: 3px;
+    font-size: 0.82rem;
+  }
+
+  .admin-btn-save {
+    background: var(--admin-nav);
+    color: white;
+    padding: 8px 20px;
+    border: none;
+    border-radius: 3px;
+    font-size: 0.85rem;
+    cursor: pointer;
+    margin-top: 1rem;
+  }
+
+  .admin-status-high { color: #dc2626; font-weight: 600; }
+  .admin-status-mid { color: #ea580c; font-weight: 600; }
+  .admin-status-low { color: #16a34a; font-weight: 600; }
+
+  /* ===== PRACTICE ===== */
+  .practice {
+    background: var(--bg-card);
+    border: 1px solid var(--accent-orange);
+    border-radius: 14px;
+    padding: 1.75rem;
+    margin: 2rem 0;
+  }
+
+  .practice .practice-badge {
+    display: inline-block;
+    padding: 3px 12px;
+    border-radius: 6px;
+    background: var(--accent-orange);
+    color: var(--bg-primary);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    margin-bottom: 1rem;
+  }
+
+  .practice h4 {
+    font-size: 1.1rem;
+    margin-bottom: 0.75rem;
+    color: var(--text-primary);
+    margin-top: 0;
+  }
+
+  .practice ol, .practice ul {
+    padding-left: 1.5rem;
+    color: var(--text-secondary);
+    font-size: 0.92rem;
+  }
+
+  .practice li { margin-bottom: 0.5rem; }
+
+  /* ===== FEATURE GRID ===== */
+  .feature-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 1rem;
+    margin: 1.5rem 0;
+  }
+
+  .feature-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.25rem;
+    text-align: center;
+  }
+
+  .feature-card .f-icon {
+    font-size: 1.8rem;
+    margin-bottom: 8px;
+  }
+
+  .feature-card .f-title {
+    font-size: 0.92rem;
+    font-weight: 700;
+    color: var(--text-primary);
+    margin-bottom: 4px;
+  }
+
+  .feature-card .f-desc {
+    font-size: 0.78rem;
+    color: var(--text-dim);
+    line-height: 1.5;
+  }
+
+  /* ===== REVEAL ===== */
+  .reveal {
+    opacity: 0;
+    transform: translateY(20px);
+    transition: opacity 0.6s ease, transform 0.6s ease;
+  }
+  .reveal.visible { opacity: 1; transform: translateY(0); }
+
+  @media (max-width: 768px) {
+    .admin-flex { flex-direction: column; }
+    .admin-sidebar { margin-left: 0; margin-top: 1rem; }
+  }
+</style>
+</head>
+<body>
+
+<!-- =================== HERO =================== -->
+<header class="hero">
+  <div class="hero-content">
+    <div class="hero-badge">Chapter 06 · Admin 后台</div>
+    <h1>Django Admin<br>三行代码做一个后台</h1>
+    <p>这是 Django 最让人"哇哦"的功能——写三行代码，得到一个生产级管理后台。运维同事明天就能用。</p>
+  </div>
+</header>
+
+<main class="container">
+
+<!-- =================== 开篇 =================== -->
+<section class="section reveal">
+  <div class="section-label">开篇</div>
+  <h2>为什么 Django Admin 是杀手锏</h2>
+
+  <p>想象一下你现在的运维平台：数据库里有电路、站点、流量、日统计等 9 张表。<strong>运维同事想：</strong></p>
+
+  <ul style="color:var(--text-secondary); padding-left:1.5rem; line-height:2; font-size:0.92rem;">
+    <li>新装了一条电路，要录入系统</li>
+    <li>某条电路带宽升级了，要改数据</li>
+    <li>想找 CMCC 运营商所有带宽 ≥ 1000Mbps 的电路</li>
+    <li>要查看今天新增了哪些电路</li>
+  </ul>
+
+  <p>传统做法：等前端同学开发出管理页面——可能要 2 周。但 Django 给了你一个选择：<strong>今天就给运维同事一个能用的后台</strong>，代码量不到 10 行。</p>
+
+  <div class="term-card">
+    <div class="term-name">Django Admin</div>
+    <div class="term-en">Django Administration Interface</div>
+    <div class="term-def">Django 内置的<strong>自动化管理后台</strong>，是 Django 最著名的特性之一。你只需要告诉它"这些 Model 要在后台管理"，它就自动生成：数据列表、搜索、过滤、分页、新增表单、编辑表单、删除确认、权限系统、日志记录——<strong>全部开箱即用</strong>。这是 Django 比 Flask / FastAPI 最大的差异化优势。</div>
+  </div>
+
+  <div class="feature-grid">
+    <div class="feature-card">
+      <div class="f-icon">📋</div>
+      <div class="f-title">数据列表</div>
+      <div class="f-desc">搜索 / 过滤 / 排序 / 分页<br>全自动生成</div>
+    </div>
+    <div class="feature-card">
+      <div class="f-icon">✏️</div>
+      <div class="f-title">增删改表单</div>
+      <div class="f-desc">根据 Model 字段<br>自动匹配输入控件</div>
+    </div>
+    <div class="feature-card">
+      <div class="f-icon">🔐</div>
+      <div class="f-title">权限系统</div>
+      <div class="f-desc">用户 / 用户组<br>细粒度权限控制</div>
+    </div>
+    <div class="feature-card">
+      <div class="f-icon">📝</div>
+      <div class="f-title">操作日志</div>
+      <div class="f-desc">谁什么时候<br>改了什么，都有记录</div>
+    </div>
+    <div class="feature-card">
+      <div class="f-icon">📦</div>
+      <div class="f-title">批量操作</div>
+      <div class="f-desc">选中多行<br>一键批量处理</div>
+    </div>
+    <div class="feature-card">
+      <div class="f-icon">🔗</div>
+      <div class="f-title">关联编辑</div>
+      <div class="f-desc">在站点详情里<br>直接管理旗下所有电路</div>
+    </div>
+  </div>
+
+  <div class="analogy">
+    <div class="analogy-title">Django Admin 的定位</div>
+    <p>Django Admin <strong>不是给终端用户用的</strong>——它是给<strong>内部管理员</strong>（你、运维同事、数据录入员）用的后台工具。你对外的 React 前端该做还是要做，但 Admin 让你的团队<strong>立刻有一个能操作数据的界面</strong>，不必等前端开发就绪。<br><br>
+    很多项目里 Admin 甚至成为了正式工具——Instagram 早期、YouTube、华盛顿邮报都用 Django Admin 作为内部管理后台。</p>
+  </div>
+</section>
+
+<!-- =================== 启用 Admin =================== -->
+<section class="section reveal">
+  <div class="section-label">Section 01</div>
+  <h2>三步启用 Admin</h2>
+
+  <div class="step-card">
+    <span class="step-num">1.1</span>
+    <h4>Admin 已经默认安装</h4>
+
+    <p>好消息：Django 项目创建时就已经帮你装好了 Admin。看看 <code class="inline">settings.py</code>：</p>
+
+    <div class="code-block">
+      <div class="code-header">
+        <span class="code-dot r"></span><span class="code-dot y"></span><span class="code-dot g"></span>
+        <span>config/settings.py · INSTALLED_APPS</span>
+      </div>
+<pre>INSTALLED_APPS = [
+    <span class="highlight"><span class="string">'django.contrib.admin'</span></span>,      <span class="comment"># ← Admin 本体</span>
+    <span class="string">'django.contrib.auth'</span>,        <span class="comment"># ← 认证系统（Admin 登录依赖）</span>
+    <span class="string">'django.contrib.contenttypes'</span>,<span class="comment"># ← 权限系统的基础</span>
+    <span class="string">'django.contrib.sessions'</span>,    <span class="comment"># ← 会话管理</span>
+    <span class="string">'django.contrib.messages'</span>,
+    <span class="string">'django.contrib.staticfiles'</span>,
+
+    <span class="string">'circuits'</span>,
+]</pre>
+    </div>
+
+    <p>再看 <code class="inline">urls.py</code>：</p>
+
+    <div class="code-block">
+      <div class="code-header">
+        <span class="code-dot r"></span><span class="code-dot y"></span><span class="code-dot g"></span>
+        <span>config/urls.py</span>
+      </div>
+<pre><span class="keyword">from</span> django.contrib <span class="keyword">import</span> admin
+<span class="keyword">from</span> django.urls <span class="keyword">import</span> path, include
+
+urlpatterns = [
+    <span class="highlight"><span class="func">path</span>(<span class="string">'admin/'</span>, admin.site.urls)</span>,   <span class="comment"># ← Admin 路由</span>
+    <span class="func">path</span>(<span class="string">'api/circuits/'</span>, <span class="func">include</span>(<span class="string">'circuits.urls'</span>)),
+]</pre>
+    </div>
+
+    <p>这意味着 <code class="inline">/admin/</code> 这个 URL 已经可以访问了——但你还没有账号，登录不进去。</p>
+  </div>
+
+  <div class="step-card">
+    <span class="step-num">1.2</span>
+    <h4>创建超级用户</h4>
+
+    <p>Admin 只对<strong>登录用户</strong>开放，而且只对"员工（staff）"开放。第一个管理员叫<strong>超级用户</strong>（superuser），有最高权限。</p>
+
+    <div class="code-block">
+      <div class="code-header">
+        <span class="code-dot r"></span><span class="code-dot y"></span><span class="code-dot g"></span>
+        <span>Terminal · 激活虚拟环境</span>
+      </div>
+<pre><span class="prompt">(venv) $</span> python manage.py createsuperuser
+<span class="output">Username (leave blank to use 'fujiangfeng'): admin
+Email address: admin@example.com
+Password: ********
+Password (again): ********
+</span><span class="success">Superuser created successfully.</span></pre>
+    </div>
+
+    <div class="warning">
+      <div class="w-title">🔐 密码要求</div>
+      <p>Django 默认对密码有 4 项校验：<br>
+      ① 不能和用户名太相似<br>
+      ② 至少 8 位<br>
+      ③ 不能是常见弱密码（如 123456）<br>
+      ④ 不能是纯数字<br><br>
+      本地开发图方便可以用 <code>password</code>，敲两次回车它会提示"密码太弱"，再按 <code>y</code> 强制创建。<strong>生产环境千万别这样</strong>。</p>
+    </div>
+  </div>
+
+  <div class="step-card">
+    <span class="step-num">1.3</span>
+    <h4>启动服务器，登录 Admin</h4>
+
+    <div class="code-block">
+      <div class="code-header">
+        <span class="code-dot r"></span><span class="code-dot y"></span><span class="code-dot g"></span>
+        <span>Terminal</span>
+      </div>
+<pre><span class="prompt">(venv) $</span> python manage.py runserver 8001</pre>
+    </div>
+
+    <p>浏览器访问 <code class="inline">http://127.0.0.1:8001/admin/</code>，用刚才创建的 admin / 密码登录：</p>
+
+    <!-- ADMIN SCREENSHOT: 登录后首页 -->
+    <div class="admin-screenshot">
+      <div class="admin-header">
+        <span class="site-title">Django 管理</span>
+        <span class="user-tools">欢迎，<strong>ADMIN</strong>。 查看站点 / 修改密码 / 注销</span>
+      </div>
+      <div class="admin-breadcrumb">
+        <a href="#">首页</a>
+      </div>
+      <div class="admin-content">
+        <div class="admin-flex">
+          <div class="admin-main">
+            <h1>网站管理</h1>
+
+            <h2 style="background:#79aec8; color:white; padding:8px 12px; margin-top:1rem; font-size:0.9rem;">身份认证和授权</h2>
+            <table class="admin-table" style="margin-top:0;">
+              <tr><th style="width:60%;">模型</th><th>操作</th></tr>
+              <tr><td><a href="#">用户</a></td><td>+ 增加 / 🖊 修改</td></tr>
+              <tr><td><a href="#">组</a></td><td>+ 增加 / 🖊 修改</td></tr>
+            </table>
+          </div>
+
+          <div class="admin-sidebar">
+            <h3>最近动作</h3>
+            <ul>
+              <li style="color:#999; font-style:italic;">我的动作</li>
+              <li style="color:#999; font-size:0.76rem;">无可用的</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <p>恭喜你，Admin 后台就这么跑起来了！但是——<strong>你找不到 Circuit 和 Site</strong>。那是因为还没告诉 Admin："我的 Model 也要在这里管理"。</p>
+  </div>
+</section>
+
+<!-- =================== 注册 Model =================== -->
+<section class="section reveal">
+  <div class="section-label">Section 02</div>
+  <h2>三行代码：把 Model 接入 Admin</h2>
+
+  <p>现在是见证奇迹的时刻——打开 <code class="inline">circuits/admin.py</code>：</p>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-dot r"></span><span class="code-dot y"></span><span class="code-dot g"></span>
+      <span>circuits/admin.py · 最简版</span>
+    </div>
+<pre><span class="keyword">from</span> django.contrib <span class="keyword">import</span> admin
+<span class="keyword">from</span> .models <span class="keyword">import</span> Circuit, Site
+
+<span class="highlight">admin.site.<span class="func">register</span>(Site)</span>
+<span class="highlight">admin.site.<span class="func">register</span>(Circuit)</span></pre>
+  </div>
+
+  <p>就这样。刷新浏览器：</p>
+
+  <!-- ADMIN SCREENSHOT: 注册后的首页 -->
+  <div class="admin-screenshot">
+    <div class="admin-header">
+      <span class="site-title">Django 管理</span>
+      <span class="user-tools">欢迎，<strong>ADMIN</strong>。 查看站点 / 修改密码 / 注销</span>
+    </div>
+    <div class="admin-breadcrumb">
+      <a href="#">首页</a>
+    </div>
+    <div class="admin-content">
+      <h1>网站管理</h1>
+
+      <h2 style="background:#79aec8; color:white; padding:8px 12px; margin-top:1rem; font-size:0.9rem;">CIRCUITS</h2>
+      <table class="admin-table" style="margin-top:0;">
+        <tr><th style="width:60%;">模型</th><th>操作</th></tr>
+        <tr><td><a href="#">Circuits</a></td><td>+ 增加 / 🖊 修改</td></tr>
+        <tr><td><a href="#">Sites</a></td><td>+ 增加 / 🖊 修改</td></tr>
+      </table>
+
+      <h2 style="background:#79aec8; color:white; padding:8px 12px; margin-top:1rem; font-size:0.9rem;">身份认证和授权</h2>
+      <table class="admin-table" style="margin-top:0;">
+        <tr><th style="width:60%;">模型</th><th>操作</th></tr>
+        <tr><td><a href="#">用户</a></td><td>+ 增加 / 🖊 修改</td></tr>
+        <tr><td><a href="#">组</a></td><td>+ 增加 / 🖊 修改</td></tr>
+      </table>
+    </div>
+  </div>
+
+  <p>点击 <strong>Circuits</strong>，你就能直接新增、查看、修改、删除电路了：</p>
+
+  <!-- ADMIN SCREENSHOT: Circuit 列表（初始版） -->
+  <div class="admin-screenshot">
+    <div class="admin-header">
+      <span class="site-title">Django 管理</span>
+      <span class="user-tools">admin</span>
+    </div>
+    <div class="admin-breadcrumb">
+      <a href="#">首页</a> › <a href="#">Circuits</a> › Circuits
+    </div>
+    <div class="admin-content">
+      <h1 style="display:flex; justify-content:space-between;">
+        <span>选择 Circuit 以修改</span>
+        <a href="#" style="background:#79aec8; color:white; padding:6px 14px; border-radius:3px; font-size:0.85rem; text-decoration:none;">+ 增加 Circuit</a>
+      </h1>
+      <table class="admin-table">
+        <tr><th><input type="checkbox"></th><th>Circuit object</th></tr>
+        <tr><td><input type="checkbox"></td><td><a href="#">Circuit object (1)</a></td></tr>
+        <tr><td><input type="checkbox"></td><td><a href="#">Circuit object (2)</a></td></tr>
+        <tr><td><input type="checkbox"></td><td><a href="#">Circuit object (3)</a></td></tr>
+      </table>
+      <p style="margin-top:0.5rem; font-size:0.78rem; color:#666;">共 3 项</p>
+    </div>
+  </div>
+
+  <div class="warning">
+    <div class="w-title">😕 但是这个列表太难看了</div>
+    <p>"Circuit object (1)"？完全看不出电路信息！而且没有搜索、没有过滤、没有排序——这就像你拿到一辆没装内饰的车。<br><br>
+    下一节我们用 <strong>ModelAdmin</strong> 把它装扮成一个真正好用的界面。</p>
+  </div>
+</section>
+
+<!-- =================== ModelAdmin 定制 =================== -->
+<section class="section reveal">
+  <div class="section-label">Section 03</div>
+  <h2>ModelAdmin：定制列表和表单</h2>
+
+  <div class="term-card">
+    <div class="term-name">ModelAdmin</div>
+    <div class="term-en">Admin 配置类</div>
+    <div class="term-def">一个配置类，告诉 Admin <strong>"这个 Model 在后台怎么展示"</strong>。你通过类属性控制列表列、搜索、过滤、分页、表单布局等所有行为。是 Django Admin 最核心的定制点。</div>
+  </div>
+
+  <div class="step-card">
+    <span class="step-num">3.1</span>
+    <h4>两种注册写法</h4>
+
+    <div class="code-block">
+      <div class="code-header">
+        <span class="code-dot r"></span><span class="code-dot y"></span><span class="code-dot g"></span>
+        <span>circuits/admin.py · 两种等价写法</span>
+      </div>
+<pre><span class="keyword">from</span> django.contrib <span class="keyword">import</span> admin
+<span class="keyword">from</span> .models <span class="keyword">import</span> Circuit, Site
+
+
+<span class="comment"># ========== 写法 1：显式注册 ==========</span>
+<span class="keyword">class</span> <span class="func">CircuitAdmin</span>(admin.ModelAdmin):
+    list_display = [<span class="string">'circuit_id'</span>, <span class="string">'provider'</span>, <span class="string">'bandwidth'</span>]
+
+admin.site.<span class="func">register</span>(Circuit, CircuitAdmin)
+
+
+<span class="comment"># ========== 写法 2：装饰器（更简洁，推荐）==========</span>
+<span class="highlight">@admin.<span class="func">register</span>(Site)</span>
+<span class="keyword">class</span> <span class="func">SiteAdmin</span>(admin.ModelAdmin):
+    list_display = [<span class="string">'name'</span>, <span class="string">'address'</span>]</pre>
+    </div>
+
+    <p>两种写法效果完全一样，推荐<strong>装饰器写法</strong>——注册和配置在一起，代码更紧凑。</p>
+  </div>
+
+  <div class="step-card">
+    <span class="step-num">3.2</span>
+    <h4>核心配置选项速查</h4>
+
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>选项</th>
+          <th>作用</th>
+          <th>示例值</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>list_display</code></td>
+          <td>列表页显示哪些列</td>
+          <td><code>['circuit_id', 'provider', 'bandwidth']</code></td>
+        </tr>
+        <tr>
+          <td><code>list_filter</code></td>
+          <td>右侧过滤栏</td>
+          <td><code>['provider', 'site_type']</code></td>
+        </tr>
+        <tr>
+          <td><code>search_fields</code></td>
+          <td>顶部搜索框（支持哪些字段）</td>
+          <td><code>['circuit_id', 'description']</code></td>
+        </tr>
+        <tr>
+          <td><code>ordering</code></td>
+          <td>默认排序</td>
+          <td><code>['-created_at']</code></td>
+        </tr>
+        <tr>
+          <td><code>list_per_page</code></td>
+          <td>每页显示多少条</td>
+          <td><code>50</code></td>
+        </tr>
+        <tr>
+          <td><code>list_editable</code></td>
+          <td>列表里直接可编辑的字段</td>
+          <td><code>['bandwidth']</code></td>
+        </tr>
+        <tr>
+          <td><code>readonly_fields</code></td>
+          <td>表单里只读的字段</td>
+          <td><code>['created_at', 'updated_at']</code></td>
+        </tr>
+        <tr>
+          <td><code>fields</code></td>
+          <td>表单里显示哪些字段（按顺序）</td>
+          <td><code>['circuit_id', 'provider', ...]</code></td>
+        </tr>
+        <tr>
+          <td><code>fieldsets</code></td>
+          <td>表单分组（更高级）</td>
+          <td>见下方示例</td>
+        </tr>
+        <tr>
+          <td><code>autocomplete_fields</code></td>
+          <td>外键用自动补全代替下拉</td>
+          <td><code>['site']</code></td>
+        </tr>
+        <tr>
+          <td><code>date_hierarchy</code></td>
+          <td>顶部时间层级导航</td>
+          <td><code>'created_at'</code></td>
+        </tr>
+        <tr>
+          <td><code>actions</code></td>
+          <td>批量操作</td>
+          <td>见下方示例</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="step-card">
+    <span class="step-num">3.3</span>
+    <h4>完整定制示例</h4>
+
+    <div class="code-block">
+      <div class="code-header">
+        <span class="code-dot r"></span><span class="code-dot y"></span><span class="code-dot g"></span>
+        <span>circuits/admin.py · 生产级配置</span>
+      </div>
+<pre><span class="keyword">from</span> django.contrib <span class="keyword">import</span> admin
+<span class="keyword">from</span> .models <span class="keyword">import</span> Circuit, Site
+
+
+<span class="highlight">@admin.<span class="func">register</span>(Site)</span>
+<span class="keyword">class</span> <span class="func">SiteAdmin</span>(admin.ModelAdmin):
+    list_display = [<span class="string">'name'</span>, <span class="string">'address'</span>, <span class="string">'circuit_count'</span>]
+    search_fields = [<span class="string">'name'</span>, <span class="string">'address'</span>]
+    ordering = [<span class="string">'name'</span>]
+
+    <span class="keyword">def</span> <span class="func">circuit_count</span>(self, obj):
+        <span class="string">"""自定义列：显示该站点的电路数"""</span>
+        <span class="keyword">return</span> obj.circuits.<span class="func">count</span>()
+    circuit_count.short_description = <span class="string">'电路数'</span>
+
+
+<span class="highlight">@admin.<span class="func">register</span>(Circuit)</span>
+<span class="keyword">class</span> <span class="func">CircuitAdmin</span>(admin.ModelAdmin):
+    <span class="comment"># ===== 列表页配置 =====</span>
+    list_display = [
+        <span class="string">'circuit_id'</span>,
+        <span class="string">'provider'</span>,
+        <span class="string">'bandwidth_display'</span>,   <span class="comment"># 自定义列（方法）</span>
+        <span class="string">'site'</span>,
+        <span class="string">'site_type'</span>,
+        <span class="string">'created_at'</span>,
+    ]
+    list_filter = [<span class="string">'provider'</span>, <span class="string">'site_type'</span>, <span class="string">'created_at'</span>]
+    search_fields = [<span class="string">'circuit_id'</span>, <span class="string">'description'</span>]
+    list_per_page = <span class="number">50</span>
+    ordering = [<span class="string">'-created_at'</span>]
+    date_hierarchy = <span class="string">'created_at'</span>
+    autocomplete_fields = [<span class="string">'site'</span>]      <span class="comment"># 外键改用自动补全</span>
+
+    <span class="comment"># ===== 表单页配置 =====</span>
+    fieldsets = [
+        (<span class="string">'基础信息'</span>, {
+            <span class="string">'fields'</span>: [<span class="string">'circuit_id'</span>, <span class="string">'provider'</span>, <span class="string">'bandwidth'</span>],
+        }),
+        (<span class="string">'归属'</span>, {
+            <span class="string">'fields'</span>: [<span class="string">'site'</span>, <span class="string">'site_type'</span>],
+        }),
+        (<span class="string">'其他'</span>, {
+            <span class="string">'fields'</span>: [<span class="string">'description'</span>],
+            <span class="string">'classes'</span>: [<span class="string">'collapse'</span>],     <span class="comment"># 默认折叠</span>
+        }),
+    ]
+    readonly_fields = [<span class="string">'created_at'</span>, <span class="string">'updated_at'</span>]
+
+    <span class="comment"># ===== 自定义列方法 =====</span>
+    <span class="keyword">def</span> <span class="func">bandwidth_display</span>(self, obj):
+        <span class="string">"""带单位显示"""</span>
+        <span class="keyword">return</span> <span class="func">f</span><span class="string">"{obj.bandwidth} Mbps"</span>
+    bandwidth_display.short_description = <span class="string">'带宽'</span>
+    bandwidth_display.admin_order_field = <span class="string">'bandwidth'</span>   <span class="comment"># 让它可以排序</span></pre>
+    </div>
+
+    <p>刷新 Admin，现在的列表页变成这样：</p>
+
+    <!-- ADMIN SCREENSHOT: Circuit 列表（定制后） -->
+    <div class="admin-screenshot">
+      <div class="admin-header">
+        <span class="site-title">Django 管理</span>
+        <span class="user-tools">admin</span>
+      </div>
+      <div class="admin-breadcrumb">
+        <a href="#">首页</a> › <a href="#">Circuits</a> › Circuits
+      </div>
+      <div class="admin-content">
+        <h1 style="display:flex; justify-content:space-between;">
+          <span>选择 Circuit 以修改</span>
+          <a href="#" style="background:#79aec8; color:white; padding:6px 14px; border-radius:3px; font-size:0.85rem; text-decoration:none;">+ 增加 Circuit</a>
+        </h1>
+
+        <!-- 日期层级 -->
+        <div style="background:#f6f6f6; padding:8px 12px; font-size:0.78rem; margin-bottom:0.5rem;">
+          <strong>按 Created at：</strong>
+          <a href="#" style="color:var(--admin-link); margin:0 6px;">2026</a>
+          <a href="#" style="color:var(--admin-link);">四月</a>
+        </div>
+
+        <!-- 搜索框 -->
+        <div style="margin:0.8rem 0;">
+          <input type="text" placeholder="🔍 搜索" style="padding:5px 10px; border:1px solid #ccc; border-radius:3px; font-size:0.82rem; width:250px;">
+          <button style="background:#79aec8; color:white; padding:5px 14px; border:none; border-radius:3px; font-size:0.82rem; cursor:pointer;">搜索</button>
+        </div>
+
+        <div class="admin-flex">
+          <div class="admin-main">
+            <table class="admin-table">
+              <tr>
+                <th><input type="checkbox"></th>
+                <th><a href="#">Circuit ID ↓</a></th>
+                <th><a href="#">Provider</a></th>
+                <th><a href="#">带宽</a></th>
+                <th><a href="#">Site</a></th>
+                <th><a href="#">Site type</a></th>
+                <th><a href="#">Created at</a></th>
+              </tr>
+              <tr>
+                <td><input type="checkbox"></td>
+                <td><a href="#">CMCC-BJ-001</a></td>
+                <td>CMCC</td>
+                <td>1000 Mbps</td>
+                <td>北京总部</td>
+                <td>office</td>
+                <td>2026-04-23 15:30</td>
+              </tr>
+              <tr>
+                <td><input type="checkbox"></td>
+                <td><a href="#">CMCC-BJ-002</a></td>
+                <td>CMCC</td>
+                <td>500 Mbps</td>
+                <td>北京总部</td>
+                <td>office</td>
+                <td>2026-04-23 14:20</td>
+              </tr>
+              <tr>
+                <td><input type="checkbox"></td>
+                <td><a href="#">CTCC-SH-001</a></td>
+                <td>CTCC</td>
+                <td>2000 Mbps</td>
+                <td>上海分部</td>
+                <td>idc</td>
+                <td>2026-04-23 10:05</td>
+              </tr>
+            </table>
+            <p style="margin-top:0.5rem; font-size:0.78rem; color:#666;">共 3 项 · 1</p>
+          </div>
+
+          <div class="admin-sidebar">
+            <h3>筛选</h3>
+            <h3 style="margin-top:0.5rem; font-size:0.78rem;">Provider</h3>
+            <ul>
+              <li class="active">全部</li>
+              <li>CMCC</li>
+              <li>CTCC</li>
+              <li>CUCC</li>
+            </ul>
+            <h3 style="margin-top:0.5rem; font-size:0.78rem;">Site type</h3>
+            <ul>
+              <li class="active">全部</li>
+              <li>办公楼</li>
+              <li>数据中心</li>
+              <li>客服中心</li>
+              <li>POP 点</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <p>对比之前的"Circuit object (1)"，是不是天壤之别？<strong>不到 30 行配置，换来了一个生产级管理界面</strong>。</p>
+  </div>
+</section>
+
+<!-- =================== 表单页定制 =================== -->
+<section class="section reveal">
+  <div class="section-label">Section 04</div>
+  <h2>表单页：新增 / 编辑</h2>
+
+  <p>点击"+ 增加 Circuit"或任意一条电路进入编辑页，Django 会<strong>根据 Model 字段自动生成对应的输入控件</strong>：</p>
+
+  <!-- ADMIN SCREENSHOT: 表单页 -->
+  <div class="admin-screenshot">
+    <div class="admin-header">
+      <span class="site-title">Django 管理</span>
+      <span class="user-tools">admin</span>
+    </div>
+    <div class="admin-breadcrumb">
+      <a href="#">首页</a> › <a href="#">Circuits</a> › <a href="#">Circuits</a> › CMCC-BJ-001
+    </div>
+    <div class="admin-content">
+      <h1>修改 Circuit</h1>
+
+      <fieldset style="border:1px solid #e0e0e0; padding:12px 16px; margin-bottom:1rem;">
+        <legend style="font-weight:700; color:#333; padding:0 8px;">基础信息</legend>
+        <div class="admin-form-row">
+          <label>Circuit id:</label>
+          <input type="text" value="CMCC-BJ-001" style="width:260px;">
+        </div>
+        <div class="admin-form-row">
+          <label>Provider:</label>
+          <input type="text" value="CMCC" style="width:260px;">
+        </div>
+        <div class="admin-form-row">
+          <label>Bandwidth:</label>
+          <input type="number" value="1000" style="width:100px;"> Mbps
+        </div>
+      </fieldset>
+
+      <fieldset style="border:1px solid #e0e0e0; padding:12px 16px; margin-bottom:1rem;">
+        <legend style="font-weight:700; color:#333; padding:0 8px;">归属</legend>
+        <div class="admin-form-row">
+          <label>Site:</label>
+          <input type="text" value="北京总部" style="width:260px;">
+          <span style="color:#666; font-size:0.76rem; margin-left:8px;">🔍 自动补全</span>
+        </div>
+        <div class="admin-form-row">
+          <label>Site type:</label>
+          <select style="width:160px;">
+            <option>办公楼</option>
+            <option>数据中心</option>
+            <option>客服中心</option>
+            <option>POP 点</option>
+          </select>
+        </div>
+      </fieldset>
+
+      <fieldset style="border:1px solid #e0e0e0; padding:12px 16px; margin-bottom:1rem;">
+        <legend style="font-weight:700; color:#333; padding:0 8px; cursor:pointer;">▶ 其他（已折叠）</legend>
+      </fieldset>
+
+      <div style="background:#f6f6f6; padding:10px 14px; font-size:0.78rem; color:#666; margin-bottom:1rem;">
+        <div><strong>Created at:</strong> 2026-04-23 15:30:02 (只读)</div>
+        <div><strong>Updated at:</strong> 2026-04-23 15:45:18 (只读)</div>
+      </div>
+
+      <div>
+        <button class="admin-btn-save">保存</button>
+        <button class="admin-btn-save" style="background:#ba2121;">删除</button>
+        <a href="#" style="margin-left:10px; color:var(--admin-link); font-size:0.85rem;">保存并继续编辑</a>
+      </div>
+    </div>
+  </div>
+
+  <div class="analogy">
+    <div class="analogy-title">字段类型自动映射输入控件</div>
+    <p>Django 会根据 Model 字段的类型，自动选择合适的 HTML 输入控件：<br>
+    • <code>CharField</code> → 单行文本框<br>
+    • <code>TextField</code> → 多行文本域<br>
+    • <code>IntegerField / FloatField</code> → 数字输入框<br>
+    • <code>BooleanField</code> → 复选框<br>
+    • <code>DateField / DateTimeField</code> → 日期选择器<br>
+    • <code>ForeignKey</code> → 下拉菜单（或配置后的自动补全）<br>
+    • <code>choices=[...]</code> → 下拉选项<br><br>
+    你<strong>一行 HTML 都没写</strong>，这些控件全自动生成。</p>
+  </div>
+</section>
+
+<!-- =================== 自定义列 & 行为 =================== -->
+<section class="section reveal">
+  <div class="section-label">Section 05</div>
+  <h2>自定义列显示 & 批量操作</h2>
+
+  <div class="step-card">
+    <span class="step-num">5.1</span>
+    <h4>自定义列：带颜色的状态标识</h4>
+
+    <p>假设你想在列表里显示"利用率状态"——超过 90% 红色、70~90% 橙色、以下绿色。这需要<strong>返回 HTML</strong>：</p>
+
+    <div class="code-block">
+      <div class="code-header">
+        <span class="code-dot r"></span><span class="code-dot y"></span><span class="code-dot g"></span>
+        <span>circuits/admin.py · 带样式的自定义列</span>
+      </div>
+<pre><span class="keyword">from</span> django.contrib <span class="keyword">import</span> admin
+<span class="keyword">from</span> django.utils.html <span class="keyword">import</span> format_html
+<span class="keyword">from</span> .models <span class="keyword">import</span> Circuit
+
+
+<span class="keyword">@admin.<span class="func">register</span></span>(Circuit)
+<span class="keyword">class</span> <span class="func">CircuitAdmin</span>(admin.ModelAdmin):
+    list_display = [
+        <span class="string">'circuit_id'</span>,
+        <span class="string">'provider'</span>,
+        <span class="string">'bandwidth_display'</span>,
+        <span class="string">'utilization_status'</span>,   <span class="comment"># ← 新增带颜色的状态列</span>
+    ]
+
+    <span class="keyword">def</span> <span class="func">utilization_status</span>(self, obj):
+        <span class="string">"""显示利用率状态，带颜色"""</span>
+        util = <span class="func">getattr</span>(obj, <span class="string">'utilization'</span>, <span class="keyword">None</span>)
+        <span class="keyword">if</span> util <span class="keyword">is</span> <span class="keyword">None</span>:
+            <span class="keyword">return</span> <span class="string">"-"</span>
+
+        <span class="keyword">if</span> util &gt; <span class="number">0.9</span>:
+            color = <span class="string">"#dc2626"</span>   <span class="comment"># 红</span>
+            label = <span class="string">"⚠️ 高危"</span>
+        <span class="keyword">elif</span> util &gt; <span class="number">0.7</span>:
+            color = <span class="string">"#ea580c"</span>   <span class="comment"># 橙</span>
+            label = <span class="string">"🟡 警戒"</span>
+        <span class="keyword">else</span>:
+            color = <span class="string">"#16a34a"</span>   <span class="comment"># 绿</span>
+            label = <span class="string">"✓ 正常"</span>
+
+        <span class="keyword">return</span> <span class="func">format_html</span>(
+            <span class="string">'&lt;span style="color:{}; font-weight:600;"&gt;{} ({:.0%})&lt;/span&gt;'</span>,
+            color, label, util
+        )
+    utilization_status.short_description = <span class="string">'状态'</span></pre>
+    </div>
+
+    <div class="warning">
+      <div class="w-title">⚠️ 必须用 format_html</div>
+      <p>如果直接 <code>return f'&lt;span&gt;...&lt;/span&gt;'</code>，Django 会把 HTML 标签当成普通文本转义显示（出于 XSS 安全考虑）。<code>format_html</code> 告诉 Django "这是安全的 HTML，请保留标签"，同时对 <code>{}</code> 里的参数自动 HTML 转义，防止注入。</p>
+    </div>
+
+    <!-- 效果示意 -->
+    <div class="admin-screenshot">
+      <div class="admin-header">
+        <span class="site-title">Django 管理</span>
+        <span class="user-tools">admin</span>
+      </div>
+      <div class="admin-content" style="padding:12px 20px;">
+        <table class="admin-table">
+          <tr><th>Circuit ID</th><th>Provider</th><th>带宽</th><th>状态</th></tr>
+          <tr><td>CMCC-BJ-001</td><td>CMCC</td><td>1000 Mbps</td><td class="admin-status-low">✓ 正常 (65%)</td></tr>
+          <tr><td>CMCC-BJ-002</td><td>CMCC</td><td>500 Mbps</td><td class="admin-status-high">⚠️ 高危 (92%)</td></tr>
+          <tr><td>CTCC-SH-001</td><td>CTCC</td><td>2000 Mbps</td><td class="admin-status-mid">🟡 警戒 (78%)</td></tr>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="step-card">
+    <span class="step-num">5.2</span>
+    <h4>批量操作（Actions）</h4>
+
+    <p>列表页最顶部有一个下拉框"动作"——可以选中多行然后批量执行操作。Django 自带了"删除所选"，你也可以加自定义的：</p>
+
+    <div class="code-block">
+      <div class="code-header">
+        <span class="code-dot r"></span><span class="code-dot y"></span><span class="code-dot g"></span>
+        <span>circuits/admin.py · 自定义批量操作</span>
+      </div>
+<pre><span class="keyword">from</span> django.contrib <span class="keyword">import</span> admin, messages
+
+
+<span class="keyword">@admin.<span class="func">register</span></span>(Circuit)
+<span class="keyword">class</span> <span class="func">CircuitAdmin</span>(admin.ModelAdmin):
+    list_display = [...]
+    <span class="highlight">actions = [<span class="string">'mark_as_active'</span>, <span class="string">'mark_as_inactive'</span>, <span class="string">'recalculate_top95'</span>]</span>
+
+    <span class="keyword">@admin.<span class="func">action</span>(description=<span class="string">'标记为启用'</span>)</span>
+    <span class="keyword">def</span> <span class="func">mark_as_active</span>(self, request, queryset):
+        <span class="comment"># queryset 是用户勾选的所有对象</span>
+        updated = queryset.<span class="func">update</span>(is_active=<span class="keyword">True</span>)
+        self.<span class="func">message_user</span>(
+            request,
+            <span class="func">f</span><span class="string">"已启用 {updated} 条电路"</span>,
+            level=messages.SUCCESS
+        )
+
+    <span class="keyword">@admin.<span class="func">action</span>(description=<span class="string">'标记为停用'</span>)</span>
+    <span class="keyword">def</span> <span class="func">mark_as_inactive</span>(self, request, queryset):
+        updated = queryset.<span class="func">update</span>(is_active=<span class="keyword">False</span>)
+        self.<span class="func">message_user</span>(request, <span class="func">f</span><span class="string">"已停用 {updated} 条电路"</span>)
+
+    <span class="keyword">@admin.<span class="func">action</span>(description=<span class="string">'重新计算 TOP95'</span>)</span>
+    <span class="keyword">def</span> <span class="func">recalculate_top95</span>(self, request, queryset):
+        <span class="comment"># 贴合你的运维平台场景 —</span>
+        <span class="comment"># 选中电路后，触发 TOP95 重新计算</span>
+        <span class="keyword">for</span> circuit <span class="keyword">in</span> queryset:
+            <span class="comment"># 这里调用你的计算逻辑</span>
+            <span class="comment"># recalculate_circuit_top95(circuit)</span>
+            <span class="keyword">pass</span>
+        self.<span class="func">message_user</span>(
+            request,
+            <span class="func">f</span><span class="string">"已为 {queryset.count()} 条电路触发 TOP95 重算"</span>,
+            level=messages.SUCCESS
+        )</pre>
+    </div>
+
+    <div class="analogy">
+      <div class="analogy-title">这个能力对你运维平台的价值</div>
+      <p>你 PRD v2.0 里有"手动触发重算"需求——Admin 的批量操作天生适合这个场景：<strong>勾选一批电路 → 下拉选"重新计算 TOP95" → 点击"执行" → 完成</strong>。<br><br>
+      完全不用自己写前端，运维同事一看就会。这就是 Django 相比 FastAPI 的巨大优势——<strong>自带后台工具</strong>。</p>
+    </div>
+  </div>
+</section>
+
+<!-- =================== Inline 关联编辑 =================== -->
+<section class="section reveal">
+  <div class="section-label">Section 06</div>
+  <h2>Inline：在一个页面编辑关联数据</h2>
+
+  <p>典型场景：编辑"站点"时，想顺便看到/编辑这个站点下的所有电路。这就是 <strong>Inline（内联）</strong>。</p>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-dot r"></span><span class="code-dot y"></span><span class="code-dot g"></span>
+      <span>circuits/admin.py · Inline 示例</span>
+    </div>
+<pre><span class="keyword">from</span> django.contrib <span class="keyword">import</span> admin
+<span class="keyword">from</span> .models <span class="keyword">import</span> Circuit, Site
+
+
+<span class="comment"># 定义 Inline 类</span>
+<span class="keyword">class</span> <span class="func">CircuitInline</span>(admin.TabularInline):    <span class="comment"># 或 StackedInline（块式）</span>
+    model = Circuit
+    fields = [<span class="string">'circuit_id'</span>, <span class="string">'provider'</span>, <span class="string">'bandwidth'</span>]
+    extra = <span class="number">1</span>                             <span class="comment"># 默认额外显示几行空表单</span>
+    show_change_link = <span class="keyword">True</span>              <span class="comment"># 每行显示"编辑"链接</span>
+
+
+<span class="keyword">@admin.<span class="func">register</span></span>(Site)
+<span class="keyword">class</span> <span class="func">SiteAdmin</span>(admin.ModelAdmin):
+    list_display = [<span class="string">'name'</span>, <span class="string">'address'</span>]
+    <span class="highlight">inlines = [CircuitInline]</span>              <span class="comment"># ← 在 Site 表单里嵌入</span></pre>
+  </div>
+
+  <p>现在打开任意一个站点编辑页，底部会出现<strong>电路列表的内嵌表格</strong>：</p>
+
+  <!-- ADMIN SCREENSHOT: Inline -->
+  <div class="admin-screenshot">
+    <div class="admin-header">
+      <span class="site-title">Django 管理</span>
+      <span class="user-tools">admin</span>
+    </div>
+    <div class="admin-breadcrumb">
+      <a href="#">首页</a> › <a href="#">Circuits</a> › <a href="#">Sites</a> › 北京总部
+    </div>
+    <div class="admin-content">
+      <h1>修改 Site</h1>
+      <div class="admin-form-row">
+        <label>Name:</label>
+        <input type="text" value="北京总部" style="width:260px;">
+      </div>
+      <div class="admin-form-row">
+        <label>Address:</label>
+        <input type="text" value="北京市朝阳区..." style="width:400px;">
+      </div>
+
+      <h2 style="color:#333; font-size:1rem; margin-top:1.5rem; padding-bottom:6px; border-bottom:2px solid #79aec8;">📋 Circuits</h2>
+      <table class="admin-table" style="margin-top:0;">
+        <tr>
+          <th></th>
+          <th>Circuit ID</th>
+          <th>Provider</th>
+          <th>Bandwidth</th>
+          <th>编辑</th>
+        </tr>
+        <tr>
+          <td><input type="checkbox"></td>
+          <td><input type="text" value="CMCC-BJ-001" style="width:140px;"></td>
+          <td><input type="text" value="CMCC" style="width:80px;"></td>
+          <td><input type="number" value="1000" style="width:80px;"></td>
+          <td><a href="#">→ 编辑</a></td>
+        </tr>
+        <tr>
+          <td><input type="checkbox"></td>
+          <td><input type="text" value="CMCC-BJ-002" style="width:140px;"></td>
+          <td><input type="text" value="CMCC" style="width:80px;"></td>
+          <td><input type="number" value="500" style="width:80px;"></td>
+          <td><a href="#">→ 编辑</a></td>
+        </tr>
+        <tr style="background:#fafafa;">
+          <td></td>
+          <td><input type="text" placeholder="新增..." style="width:140px;"></td>
+          <td><input type="text" placeholder="CMCC/CTCC..." style="width:80px;"></td>
+          <td><input type="number" placeholder="Mbps" style="width:80px;"></td>
+          <td style="color:#999; font-size:0.76rem;">（新行）</td>
+        </tr>
+      </table>
+
+      <button class="admin-btn-save">保存</button>
+    </div>
+  </div>
+
+  <div class="analogy">
+    <div class="analogy-title">Inline 的典型用法</div>
+    <p>任何"父-子"关系都适合用 Inline：<br>
+    • 订单 → 订单项<br>
+    • 用户 → 地址<br>
+    • <strong>站点 → 电路</strong><br>
+    • <strong>电路 → 日流量统计</strong><br><br>
+    管理员在一个页面里就能操作关联数据，不用在多个页面间跳来跳去。极大提升录入效率。</p>
+  </div>
+</section>
+
+<!-- =================== 权限 & 用户管理 =================== -->
+<section class="section reveal">
+  <div class="section-label">Section 07</div>
+  <h2>权限系统：不是所有人都是超级用户</h2>
+
+  <p>实际场景里：<strong>只有少数人能访问 Admin，不同人能看到不同内容</strong>。Django 有一套完整的权限体系。</p>
+
+  <div class="term-card">
+    <div class="term-name">Django 权限三要素</div>
+    <div class="term-en">User / Group / Permission</div>
+    <div class="term-def"><strong>User（用户）</strong>：每个登录的人。<strong>Permission（权限）</strong>：对 Model 的操作权利，Django 自动为每个 Model 生成 4 个权限（add/change/delete/view）。<strong>Group（用户组）</strong>：权限的集合，给 Group 赋权限，把 User 加到 Group 里，就等于给这些 User 赋了权限——方便批量管理。</div>
+  </div>
+
+  <div class="step-card">
+    <span class="step-num">7.1</span>
+    <h4>三类账户角色</h4>
+
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>账户类型</th>
+          <th>属性</th>
+          <th>能做什么</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>超级用户<br>(Superuser)</td>
+          <td><code>is_superuser=True</code><br><code>is_staff=True</code></td>
+          <td>自动拥有<strong>所有权限</strong>，什么都能做</td>
+        </tr>
+        <tr>
+          <td>员工<br>(Staff)</td>
+          <td><code>is_staff=True</code></td>
+          <td>能登录 Admin，但只能操作<strong>被授予权限的模型</strong></td>
+        </tr>
+        <tr>
+          <td>普通用户</td>
+          <td>默认</td>
+          <td>只能登录前台（不能进 Admin），可以注册账号、访问 API</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="step-card">
+    <span class="step-num">7.2</span>
+    <h4>给运维同事创建受限账号</h4>
+
+    <p>假设你想给一个运维同事 <code class="inline">ops_wang</code> 开账号，让他<strong>只能查看电路，不能修改</strong>：</p>
+
+    <div class="code-block">
+      <div class="code-header">
+        <span class="code-dot r"></span><span class="code-dot y"></span><span class="code-dot g"></span>
+        <span>在 Admin 里的操作步骤</span>
+      </div>
+<pre><span class="comment"># 操作路径（全在 Admin 后台做，不用写代码）：</span>
+
+<span class="comment"># 1. 进入"用户" → "增加用户"</span>
+<span class="comment">#    - 用户名：ops_wang</span>
+<span class="comment">#    - 密码：xxx</span>
+
+<span class="comment"># 2. 编辑刚创建的用户：</span>
+<span class="comment">#    - 勾选 "staff 状态"（才能登录 Admin）</span>
+<span class="comment">#    - 在"用户权限"区域，选择：</span>
+<span class="comment">#      ☑ circuits | circuit | Can view circuit</span>
+<span class="comment">#      （只勾 view，不勾 add/change/delete）</span>
+
+<span class="comment"># 3. 以 ops_wang 登录 /admin/</span>
+<span class="comment">#    → 能看到 Circuit 列表</span>
+<span class="comment">#    → 但点开任何一条，只能看，无法修改</span>
+<span class="comment">#    → 没有"+ 增加 Circuit"按钮</span>
+<span class="comment">#    → 没有"删除"批量操作</span></pre>
+    </div>
+  </div>
+
+  <div class="step-card">
+    <span class="step-num">7.3</span>
+    <h4>用 Group 批量管理权限</h4>
+
+    <p>如果有 10 个运维同事都要相同权限，一个个授权太麻烦——用 Group：</p>
+
+    <div class="code-block">
+      <div class="code-header">
+        <span class="code-dot r"></span><span class="code-dot y"></span><span class="code-dot g"></span>
+        <span>Group 的使用流程</span>
+      </div>
+<pre><span class="comment"># 1. 在 Admin 里新建一个"组"：</span>
+<span class="comment">#    - 名称："运维只读"</span>
+<span class="comment">#    - 权限：勾选所有"Can view xxx"权限</span>
+
+<span class="comment"># 2. 创建用户时，把它加到这个组：</span>
+<span class="comment">#    - 用户 ops_wang → 用户组 ✓ 运维只读</span>
+<span class="comment">#    - 用户 ops_li   → 用户组 ✓ 运维只读</span>
+
+<span class="comment"># 3. 以后要加/减权限，改一次组，所有成员生效</span>
+
+<span class="comment"># 典型角色组设计：</span>
+<span class="comment">#   ├── 超级管理员：superuser</span>
+<span class="comment">#   ├── 运维经理：所有 view + change</span>
+<span class="comment">#   ├── 运维同事：只有 view</span>
+<span class="comment">#   └── 财务同事：只能看"带宽 + 运营商"（自定义字段级权限）</span></pre>
+    </div>
+  </div>
+</section>
+
+<!-- =================== Admin 美化 =================== -->
+<section class="section reveal">
+  <div class="section-label">Section 08</div>
+  <h2>Admin 界面个性化</h2>
+
+  <p>默认的 "Django 管理" 英文标题看起来不够亲切——改成你项目的名字：</p>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-dot r"></span><span class="code-dot y"></span><span class="code-dot g"></span>
+      <span>config/urls.py · 或 admin.py</span>
+    </div>
+<pre><span class="keyword">from</span> django.contrib <span class="keyword">import</span> admin
+
+<span class="comment"># ===== 修改 Admin 界面文案 =====</span>
+admin.site.site_header = <span class="string">"带宽运营管理平台"</span>        <span class="comment"># 顶部大标题</span>
+admin.site.site_title = <span class="string">"带宽平台"</span>                <span class="comment"># 浏览器标签页标题</span>
+admin.site.index_title = <span class="string">"后台管理"</span>                <span class="comment"># 首页"网站管理"那行</span></pre>
+  </div>
+
+  <!-- ADMIN SCREENSHOT: 个性化 -->
+  <div class="admin-screenshot">
+    <div class="admin-header">
+      <span class="site-title">🌐 带宽运营管理平台</span>
+      <span class="user-tools">欢迎，<strong>ADMIN</strong>。 查看站点 / 修改密码 / 注销</span>
+    </div>
+    <div class="admin-breadcrumb">
+      <a href="#">首页</a>
+    </div>
+    <div class="admin-content">
+      <h1>后台管理</h1>
+      <p style="color:#666; font-size:0.85rem;">管理电路、站点、流量数据，查看日统计报告</p>
+    </div>
+  </div>
+
+  <div class="analogy">
+    <div class="analogy-title">更高级的美化选项</div>
+    <p>如果你觉得默认 UI 太复古，Django 社区有几个流行的替代主题：<br>
+    • <strong>django-jazzmin</strong>：Bootstrap 风格，带仪表盘、图表、现代交互<br>
+    • <strong>django-unfold</strong>：Tailwind 风格，更现代<br>
+    • <strong>django-admin-interface</strong>：可视化主题配置<br><br>
+    装法都是 <code>pip install ...</code> + 加到 INSTALLED_APPS。但建议<strong>先把默认 Admin 用熟</strong>，再考虑换皮肤——默认 UI 虽然朴素，但信息密度高、响应快，很多老手反而偏爱它。</p>
+  </div>
+</section>
+
+<!-- =================== 对接 Supabase =================== -->
+<section class="section reveal">
+  <div class="section-label">Section 09</div>
+  <h2>特别说明：Admin + 你的 Supabase 数据</h2>
+
+  <p>你现在的 Supabase 里已经有真实数据了——Admin 能直接管理这些数据吗？<strong>完全可以</strong>，前提是第 5 章讲的 <code class="inline">managed = False</code>：</p>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-dot r"></span><span class="code-dot y"></span><span class="code-dot g"></span>
+      <span>circuits/models.py · 对接已有表</span>
+    </div>
+<pre><span class="keyword">class</span> <span class="func">Circuit</span>(models.Model):
+    <span class="comment"># ... 字段定义（用 inspectdb 自动生成）</span>
+
+    <span class="keyword">class</span> <span class="func">Meta</span>:
+        db_table = <span class="string">'circuits'</span>         <span class="comment"># ← Supabase 里已有的表名</span>
+        <span class="highlight">managed = <span class="keyword">False</span></span>             <span class="comment"># ← 关键！告诉 Django 不要迁移这张表</span>
+        verbose_name = <span class="string">'电路'</span>
+        verbose_name_plural = <span class="string">'电路'</span></pre>
+  </div>
+
+  <div class="warning">
+    <div class="w-title">⚠️ managed = False 的影响</div>
+    <p>设置 <code>managed = False</code> 后：<br>
+    ✓ Admin 可以正常读写这张表<br>
+    ✓ ORM 的查询、创建、更新、删除都能用<br>
+    ✗ <code>makemigrations</code> 不会为这张表生成迁移<br>
+    ✗ <code>migrate</code> 不会改这张表的结构<br><br>
+    这正好是你想要的——<strong>让 Supabase 保持原样，Django 只负责"使用"</strong>。你现有的 Python 脚本（v5.1.0）继续写入数据，Django 后台用于查看和管理。两边相安无事。</p>
+  </div>
+
+  <div class="analogy">
+    <div class="analogy-title">你的完整架构蓝图</div>
+    <p>读完本章后你的运维平台可以长这样：<br><br>
+    <strong>数据层（不变）</strong>：Supabase 里的 9 张业务表<br>
+    <strong>写入方（不变）</strong>：你的 Python 脚本 v5.1.0，定时从 Zabbix 拉数据写入 Supabase<br>
+    <strong>管理后台（新增）</strong>：Django Admin，运维同事用它管理电路、站点、查看日统计<br>
+    <strong>外部 API（第 8 章）</strong>：Django REST Framework，给 React 前端提供接口<br><br>
+    这是一个<strong>渐进式演进</strong>的架构——现有系统不停机，Django 逐步接管更多职责。</p>
+  </div>
+</section>
+
+<!-- =================== 动手练习 =================== -->
+<section class="section reveal">
+  <div class="section-label">动手实践</div>
+  <h2>巩固练习</h2>
+
+  <div class="practice">
+    <div class="practice-badge">🧪 练习 1 · 必做</div>
+    <h4>启用 Admin + 注册 Model</h4>
+    <ol>
+      <li>创建超级用户：<code>python manage.py createsuperuser</code></li>
+      <li>访问 <code>http://127.0.0.1:8001/admin/</code> 登录</li>
+      <li>编辑 <code>circuits/admin.py</code>，用装饰器注册 Site 和 Circuit</li>
+      <li>刷新后台，点击 "+ 增加 Site"，创建 3 个站点</li>
+      <li>再创建 5~10 条电路，归属这 3 个站点</li>
+      <li>观察：<code>Circuit object (1)</code> 这样的默认显示丑不丑？——下一步解决</li>
+    </ol>
+  </div>
+
+  <div class="practice">
+    <div class="practice-badge">🧪 练习 2 · 核心</div>
+    <h4>定制 CircuitAdmin 到生产级</h4>
+    <ol>
+      <li>为 Circuit 配置至少：<code>list_display</code>、<code>list_filter</code>、<code>search_fields</code>、<code>ordering</code>、<code>list_per_page</code></li>
+      <li>配置 <code>date_hierarchy = 'created_at'</code>，观察顶部多了时间层级导航</li>
+      <li>自定义一个显示方法 <code>bandwidth_display</code>，在列表里显示"1000 Mbps"而不是"1000"</li>
+      <li>在 Site 里加 <code>circuit_count</code> 列，显示每个站点的电路数</li>
+      <li>对比前后两次的 Admin 列表页，感受"三行代码"到"生产级界面"的变化</li>
+    </ol>
+  </div>
+
+  <div class="practice">
+    <div class="practice-badge">🧪 练习 3</div>
+    <h4>权限实验</h4>
+    <ol>
+      <li>在 Admin 里新建用户 <code>ops_test</code>，勾选 "staff 状态"</li>
+      <li>在权限区域，只给它 <code>Can view circuit</code> 权限</li>
+      <li>退出超级用户，用 <code>ops_test</code> 登录</li>
+      <li>观察：能看到 Circuit 列表吗？能点开某条看详情吗？能点"+ 增加"吗？能修改字段吗？</li>
+      <li>再给它加上 <code>Can change circuit</code>，看变化</li>
+      <li>再加 <code>Can delete circuit</code>，看删除按钮出现</li>
+    </ol>
+  </div>
+
+  <div class="practice">
+    <div class="practice-badge">🧪 练习 4 · 进阶</div>
+    <h4>Inline 管理关联数据</h4>
+    <ol>
+      <li>编辑 <code>SiteAdmin</code>，添加 <code>inlines = [CircuitInline]</code></li>
+      <li>定义 <code>CircuitInline(admin.TabularInline)</code>，设置 <code>extra = 2</code></li>
+      <li>打开任意一个 Site 的编辑页，观察底部的电路表格</li>
+      <li>尝试直接在 Site 页面里添加 2 条新电路（填写表格末尾的"新行"，保存 Site）</li>
+      <li>思考：<code>TabularInline</code>（表格式）和 <code>StackedInline</code>（块式）分别适合什么场景？</li>
+    </ol>
+  </div>
+
+  <div class="practice">
+    <div class="practice-badge">🎯 思考题 · 结合你的运维平台</div>
+    <h4>Admin 能给你的团队带来什么</h4>
+    <ol>
+      <li>如果让运维同事现在开始用 Admin 管理电路数据，需要给他们什么角色？（读？写？删？）</li>
+      <li>你 PRD 里"手动触发某电路重算"这个需求——能用批量 action 做到吗？</li>
+      <li>你的 <code>daily_stats</code> 表是只读展示（不允许管理员随便改），Admin 里怎么设置？（提示：<code>has_add_permission / has_change_permission / has_delete_permission</code>）</li>
+      <li>回过头看第 4 章你写的那个"电路列表 HTML 页面"——跟 Admin 列表比，哪个功能更全？工作量差多少？</li>
+    </ol>
+  </div>
+</section>
+
+<!-- =================== 本章小结 =================== -->
+<section class="section reveal">
+  <div class="section-label">小结</div>
+  <h2>你现在掌握了什么</h2>
+
+  <ul style="list-style:none; padding:0; margin:1rem 0;">
+    <li style="background:var(--bg-card); border:1px solid var(--border); border-left:3px solid var(--admin-nav); padding:12px 16px; margin-bottom:10px; border-radius:8px;">✓ <strong>Django Admin 的战略价值</strong>：不用等前端，立刻有管理界面</li>
+    <li style="background:var(--bg-card); border:1px solid var(--border); border-left:3px solid var(--admin-nav); padding:12px 16px; margin-bottom:10px; border-radius:8px;">✓ 三步启用：INSTALLED_APPS 已配置 → createsuperuser → 访问 /admin/</li>
+    <li style="background:var(--bg-card); border:1px solid var(--border); border-left:3px solid var(--admin-nav); padding:12px 16px; margin-bottom:10px; border-radius:8px;">✓ 用 <code>@admin.register</code> 把 Model 接入 Admin（装饰器写法）</li>
+    <li style="background:var(--bg-card); border:1px solid var(--border); border-left:3px solid var(--admin-nav); padding:12px 16px; margin-bottom:10px; border-radius:8px;">✓ <strong>ModelAdmin 核心配置</strong>：list_display / list_filter / search_fields / ordering ...</li>
+    <li style="background:var(--bg-card); border:1px solid var(--border); border-left:3px solid var(--admin-nav); padding:12px 16px; margin-bottom:10px; border-radius:8px;">✓ 自定义列（带 HTML 样式、可排序、带单位）</li>
+    <li style="background:var(--bg-card); border:1px solid var(--border); border-left:3px solid var(--admin-nav); padding:12px 16px; margin-bottom:10px; border-radius:8px;">✓ fieldsets 表单分组、readonly_fields、autocomplete_fields</li>
+    <li style="background:var(--bg-card); border:1px solid var(--border); border-left:3px solid var(--admin-nav); padding:12px 16px; margin-bottom:10px; border-radius:8px;">✓ <strong>批量操作 actions</strong>：给运维同事的"重算 TOP95"按钮</li>
+    <li style="background:var(--bg-card); border:1px solid var(--border); border-left:3px solid var(--admin-nav); padding:12px 16px; margin-bottom:10px; border-radius:8px;">✓ <strong>Inline 关联编辑</strong>：在 Site 页面管理所有 Circuit</li>
+    <li style="background:var(--bg-card); border:1px solid var(--border); border-left:3px solid var(--admin-nav); padding:12px 16px; margin-bottom:10px; border-radius:8px;">✓ <strong>权限系统</strong>：User / Group / Permission 三要素</li>
+    <li style="background:var(--bg-card); border:1px solid var(--border); border-left:3px solid var(--admin-nav); padding:12px 16px; margin-bottom:10px; border-radius:8px;">✓ 界面个性化（site_header / site_title / index_title）</li>
+    <li style="background:var(--bg-card); border:1px solid var(--border); border-left:3px solid var(--admin-nav); padding:12px 16px; margin-bottom:10px; border-radius:8px;">✓ <strong>managed = False</strong>：让 Admin 管理 Supabase 已有的表</li>
+  </ul>
+
+  <div class="analogy">
+    <div class="analogy-title">阶段性盘点</div>
+    <p>走完 1-6 章，你已经拥有了一个可用的运维平台雏形：<br><br>
+    ✅ 能用浏览器访问 Django 服务（ch2 环境搭建）<br>
+    ✅ 精心设计的 URL 结构（ch3 路由）<br>
+    ✅ 真实数据的页面展示（ch4 视图模板）<br>
+    ✅ 从数据库读写数据（ch5 Model & ORM）<br>
+    ✅ <strong>给运维同事的管理后台（ch6 Admin）← 你现在这里</strong><br><br>
+    接下来两章是<strong>让 Django 能对接前端</strong>——React 要吃 JSON API，你要用 Django REST Framework 提供这些接口。</p>
+  </div>
+
+  <div class="analogy">
+    <div class="analogy-title">下一章预告：Form 与数据验证</div>
+    <p><strong>第 7 章</strong>会讲数据验证的通用能力：<br>
+    • 为什么要验证数据？（用户输入、API 请求都可能是脏数据）<br>
+    • Django Form 类和 ModelForm<br>
+    • 字段级验证、表单级验证、自定义 validator<br>
+    • CSRF 防护机制（安全必修课）<br>
+    • 错误信息的展示和国际化<br><br>
+    <strong>第 8 章 DRF</strong> 会大量复用表单验证的思路——把它先理解透，后面 API 接口验证就是顺水推舟。</p>
+  </div>
+</section>
+
+</main>
+
+<script>
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) entry.target.classList.add('visible');
+    });
+  }, { threshold: 0.1 });
+  document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+</script>
+
+</body>
+</html>

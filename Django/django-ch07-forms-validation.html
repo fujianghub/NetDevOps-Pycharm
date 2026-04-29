@@ -1,0 +1,1781 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>第7章 · 表单 & 数据验证</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500;700;900&family=JetBrains+Mono:wght@400;500;600&family=Playfair+Display:wght@700;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg-primary: #0a0e17;
+    --bg-secondary: #111827;
+    --bg-card: #1a2235;
+    --bg-code: #0d1320;
+    --accent-green: #22d3a7;
+    --accent-blue: #3b82f6;
+    --accent-purple: #a78bfa;
+    --accent-orange: #f59e0b;
+    --accent-pink: #f472b6;
+    --accent-red: #ef4444;
+    --accent-cyan: #06b6d4;
+    --accent-yellow: #eab308;
+    --text-primary: #e2e8f0;
+    --text-secondary: #94a3b8;
+    --text-dim: #64748b;
+    --border: #1e293b;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+
+  body {
+    font-family: 'Noto Sans SC', sans-serif;
+    background: var(--bg-primary);
+    color: var(--text-primary);
+    line-height: 1.8;
+    font-size: 16px;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* ===== HERO ===== */
+  .hero {
+    position: relative;
+    min-height: 55vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    background: radial-gradient(ellipse at 30% 50%, #ef444410 0%, transparent 60%),
+                radial-gradient(ellipse at 70% 30%, #f59e0b10 0%, transparent 60%),
+                var(--bg-primary);
+  }
+
+  .hero::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background-image:
+      repeating-linear-gradient(90deg, #ef444406 0px, transparent 1px, transparent 80px),
+      repeating-linear-gradient(0deg, #ef444406 0px, transparent 1px, transparent 80px);
+    animation: gridPulse 8s ease-in-out infinite;
+  }
+
+  @keyframes gridPulse {
+    0%, 100% { opacity: 0.3; }
+    50% { opacity: 0.7; }
+  }
+
+  .hero-content {
+    text-align: center;
+    z-index: 1;
+    padding: 2rem;
+    animation: fadeUp 1s ease-out;
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(30px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .hero-badge {
+    display: inline-block;
+    padding: 6px 18px;
+    border-radius: 100px;
+    background: var(--accent-orange);
+    color: var(--bg-primary);
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-bottom: 1.5rem;
+  }
+
+  .hero h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(2.2rem, 5vw, 3.8rem);
+    font-weight: 900;
+    line-height: 1.15;
+    margin-bottom: 1rem;
+    background: linear-gradient(135deg, var(--accent-orange), var(--accent-pink), var(--accent-red));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .hero p {
+    font-size: 1.1rem;
+    color: var(--text-secondary);
+    max-width: 650px;
+    margin: 0 auto;
+  }
+
+  .container {
+    max-width: 920px;
+    margin: 0 auto;
+    padding: 0 1.5rem 6rem;
+  }
+
+  .section {
+    margin-top: 4rem;
+    animation: fadeUp 0.6s ease-out both;
+  }
+
+  .section-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--accent-orange);
+    margin-bottom: 1rem;
+  }
+
+  .section-label::before {
+    content: '';
+    width: 24px;
+    height: 2px;
+    background: var(--accent-orange);
+  }
+
+  .section h2 {
+    font-size: 1.85rem;
+    font-weight: 900;
+    margin-bottom: 1.5rem;
+    color: var(--text-primary);
+  }
+
+  .section h3 {
+    font-size: 1.25rem;
+    font-weight: 700;
+    margin: 2rem 0 1rem;
+    color: var(--accent-cyan);
+  }
+
+  .section h4 {
+    font-size: 1.05rem;
+    font-weight: 600;
+    margin: 1.5rem 0 0.75rem;
+    color: var(--accent-green);
+  }
+
+  .section p {
+    color: var(--text-secondary);
+    margin-bottom: 1rem;
+    font-weight: 300;
+  }
+
+  .section p strong {
+    color: var(--text-primary);
+    font-weight: 500;
+  }
+
+  code.inline {
+    font-family: 'JetBrains Mono', monospace;
+    background: var(--bg-code);
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-size: 0.85em;
+    color: var(--accent-orange);
+    border: 1px solid var(--border);
+  }
+
+  /* ===== CODE BLOCK ===== */
+  .code-block {
+    background: var(--bg-code);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    margin: 1.5rem 0;
+    overflow: hidden;
+  }
+
+  .code-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 16px;
+    background: #0a0f1a;
+    border-bottom: 1px solid var(--border);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.75rem;
+    color: var(--text-dim);
+  }
+
+  .code-dot { width: 10px; height: 10px; border-radius: 50%; }
+  .code-dot.r { background: #ef4444; }
+  .code-dot.y { background: #f59e0b; }
+  .code-dot.g { background: #22c55e; }
+
+  .code-block pre {
+    padding: 1.25rem 1.5rem;
+    overflow-x: auto;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.82rem;
+    line-height: 1.75;
+    color: var(--text-secondary);
+  }
+
+  .code-block pre .comment { color: #475569; font-style: italic; }
+  .code-block pre .keyword { color: var(--accent-purple); }
+  .code-block pre .string { color: var(--accent-green); }
+  .code-block pre .func { color: var(--accent-blue); }
+  .code-block pre .number { color: var(--accent-orange); }
+  .code-block pre .highlight { color: var(--accent-yellow); font-weight: 600; background: #eab30815; padding: 0 4px; border-radius: 3px; }
+  .code-block pre .prompt { color: var(--accent-green); font-weight: 600; }
+  .code-block pre .output { color: var(--text-dim); }
+  .code-block pre .success { color: var(--accent-green); font-weight: 600; }
+  .code-block pre .error { color: var(--accent-red); font-weight: 600; }
+  .code-block pre .tag { color: var(--accent-pink); }
+  .code-block pre .attr { color: var(--accent-cyan); }
+
+  /* ===== ANALOGY ===== */
+  .analogy {
+    background: linear-gradient(135deg, #f59e0b08, #ef444408);
+    border: 1px solid #f59e0b30;
+    border-radius: 14px;
+    padding: 1.5rem 1.75rem;
+    margin: 1.5rem 0;
+    position: relative;
+  }
+
+  .analogy::before {
+    content: '💡';
+    position: absolute;
+    top: -12px;
+    left: 20px;
+    font-size: 22px;
+    background: var(--bg-primary);
+    padding: 0 8px;
+  }
+
+  .analogy .analogy-title {
+    font-weight: 700;
+    font-size: 0.9rem;
+    color: var(--accent-orange);
+    margin-bottom: 8px;
+  }
+
+  .analogy p { font-size: 0.92rem; }
+
+  /* ===== WARNING ===== */
+  .warning {
+    background: linear-gradient(135deg, #ef444408, #f472b608);
+    border: 1px solid #ef444430;
+    border-radius: 14px;
+    padding: 1.25rem 1.5rem;
+    margin: 1.25rem 0;
+    border-left: 3px solid var(--accent-red);
+  }
+
+  .warning .w-title {
+    font-weight: 700;
+    font-size: 0.88rem;
+    color: var(--accent-red);
+    margin-bottom: 6px;
+  }
+
+  .warning p { font-size: 0.88rem; margin-bottom: 0; }
+
+  /* ===== TERM CARD ===== */
+  .term-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--accent-purple);
+    border-radius: 10px;
+    padding: 1.25rem 1.5rem;
+    margin: 1.25rem 0;
+  }
+
+  .term-card .term-name {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: var(--accent-purple);
+    margin-bottom: 4px;
+  }
+
+  .term-card .term-en {
+    font-size: 0.75rem;
+    color: var(--text-dim);
+    margin-bottom: 8px;
+  }
+
+  .term-card .term-def {
+    color: var(--text-secondary);
+    font-size: 0.92rem;
+    line-height: 1.7;
+  }
+
+  /* ===== STEP CARD ===== */
+  .step-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 1.75rem;
+    margin: 1.5rem 0;
+    position: relative;
+    border-left: 4px solid var(--accent-orange);
+  }
+
+  .step-card .step-num {
+    position: absolute;
+    top: -14px;
+    left: 20px;
+    background: var(--accent-orange);
+    color: var(--bg-primary);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.78rem;
+    font-weight: 700;
+    padding: 4px 14px;
+    border-radius: 6px;
+    letter-spacing: 1px;
+  }
+
+  .step-card h4 {
+    margin-top: 0.25rem;
+    color: var(--text-primary);
+    font-size: 1.2rem;
+  }
+
+  /* ===== DATA TABLE ===== */
+  .data-table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    margin: 1.5rem 0;
+    border-radius: 12px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    font-size: 0.88rem;
+  }
+
+  .data-table th {
+    background: var(--bg-card);
+    padding: 12px 16px;
+    font-weight: 700;
+    color: var(--text-primary);
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+    font-size: 0.82rem;
+  }
+
+  .data-table td {
+    padding: 10px 16px;
+    color: var(--text-secondary);
+    border-bottom: 1px solid var(--border);
+    background: var(--bg-secondary);
+  }
+
+  .data-table td code {
+    font-family: 'JetBrains Mono', monospace;
+    background: var(--bg-code);
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-size: 0.82em;
+    color: var(--accent-orange);
+  }
+
+  .data-table tr:last-child td { border-bottom: none; }
+
+  /* ===== COMPARE BOX ===== */
+  .compare-box {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+    margin: 1.5rem 0;
+  }
+
+  .compare-box > div {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.2rem;
+  }
+
+  .compare-box .bad { border-left: 3px solid var(--accent-red); }
+  .compare-box .good { border-left: 3px solid var(--accent-green); }
+
+  .compare-box .label {
+    font-size: 0.78rem;
+    font-weight: 700;
+    margin-bottom: 8px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+
+  .compare-box .bad .label { color: var(--accent-red); }
+  .compare-box .good .label { color: var(--accent-green); }
+
+  .compare-box pre {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.76rem;
+    color: var(--text-secondary);
+    line-height: 1.6;
+    overflow-x: auto;
+  }
+
+  /* ===== ATTACK CARD ===== */
+  .attack-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 1rem;
+    margin: 1.5rem 0;
+  }
+
+  .attack-card {
+    background: var(--bg-card);
+    border: 1px solid var(--accent-red);
+    border-radius: 12px;
+    padding: 1.25rem;
+    border-left: 3px solid var(--accent-red);
+  }
+
+  .attack-card .a-icon {
+    font-size: 1.6rem;
+    margin-bottom: 6px;
+  }
+
+  .attack-card .a-name {
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: var(--accent-red);
+    margin-bottom: 6px;
+  }
+
+  .attack-card .a-desc {
+    font-size: 0.82rem;
+    color: var(--text-secondary);
+    line-height: 1.6;
+    margin-bottom: 8px;
+  }
+
+  .attack-card .a-example {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.74rem;
+    color: var(--text-dim);
+    background: var(--bg-code);
+    padding: 6px 10px;
+    border-radius: 4px;
+    margin-top: 8px;
+  }
+
+  /* ===== FORM PREVIEW ===== */
+  .form-preview {
+    background: white;
+    color: #333;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.5rem;
+    margin: 1.5rem 0;
+    font-family: sans-serif;
+  }
+
+  .form-preview h3 {
+    color: #333;
+    font-size: 1.1rem;
+    margin-bottom: 1rem;
+    padding-bottom: 0.5rem;
+    border-bottom: 2px solid #79aec8;
+  }
+
+  .form-preview .form-row {
+    margin-bottom: 1rem;
+  }
+
+  .form-preview label {
+    display: block;
+    margin-bottom: 4px;
+    color: #555;
+    font-weight: 600;
+    font-size: 0.85rem;
+  }
+
+  .form-preview input, .form-preview select, .form-preview textarea {
+    width: 100%;
+    padding: 8px 12px;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+    font-size: 0.88rem;
+    font-family: inherit;
+  }
+
+  .form-preview .err-input {
+    border-color: #dc2626;
+    background: #fef2f2;
+  }
+
+  .form-preview .err-msg {
+    color: #dc2626;
+    font-size: 0.78rem;
+    margin-top: 4px;
+  }
+
+  .form-preview .help-text {
+    color: #888;
+    font-size: 0.76rem;
+    margin-top: 3px;
+  }
+
+  .form-preview .submit-btn {
+    background: #79aec8;
+    color: white;
+    border: none;
+    padding: 10px 24px;
+    border-radius: 4px;
+    font-size: 0.9rem;
+    cursor: pointer;
+    font-weight: 600;
+  }
+
+  /* ===== PRACTICE ===== */
+  .practice {
+    background: var(--bg-card);
+    border: 1px solid var(--accent-orange);
+    border-radius: 14px;
+    padding: 1.75rem;
+    margin: 2rem 0;
+  }
+
+  .practice .practice-badge {
+    display: inline-block;
+    padding: 3px 12px;
+    border-radius: 6px;
+    background: var(--accent-orange);
+    color: var(--bg-primary);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    margin-bottom: 1rem;
+  }
+
+  .practice h4 {
+    font-size: 1.1rem;
+    margin-bottom: 0.75rem;
+    color: var(--text-primary);
+    margin-top: 0;
+  }
+
+  .practice ol, .practice ul {
+    padding-left: 1.5rem;
+    color: var(--text-secondary);
+    font-size: 0.92rem;
+  }
+
+  .practice li { margin-bottom: 0.5rem; }
+
+  /* ===== FLOW DIAGRAM ===== */
+  .flow-diagram {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 2rem 1.5rem;
+    margin: 1.5rem 0;
+    overflow-x: auto;
+  }
+
+  .flow-diagram svg { width: 100%; min-width: 700px; height: auto; }
+
+  /* ===== REVEAL ===== */
+  .reveal {
+    opacity: 0;
+    transform: translateY(20px);
+    transition: opacity 0.6s ease, transform 0.6s ease;
+  }
+  .reveal.visible { opacity: 1; transform: translateY(0); }
+
+  @media (max-width: 768px) {
+    .compare-box { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<!-- =================== HERO =================== -->
+<header class="hero">
+  <div class="hero-content">
+    <div class="hero-badge">Chapter 07 · 表单 & 验证</div>
+    <h1>表单 & 数据验证<br>不要相信用户输入</h1>
+    <p>这一章你会形成一个核心安全意识——所有外部数据都要验证。<strong>这是后端开发最重要的一课。</strong></p>
+  </div>
+</header>
+
+<main class="container">
+
+<!-- =================== 开篇：为什么要验证 =================== -->
+<section class="section reveal">
+  <div class="section-label">开篇</div>
+  <h2>为什么验证如此重要？</h2>
+
+  <p>设想一下，你的运维平台 Admin 只给内部用，看似很安全。但<strong>未来要给前端 React 提供 API</strong>——任何能访问网络的人都能往你的接口发请求。如果你不验证：</p>
+
+  <div class="attack-grid">
+    <div class="attack-card">
+      <div class="a-icon">💉</div>
+      <div class="a-name">SQL 注入</div>
+      <div class="a-desc">用户在表单里输入特殊字符，"撞库"或拖走整张表</div>
+      <div class="a-example">circuit_id = "x'; DROP TABLE circuits; --"</div>
+    </div>
+
+    <div class="attack-card">
+      <div class="a-icon">📜</div>
+      <div class="a-name">XSS 跨站脚本</div>
+      <div class="a-desc">输入 HTML/JavaScript，被前端渲染时执行恶意脚本</div>
+      <div class="a-example">description = "&lt;script&gt;steal()&lt;/script&gt;"</div>
+    </div>
+
+    <div class="attack-card">
+      <div class="a-icon">🎭</div>
+      <div class="a-name">CSRF 跨站请求伪造</div>
+      <div class="a-desc">诱导用户在已登录状态下访问恶意网站，发起未授权操作</div>
+      <div class="a-example">第三方网页悄悄发 POST 改你的数据</div>
+    </div>
+
+    <div class="attack-card">
+      <div class="a-icon">💥</div>
+      <div class="a-name">脏数据</div>
+      <div class="a-desc">非攻击但同样致命：bandwidth 传成 "abc"、邮箱格式不对、必填字段为空</div>
+      <div class="a-example">bandwidth = "一千兆"  → 计算崩溃</div>
+    </div>
+
+    <div class="attack-card">
+      <div class="a-icon">🔢</div>
+      <div class="a-name">业务规则违背</div>
+      <div class="a-desc">数据合法但违反业务逻辑：带宽给负数、利用率超过 100%</div>
+      <div class="a-example">bandwidth = -500</div>
+    </div>
+
+    <div class="attack-card">
+      <div class="a-icon">🔁</div>
+      <div class="a-name">重复提交</div>
+      <div class="a-desc">用户重复点击 / 网络重试，导致同样的电路被创建多次</div>
+      <div class="a-example">同一秒收到 5 个 POST 请求</div>
+    </div>
+  </div>
+
+  <div class="warning">
+    <div class="w-title">⚠️ 后端开发的金科玉律</div>
+    <p><strong>"永远不要相信任何来自客户端的输入。"</strong><br>
+    无论是表单提交、URL 参数、HTTP 头、Cookie，还是上传的文件——<strong>统统视为不可信</strong>。前端验证只是为了用户体验（早点提示用户改），后端验证才是安全防线。<br><br>
+    Django 的 Form / ModelForm（以及第 8 章的 DRF Serializer）就是为这件事而生的<strong>"安检设备"</strong>——把所有进入系统的数据先过一遍筛子。</p>
+  </div>
+</section>
+
+<!-- =================== Form 是什么 =================== -->
+<section class="section reveal">
+  <div class="section-label">Section 01</div>
+  <h2>Django Form 的本质</h2>
+
+  <p>"Form" 这个词容易误导。中文翻译"表单"让人想到 HTML 的 <code class="inline">&lt;form&gt;</code> 标签——但 Django Form 远不止这个。</p>
+
+  <div class="term-card">
+    <div class="term-name">Django Form</div>
+    <div class="term-en">表单类，但更准确说是"数据契约 + 验证器"</div>
+    <div class="term-def">一个 Python 类，定义了"<strong>这次操作需要什么字段、每个字段什么类型、有什么验证规则</strong>"。Form 干三件事：<br>
+    ① <strong>定义结构</strong>：哪些字段、什么类型<br>
+    ② <strong>验证数据</strong>：检查传入的数据是否合法<br>
+    ③ <strong>渲染 HTML</strong>（可选）：自动生成对应的 HTML 控件<br><br>
+    第 ① ② 件事是 Form 的核心，第 ③ 件在前后端分离时不重要。</div>
+  </div>
+
+  <h3>Form 的工作流程</h3>
+
+  <div class="flow-diagram">
+    <svg viewBox="0 0 700 300" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <marker id="arrG" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+          <path d="M0,0 L10,5 L0,10 z" fill="#22d3a7"/>
+        </marker>
+        <marker id="arrR" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+          <path d="M0,0 L10,5 L0,10 z" fill="#ef4444"/>
+        </marker>
+      </defs>
+
+      <!-- 用户输入 -->
+      <rect x="20" y="40" width="160" height="80" rx="10" fill="#3b82f615" stroke="#3b82f6"/>
+      <text x="100" y="70" font-family="Noto Sans SC" font-size="13" font-weight="700" fill="#e2e8f0" text-anchor="middle">📥 用户输入</text>
+      <text x="100" y="92" font-family="JetBrains Mono" font-size="10" fill="#94a3b8" text-anchor="middle">request.POST</text>
+      <text x="100" y="108" font-family="JetBrains Mono" font-size="9" fill="#94a3b8" text-anchor="middle">request.data</text>
+
+      <!-- Form -->
+      <rect x="240" y="20" width="220" height="120" rx="10" fill="#f59e0b20" stroke="#f59e0b" stroke-width="2"/>
+      <text x="350" y="48" font-family="Noto Sans SC" font-size="13" font-weight="700" fill="#e2e8f0" text-anchor="middle">🛡️ Form 验证</text>
+      <line x1="270" y1="60" x2="430" y2="60" stroke="#1e293b"/>
+      <text x="350" y="80" font-family="JetBrains Mono" font-size="10" fill="#94a3b8" text-anchor="middle">1. 字段类型检查</text>
+      <text x="350" y="98" font-family="JetBrains Mono" font-size="10" fill="#94a3b8" text-anchor="middle">2. 内置验证器</text>
+      <text x="350" y="116" font-family="JetBrains Mono" font-size="10" fill="#94a3b8" text-anchor="middle">3. 自定义规则</text>
+      <text x="350" y="134" font-family="JetBrains Mono" font-size="9" fill="#22d3a7" text-anchor="middle">form.is_valid()</text>
+
+      <!-- 通过 -->
+      <rect x="510" y="0" width="170" height="80" rx="10" fill="#22d3a720" stroke="#22d3a7"/>
+      <text x="595" y="28" font-family="Noto Sans SC" font-size="13" font-weight="700" fill="#22d3a7" text-anchor="middle">✓ 通过</text>
+      <text x="595" y="50" font-family="JetBrains Mono" font-size="10" fill="#94a3b8" text-anchor="middle">form.cleaned_data</text>
+      <text x="595" y="66" font-family="JetBrains Mono" font-size="9" fill="#94a3b8" text-anchor="middle">→ 入库</text>
+
+      <!-- 失败 -->
+      <rect x="510" y="100" width="170" height="80" rx="10" fill="#ef444420" stroke="#ef4444"/>
+      <text x="595" y="128" font-family="Noto Sans SC" font-size="13" font-weight="700" fill="#ef4444" text-anchor="middle">✗ 失败</text>
+      <text x="595" y="150" font-family="JetBrains Mono" font-size="10" fill="#94a3b8" text-anchor="middle">form.errors</text>
+      <text x="595" y="166" font-family="JetBrains Mono" font-size="9" fill="#94a3b8" text-anchor="middle">→ 返回错误信息</text>
+
+      <!-- 箭头 -->
+      <line x1="185" y1="80" x2="235" y2="80" stroke="#3b82f6" stroke-width="2" marker-end="url(#arrG)"/>
+      <line x1="465" y1="60" x2="505" y2="40" stroke="#22d3a7" stroke-width="2" marker-end="url(#arrG)"/>
+      <line x1="465" y1="100" x2="505" y2="140" stroke="#ef4444" stroke-width="2" marker-end="url(#arrR)"/>
+
+      <text x="245" y="225" font-family="Noto Sans SC" font-size="11" fill="#64748b" text-anchor="start">核心概念：脏数据进 → Form 安检 → 干净数据出（cleaned_data）或错误（errors）</text>
+    </svg>
+  </div>
+</section>
+
+<!-- =================== 第一个 Form =================== -->
+<section class="section reveal">
+  <div class="section-label">Section 02</div>
+  <h2>定义你的第一个 Form</h2>
+
+  <p>用你运维平台里"新增电路"这个场景举例：</p>
+
+  <div class="step-card">
+    <span class="step-num">2.1</span>
+    <h4>创建 forms.py</h4>
+
+    <div class="code-block">
+      <div class="code-header">
+        <span class="code-dot r"></span><span class="code-dot y"></span><span class="code-dot g"></span>
+        <span>Terminal</span>
+      </div>
+<pre><span class="prompt">(venv) $</span> touch circuits/forms.py</pre>
+    </div>
+
+    <div class="code-block">
+      <div class="code-header">
+        <span class="code-dot r"></span><span class="code-dot y"></span><span class="code-dot g"></span>
+        <span>circuits/forms.py</span>
+      </div>
+<pre><span class="keyword">from</span> django <span class="keyword">import</span> forms
+
+
+<span class="keyword">class</span> <span class="func">CircuitForm</span>(forms.Form):
+    <span class="comment"># 字段定义和 Model 长得很像，但概念不同</span>
+    <span class="comment"># Model 字段：定义数据库列</span>
+    <span class="comment"># Form 字段：定义"这次接收/输出的数据"</span>
+
+    circuit_id = forms.<span class="func">CharField</span>(
+        max_length=<span class="number">50</span>,
+        label=<span class="string">"电路 ID"</span>,
+        help_text=<span class="string">"格式如 CMCC-BJ-001"</span>,
+    )
+    provider = forms.<span class="func">ChoiceField</span>(
+        choices=[
+            (<span class="string">"CMCC"</span>, <span class="string">"中国移动"</span>),
+            (<span class="string">"CTCC"</span>, <span class="string">"中国电信"</span>),
+            (<span class="string">"CUCC"</span>, <span class="string">"中国联通"</span>),
+        ],
+        label=<span class="string">"运营商"</span>,
+    )
+    bandwidth = forms.<span class="func">IntegerField</span>(
+        min_value=<span class="number">1</span>,
+        max_value=<span class="number">100000</span>,
+        label=<span class="string">"带宽（Mbps）"</span>,
+    )
+    description = forms.<span class="func">CharField</span>(
+        widget=forms.<span class="func">Textarea</span>,
+        required=<span class="keyword">False</span>,
+        label=<span class="string">"描述"</span>,
+    )</pre>
+    </div>
+  </div>
+
+  <div class="step-card">
+    <span class="step-num">2.2</span>
+    <h4>在 View 里使用 Form</h4>
+
+    <div class="code-block">
+      <div class="code-header">
+        <span class="code-dot r"></span><span class="code-dot y"></span><span class="code-dot g"></span>
+        <span>circuits/views.py · 标准 View 处理流程</span>
+      </div>
+<pre><span class="keyword">from</span> django.shortcuts <span class="keyword">import</span> render, redirect
+<span class="keyword">from</span> django.http <span class="keyword">import</span> JsonResponse
+<span class="keyword">from</span> .forms <span class="keyword">import</span> CircuitForm
+<span class="keyword">from</span> .models <span class="keyword">import</span> Circuit
+
+
+<span class="keyword">def</span> <span class="func">circuit_create</span>(request):
+    <span class="keyword">if</span> request.method == <span class="string">"POST"</span>:
+        <span class="comment"># ① 用提交的数据构造 Form</span>
+        form = <span class="func">CircuitForm</span>(request.POST)
+
+        <span class="comment"># ② 触发验证</span>
+        <span class="keyword">if</span> form.<span class="func">is_valid</span>():
+            <span class="comment"># ③ 验证通过：从 cleaned_data 取干净数据</span>
+            data = form.cleaned_data
+            <span class="comment"># cleaned_data 是个 dict，所有值已经过类型转换和验证</span>
+
+            Circuit.objects.<span class="func">create</span>(**data)
+            <span class="keyword">return</span> <span class="func">redirect</span>(<span class="string">"circuits:list"</span>)
+        <span class="keyword">else</span>:
+            <span class="comment"># ④ 验证失败：form.errors 是个 dict，记录每个字段的错误</span>
+            <span class="comment"># 直接渲染回模板，模板会自动显示错误</span>
+            <span class="keyword">pass</span>
+    <span class="keyword">else</span>:
+        <span class="comment"># GET 请求：构造一个空 Form 显示</span>
+        form = <span class="func">CircuitForm</span>()
+
+    <span class="keyword">return</span> <span class="func">render</span>(request, <span class="string">"circuits/create.html"</span>, {<span class="string">"form"</span>: form})</pre>
+    </div>
+
+    <div class="analogy">
+      <div class="analogy-title">这是 Django 经典的"GET-POST 同函数模式"</div>
+      <p>同一个 View 同时处理 GET（显示空表单）和 POST（提交表单）。这种写法在传统 Web 开发里非常常见。<br><br>
+      第 8 章 DRF 用的方式略有不同（GET / POST 拆成不同方法），但核心思路完全一致：<strong>构造 Form / Serializer → is_valid() → cleaned_data 入库</strong>。</p>
+    </div>
+  </div>
+
+  <div class="step-card">
+    <span class="step-num">2.3</span>
+    <h4>cleaned_data：验证后的"干净数据"</h4>
+
+    <p>这是 Form 的关键概念。看这个例子：</p>
+
+    <div class="code-block">
+      <div class="code-header">
+        <span class="code-dot r"></span><span class="code-dot y"></span><span class="code-dot g"></span>
+        <span>cleaned_data 的神奇之处</span>
+      </div>
+<pre><span class="comment"># 假设用户提交：</span>
+<span class="comment"># request.POST = {</span>
+<span class="comment">#     "circuit_id": "  CMCC-BJ-001  ",   # 前后有空格</span>
+<span class="comment">#     "bandwidth": "1000",                # 字符串！</span>
+<span class="comment">#     "provider": "CMCC",</span>
+<span class="comment"># }</span>
+
+form = <span class="func">CircuitForm</span>(request.POST)
+
+<span class="keyword">if</span> form.<span class="func">is_valid</span>():
+    data = form.cleaned_data
+    <span class="comment"># data = {</span>
+    <span class="comment">#     "circuit_id": "CMCC-BJ-001",      ← 自动 strip 空格</span>
+    <span class="comment">#     "bandwidth": 1000,                 ← 自动转 int</span>
+    <span class="comment">#     "provider": "CMCC",</span>
+    <span class="comment"># }</span>
+    <span class="comment"># 类型已经转换、空格已经清理、值已经规范化</span></pre>
+    </div>
+
+    <div class="warning">
+      <div class="w-title">⚠️ 永远不要直接用 request.POST</div>
+      <p>原始的 <code>request.POST</code> 里所有值都是<strong>字符串</strong>，没有类型转换、没有验证、没有清理。<strong>正确流程</strong>：用 Form 验证后从 <code>cleaned_data</code> 取数据，绝不要绕过这一步。<br><br>
+      这是 Django 后端开发最重要的纪律之一——也是新手最容易翻车的地方。</p>
+    </div>
+  </div>
+</section>
+
+<!-- =================== Form 字段类型 =================== -->
+<section class="section reveal">
+  <div class="section-label">Section 03</div>
+  <h2>Form 字段类型速查</h2>
+
+  <p>Form 字段类型很多，但常用的就这些：</p>
+
+  <table class="data-table">
+    <thead>
+      <tr>
+        <th>字段类型</th>
+        <th>用途</th>
+        <th>常用参数</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><code>CharField</code></td>
+        <td>字符串</td>
+        <td>max_length, min_length, strip(默认 True)</td>
+      </tr>
+      <tr>
+        <td><code>IntegerField</code></td>
+        <td>整数</td>
+        <td>min_value, max_value</td>
+      </tr>
+      <tr>
+        <td><code>FloatField</code></td>
+        <td>浮点数</td>
+        <td>min_value, max_value</td>
+      </tr>
+      <tr>
+        <td><code>DecimalField</code></td>
+        <td>精确小数</td>
+        <td>max_digits, decimal_places</td>
+      </tr>
+      <tr>
+        <td><code>BooleanField</code></td>
+        <td>真/假</td>
+        <td>required（注意 False 时容易踩坑）</td>
+      </tr>
+      <tr>
+        <td><code>EmailField</code></td>
+        <td>邮箱</td>
+        <td>自带格式验证</td>
+      </tr>
+      <tr>
+        <td><code>URLField</code></td>
+        <td>URL</td>
+        <td>自带格式验证</td>
+      </tr>
+      <tr>
+        <td><code>DateField</code></td>
+        <td>日期</td>
+        <td>input_formats=['%Y-%m-%d', ...]</td>
+      </tr>
+      <tr>
+        <td><code>DateTimeField</code></td>
+        <td>日期时间</td>
+        <td>input_formats</td>
+      </tr>
+      <tr>
+        <td><code>ChoiceField</code></td>
+        <td>多选一</td>
+        <td>choices=[(value, label), ...]</td>
+      </tr>
+      <tr>
+        <td><code>MultipleChoiceField</code></td>
+        <td>多选多</td>
+        <td>choices</td>
+      </tr>
+      <tr>
+        <td><code>FileField</code></td>
+        <td>文件上传</td>
+        <td>用 request.FILES 接收</td>
+      </tr>
+      <tr>
+        <td><code>ImageField</code></td>
+        <td>图片上传</td>
+        <td>需安装 Pillow</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h3>所有字段都支持的通用参数</h3>
+
+  <table class="data-table">
+    <thead>
+      <tr>
+        <th>参数</th>
+        <th>含义</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr><td><code>required</code></td><td>是否必填，默认 True</td></tr>
+      <tr><td><code>label</code></td><td>显示的字段标签</td></tr>
+      <tr><td><code>help_text</code></td><td>字段下方的提示文字</td></tr>
+      <tr><td><code>initial</code></td><td>默认值</td></tr>
+      <tr><td><code>error_messages</code></td><td>自定义错误信息</td></tr>
+      <tr><td><code>validators</code></td><td>额外的验证器列表</td></tr>
+      <tr><td><code>widget</code></td><td>渲染成什么 HTML 控件</td></tr>
+      <tr><td><code>disabled</code></td><td>禁用（用户改不了，用 initial 值）</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- =================== 三层验证 =================== -->
+<section class="section reveal">
+  <div class="section-label">Section 04</div>
+  <h2>三层验证：从字段到表单</h2>
+
+  <p>Form 验证是分层的——从单个字段，到字段间逻辑：</p>
+
+  <div class="step-card">
+    <span class="step-num">4.1</span>
+    <h4>第 1 层：字段类型 + 内置验证器</h4>
+
+    <p>这层是<strong>免费</strong>的——你只要选对字段类型并设置参数，自动生效：</p>
+
+    <div class="code-block">
+      <div class="code-header">
+        <span class="code-dot r"></span><span class="code-dot y"></span><span class="code-dot g"></span>
+        <span>内置验证示例</span>
+      </div>
+<pre><span class="keyword">from</span> django <span class="keyword">import</span> forms
+
+<span class="keyword">class</span> <span class="func">CircuitForm</span>(forms.Form):
+    <span class="comment"># required=True 默认开启 → 必填验证</span>
+    circuit_id = forms.<span class="func">CharField</span>(
+        max_length=<span class="number">50</span>,    <span class="comment"># 长度上限</span>
+        min_length=<span class="number">3</span>,     <span class="comment"># 长度下限</span>
+    )
+
+    <span class="comment"># 整数 + 范围限制</span>
+    bandwidth = forms.<span class="func">IntegerField</span>(
+        min_value=<span class="number">1</span>,
+        max_value=<span class="number">100000</span>,
+    )
+
+    <span class="comment"># 邮箱格式自动验证</span>
+    contact_email = forms.<span class="func">EmailField</span>(required=<span class="keyword">False</span>)
+
+    <span class="comment"># ChoiceField：值必须在 choices 里</span>
+    provider = forms.<span class="func">ChoiceField</span>(choices=[
+        (<span class="string">"CMCC"</span>, <span class="string">"中国移动"</span>),
+        (<span class="string">"CTCC"</span>, <span class="string">"中国电信"</span>),
+    ])</pre>
+    </div>
+  </div>
+
+  <div class="step-card">
+    <span class="step-num">4.2</span>
+    <h4>第 2 层：字段级自定义验证（clean_&lt;字段&gt;）</h4>
+
+    <p>当内置验证不够时，定义 <code class="inline">clean_字段名</code> 方法：</p>
+
+    <div class="code-block">
+      <div class="code-header">
+        <span class="code-dot r"></span><span class="code-dot y"></span><span class="code-dot g"></span>
+        <span>自定义字段级验证</span>
+      </div>
+<pre><span class="keyword">from</span> django <span class="keyword">import</span> forms
+<span class="keyword">from</span> .models <span class="keyword">import</span> Circuit
+
+
+<span class="keyword">class</span> <span class="func">CircuitForm</span>(forms.Form):
+    circuit_id = forms.<span class="func">CharField</span>(max_length=<span class="number">50</span>)
+    bandwidth = forms.<span class="func">IntegerField</span>()
+
+    <span class="comment"># ===== 字段级验证：方法名必须是 clean_&lt;字段名&gt; =====</span>
+    <span class="keyword">def</span> <span class="func">clean_circuit_id</span>(self):
+        <span class="comment"># 1. 从 cleaned_data 取已经过基础验证的值</span>
+        cid = self.cleaned_data[<span class="string">"circuit_id"</span>]
+
+        <span class="comment"># 2. 自定义检查：必须是大写</span>
+        <span class="keyword">if</span> cid != cid.<span class="func">upper</span>():
+            <span class="keyword">raise</span> forms.<span class="func">ValidationError</span>(<span class="string">"电路 ID 必须全大写"</span>)
+
+        <span class="comment"># 3. 自定义检查：必须以运营商前缀开头</span>
+        <span class="keyword">if</span> <span class="keyword">not</span> cid.<span class="func">startswith</span>((<span class="string">"CMCC-"</span>, <span class="string">"CTCC-"</span>, <span class="string">"CUCC-"</span>)):
+            <span class="keyword">raise</span> forms.<span class="func">ValidationError</span>(
+                <span class="string">"电路 ID 必须以 CMCC-/CTCC-/CUCC- 开头"</span>
+            )
+
+        <span class="comment"># 4. 自定义检查：唯一性（数据库里不能已存在）</span>
+        <span class="keyword">if</span> Circuit.objects.<span class="func">filter</span>(circuit_id=cid).<span class="func">exists</span>():
+            <span class="keyword">raise</span> forms.<span class="func">ValidationError</span>(<span class="string">"该电路 ID 已存在"</span>)
+
+        <span class="comment"># 5. 必须 return 处理后的值，否则 cleaned_data 里会丢字段</span>
+        <span class="keyword">return</span> cid
+
+    <span class="keyword">def</span> <span class="func">clean_bandwidth</span>(self):
+        bw = self.cleaned_data[<span class="string">"bandwidth"</span>]
+        <span class="comment"># 必须是 100 的整数倍</span>
+        <span class="keyword">if</span> bw % <span class="number">100</span> != <span class="number">0</span>:
+            <span class="keyword">raise</span> forms.<span class="func">ValidationError</span>(<span class="string">"带宽必须是 100 的整数倍"</span>)
+        <span class="keyword">return</span> bw</pre>
+    </div>
+
+    <div class="warning">
+      <div class="w-title">💡 三个关键规则</div>
+      <p>① 方法名<strong>必须</strong>是 <code>clean_字段名</code>，Django 靠名字找方法<br>
+      ② 验证失败 <strong>raise ValidationError</strong>，Django 自动捕获并加到 errors<br>
+      ③ <strong>必须 return 值</strong>——返回的内容会成为 cleaned_data[字段名] 的最终值。忘记 return 会让那个字段在 cleaned_data 里消失！</p>
+    </div>
+  </div>
+
+  <div class="step-card">
+    <span class="step-num">4.3</span>
+    <h4>第 3 层：表单级验证（clean）—— 跨字段校验</h4>
+
+    <p>有些规则<strong>涉及多个字段</strong>，单字段验证里访问不到其他字段——这时候用 <code class="inline">clean()</code> 方法：</p>
+
+    <div class="code-block">
+      <div class="code-header">
+        <span class="code-dot r"></span><span class="code-dot y"></span><span class="code-dot g"></span>
+        <span>跨字段验证示例</span>
+      </div>
+<pre><span class="keyword">class</span> <span class="func">TrafficQueryForm</span>(forms.Form):
+    <span class="string">"""查询某电路一段时间内的流量"""</span>
+    circuit_id = forms.<span class="func">CharField</span>()
+    start_date = forms.<span class="func">DateField</span>()
+    end_date = forms.<span class="func">DateField</span>()
+    resolution = forms.<span class="func">ChoiceField</span>(choices=[
+        (<span class="string">"1min"</span>, <span class="string">"1 分钟"</span>),
+        (<span class="string">"5min"</span>, <span class="string">"5 分钟"</span>),
+        (<span class="string">"1hour"</span>, <span class="string">"1 小时"</span>),
+    ])
+
+    <span class="keyword">def</span> <span class="func">clean</span>(self):
+        <span class="comment"># 注意：表单级 clean 不带下划线后缀</span>
+        cleaned = <span class="func">super</span>().<span class="func">clean</span>()
+
+        start = cleaned.<span class="func">get</span>(<span class="string">"start_date"</span>)
+        end = cleaned.<span class="func">get</span>(<span class="string">"end_date"</span>)
+        resolution = cleaned.<span class="func">get</span>(<span class="string">"resolution"</span>)
+
+        <span class="comment"># 跨字段规则 1：开始日期不能晚于结束日期</span>
+        <span class="keyword">if</span> start <span class="keyword">and</span> end <span class="keyword">and</span> start &gt; end:
+            <span class="keyword">raise</span> forms.<span class="func">ValidationError</span>(<span class="string">"开始日期不能晚于结束日期"</span>)
+
+        <span class="comment"># 跨字段规则 2：高精度查询时，时间跨度不能超过 7 天</span>
+        <span class="keyword">if</span> start <span class="keyword">and</span> end <span class="keyword">and</span> resolution == <span class="string">"1min"</span>:
+            <span class="keyword">if</span> (end - start).days &gt; <span class="number">7</span>:
+                <span class="keyword">raise</span> forms.<span class="func">ValidationError</span>(
+                    <span class="string">"分钟级查询时间跨度不能超过 7 天"</span>
+                )
+
+        <span class="keyword">return</span> cleaned</pre>
+    </div>
+
+    <div class="analogy">
+      <div class="analogy-title">三层验证的执行顺序</div>
+      <p>调用 <code>form.is_valid()</code> 时 Django 严格按顺序：<br><br>
+      <strong>① 字段类型转换</strong>（"1000" → 1000 / 检查 max_length 等）<br>
+      ↓ 如果失败，跳过后续，把错误放到 <code>form.errors[字段名]</code><br>
+      <strong>② 字段级 <code>clean_&lt;字段&gt;</code></strong>（你写的方法）<br>
+      ↓ 失败同样跳过<br>
+      <strong>③ 表单级 <code>clean()</code></strong>（跨字段验证）<br>
+      ↓ 失败放到 <code>form.errors['__all__']</code>（非字段错误）<br><br>
+      理解这个顺序对调试很重要——<strong>前面失败的字段不会进入 cleaned_data</strong>，clean() 里访问 <code>cleaned.get(...)</code> 可能拿到 None。</p>
+    </div>
+  </div>
+</section>
+
+<!-- =================== ModelForm =================== -->
+<section class="section reveal">
+  <div class="section-label">Section 05</div>
+  <h2>ModelForm：和 Model 自动绑定</h2>
+
+  <p>你注意到了吗？上面的 CircuitForm 几乎就是 Circuit Model 的"翻版"——字段几乎一样。每次都重写一遍很繁琐，Django 提供了 <strong>ModelForm</strong> 解决这个问题。</p>
+
+  <div class="term-card">
+    <div class="term-name">ModelForm</div>
+    <div class="term-en">Model 表单</div>
+    <div class="term-def">一个特殊的 Form，<strong>自动从 Model 生成字段定义</strong>。你只需要指定"基于哪个 Model"和"用哪些字段"，Django 自动推导出字段类型、长度、验证规则、choices 等。代码量比纯 Form 少 70% 以上，是大多数场景的首选。</div>
+  </div>
+
+  <div class="step-card">
+    <span class="step-num">5.1</span>
+    <h4>对比：Form vs ModelForm</h4>
+
+    <div class="compare-box">
+      <div class="bad">
+        <div class="label">普通 Form：手写所有字段</div>
+<pre><span style="color:#a78bfa">class</span> <span style="color:#3b82f6">CircuitForm</span>(forms.Form):
+    circuit_id = forms.<span style="color:#3b82f6">CharField</span>(
+        max_length=<span style="color:#f59e0b">50</span>
+    )
+    provider = forms.<span style="color:#3b82f6">ChoiceField</span>(
+        choices=[
+            (<span style="color:#22d3a7">"CMCC"</span>, <span style="color:#22d3a7">"中国移动"</span>),
+            (<span style="color:#22d3a7">"CTCC"</span>, <span style="color:#22d3a7">"中国电信"</span>),
+            (<span style="color:#22d3a7">"CUCC"</span>, <span style="color:#22d3a7">"中国联通"</span>),
+        ]
+    )
+    bandwidth = forms.<span style="color:#3b82f6">IntegerField</span>()
+    description = forms.<span style="color:#3b82f6">CharField</span>(
+        widget=forms.<span style="color:#3b82f6">Textarea</span>,
+        required=<span style="color:#a78bfa">False</span>
+    )
+    site_type = forms.<span style="color:#3b82f6">ChoiceField</span>(...)
+
+    <span style="color:#475569"># 重复定义 Model 已有的</span>
+    <span style="color:#475569"># 所有字段...</span>
+
+    <span style="color:#a78bfa">def</span> <span style="color:#3b82f6">save</span>(self):
+        <span style="color:#475569"># 还要手写保存逻辑</span>
+        <span style="color:#a78bfa">return</span> Circuit.objects.<span style="color:#3b82f6">create</span>(
+            **self.cleaned_data
+        )</pre>
+      </div>
+      <div class="good">
+        <div class="label">ModelForm：自动从 Model 生成</div>
+<pre><span style="color:#a78bfa">from</span> django <span style="color:#a78bfa">import</span> forms
+<span style="color:#a78bfa">from</span> .models <span style="color:#a78bfa">import</span> Circuit
+
+
+<span style="color:#a78bfa">class</span> <span style="color:#3b82f6">CircuitForm</span>(forms.<span style="color:#eab308">ModelForm</span>):
+    <span style="color:#a78bfa">class</span> <span style="color:#3b82f6">Meta</span>:
+        model = Circuit
+        fields = [
+            <span style="color:#22d3a7">"circuit_id"</span>,
+            <span style="color:#22d3a7">"provider"</span>,
+            <span style="color:#22d3a7">"bandwidth"</span>,
+            <span style="color:#22d3a7">"description"</span>,
+            <span style="color:#22d3a7">"site_type"</span>,
+        ]
+
+
+<span style="color:#475569"># 就这么多。Django 会自动：</span>
+<span style="color:#475569"># ✓ 推导字段类型</span>
+<span style="color:#475569"># ✓ 复用 Model 的验证规则</span>
+<span style="color:#475569"># ✓ 提供 .save() 方法</span>
+<span style="color:#475569"># ✓ 复用 choices</span></pre>
+      </div>
+    </div>
+  </div>
+
+  <div class="step-card">
+    <span class="step-num">5.2</span>
+    <h4>ModelForm 在 View 里的使用</h4>
+
+    <div class="code-block">
+      <div class="code-header">
+        <span class="code-dot r"></span><span class="code-dot y"></span><span class="code-dot g"></span>
+        <span>ModelForm 简化了 View</span>
+      </div>
+<pre><span class="keyword">def</span> <span class="func">circuit_create</span>(request):
+    <span class="keyword">if</span> request.method == <span class="string">"POST"</span>:
+        form = <span class="func">CircuitForm</span>(request.POST)
+        <span class="keyword">if</span> form.<span class="func">is_valid</span>():
+            <span class="comment"># 一行代码：自动创建并保存到数据库</span>
+            <span class="highlight">form.<span class="func">save</span>()</span>
+            <span class="keyword">return</span> <span class="func">redirect</span>(<span class="string">"circuits:list"</span>)
+    <span class="keyword">else</span>:
+        form = <span class="func">CircuitForm</span>()
+    <span class="keyword">return</span> <span class="func">render</span>(request, <span class="string">"circuits/create.html"</span>, {<span class="string">"form"</span>: form})
+
+
+<span class="keyword">def</span> <span class="func">circuit_edit</span>(request, pk):
+    circuit = Circuit.objects.<span class="func">get</span>(pk=pk)
+
+    <span class="keyword">if</span> request.method == <span class="string">"POST"</span>:
+        <span class="comment"># instance=circuit 表示"编辑这个对象"</span>
+        form = <span class="func">CircuitForm</span>(request.POST, <span class="highlight">instance=circuit</span>)
+        <span class="keyword">if</span> form.<span class="func">is_valid</span>():
+            form.<span class="func">save</span>()    <span class="comment"># 自动 UPDATE</span>
+            <span class="keyword">return</span> <span class="func">redirect</span>(<span class="string">"circuits:detail"</span>, pk=pk)
+    <span class="keyword">else</span>:
+        <span class="comment"># GET：用 circuit 的当前值预填表单</span>
+        form = <span class="func">CircuitForm</span>(<span class="highlight">instance=circuit</span>)
+
+    <span class="keyword">return</span> <span class="func">render</span>(request, <span class="string">"circuits/edit.html"</span>, {<span class="string">"form"</span>: form})</pre>
+    </div>
+
+    <div class="analogy">
+      <div class="analogy-title">ModelForm 的两个 .save() 模式</div>
+      <p><strong>没传 instance：</strong> save() 等价于 <code>Circuit.objects.create(**cleaned_data)</code> —— 创建新行<br>
+      <strong>传了 instance：</strong> save() 等价于"更新该 instance 的字段并 .save()" —— UPDATE<br><br>
+      Django 自动判断创建还是更新，你写的代码两个场景几乎一样。这就是 ModelForm 高效的核心原因。</p>
+    </div>
+  </div>
+
+  <div class="step-card">
+    <span class="step-num">5.3</span>
+    <h4>ModelForm 的 Meta 配置</h4>
+
+    <div class="code-block">
+      <div class="code-header">
+        <span class="code-dot r"></span><span class="code-dot y"></span><span class="code-dot g"></span>
+        <span>Meta 选项详解</span>
+      </div>
+<pre><span class="keyword">class</span> <span class="func">CircuitForm</span>(forms.ModelForm):
+    <span class="keyword">class</span> <span class="func">Meta</span>:
+        model = Circuit
+
+        <span class="comment"># 方式 1：白名单——只暴露这些字段</span>
+        fields = [<span class="string">"circuit_id"</span>, <span class="string">"provider"</span>, <span class="string">"bandwidth"</span>]
+
+        <span class="comment"># 方式 2：黑名单——除了这些字段都暴露</span>
+        <span class="comment"># exclude = ["created_at", "updated_at"]</span>
+
+        <span class="comment"># 方式 3：所有字段（不推荐）</span>
+        <span class="comment"># fields = "__all__"</span>
+
+        <span class="comment"># 自定义 widget（HTML 控件类型）</span>
+        widgets = {
+            <span class="string">"description"</span>: forms.<span class="func">Textarea</span>(attrs={<span class="string">"rows"</span>: <span class="number">4</span>}),
+            <span class="string">"bandwidth"</span>: forms.<span class="func">NumberInput</span>(attrs={<span class="string">"step"</span>: <span class="number">100</span>}),
+        }
+
+        <span class="comment"># 自定义 label</span>
+        labels = {
+            <span class="string">"circuit_id"</span>: <span class="string">"电路 ID"</span>,
+            <span class="string">"bandwidth"</span>: <span class="string">"带宽（Mbps）"</span>,
+        }
+
+        <span class="comment"># 自定义错误信息</span>
+        error_messages = {
+            <span class="string">"circuit_id"</span>: {
+                <span class="string">"unique"</span>: <span class="string">"这个电路 ID 已经存在了"</span>,
+                <span class="string">"max_length"</span>: <span class="string">"电路 ID 最多 50 个字符"</span>,
+            }
+        }</pre>
+    </div>
+
+    <div class="warning">
+      <div class="w-title">⚠️ 不要用 fields = "__all__"</div>
+      <p>这相当于"把 Model 所有字段都暴露给用户填"——但有些字段是不应该让用户改的（比如 <code>created_at</code>、<code>is_admin</code>、<code>is_active</code>）。<br><br>
+      <strong>安全惯例：永远显式列出 fields</strong>，让"暴露什么"成为明确的决定，而不是默认全开。这能避免大量"用户改了不该改的字段"导致的安全事故。</p>
+    </div>
+  </div>
+
+  <div class="step-card">
+    <span class="step-num">5.4</span>
+    <h4>ModelForm 也能加自定义验证</h4>
+
+    <p>所有 Form 的验证规则（clean_xxx / clean）在 ModelForm 里照样生效：</p>
+
+    <div class="code-block">
+      <div class="code-header">
+        <span class="code-dot r"></span><span class="code-dot y"></span><span class="code-dot g"></span>
+        <span>ModelForm + 自定义验证</span>
+      </div>
+<pre><span class="keyword">class</span> <span class="func">CircuitForm</span>(forms.ModelForm):
+    <span class="keyword">class</span> <span class="func">Meta</span>:
+        model = Circuit
+        fields = [<span class="string">"circuit_id"</span>, <span class="string">"provider"</span>, <span class="string">"bandwidth"</span>]
+
+    <span class="comment"># 一样可以加自定义字段验证</span>
+    <span class="keyword">def</span> <span class="func">clean_circuit_id</span>(self):
+        cid = self.cleaned_data[<span class="string">"circuit_id"</span>]
+        <span class="keyword">if</span> <span class="keyword">not</span> cid.<span class="func">startswith</span>((<span class="string">"CMCC-"</span>, <span class="string">"CTCC-"</span>, <span class="string">"CUCC-"</span>)):
+            <span class="keyword">raise</span> forms.<span class="func">ValidationError</span>(<span class="string">"前缀不对"</span>)
+        <span class="keyword">return</span> cid
+
+    <span class="comment"># 也可以加跨字段验证</span>
+    <span class="keyword">def</span> <span class="func">clean</span>(self):
+        cleaned = <span class="func">super</span>().<span class="func">clean</span>()
+        <span class="comment"># 业务规则示例：客服中心电路必须 ≥ 1000Mbps</span>
+        <span class="keyword">if</span> cleaned.<span class="func">get</span>(<span class="string">"site_type"</span>) == <span class="string">"kefu"</span>:
+            <span class="keyword">if</span> cleaned.<span class="func">get</span>(<span class="string">"bandwidth"</span>, <span class="number">0</span>) &lt; <span class="number">1000</span>:
+                <span class="keyword">raise</span> forms.<span class="func">ValidationError</span>(<span class="string">"客服中心电路带宽不能低于 1000Mbps"</span>)
+        <span class="keyword">return</span> cleaned</pre>
+    </div>
+  </div>
+</section>
+
+<!-- =================== 模板渲染 =================== -->
+<section class="section reveal">
+  <div class="section-label">Section 06</div>
+  <h2>模板里渲染 Form</h2>
+
+  <p>Form 不只是验证器——它还能<strong>自动生成 HTML</strong>。这部分在前后端分离时不重要，但服务端渲染场景下非常方便。</p>
+
+  <div class="step-card">
+    <span class="step-num">6.1</span>
+    <h4>三种渲染方式</h4>
+
+    <div class="code-block">
+      <div class="code-header">
+        <span class="code-dot r"></span><span class="code-dot y"></span><span class="code-dot g"></span>
+        <span>circuits/templates/circuits/create.html</span>
+      </div>
+<pre><span class="tag">&lt;form</span> <span class="attr">method</span>=<span class="string">"post"</span><span class="tag">&gt;</span>
+    <span class="highlight">{% csrf_token %}</span>           <span class="comment">&lt;!-- 必须有！下一节讲 --&gt;</span>
+
+    <span class="comment">&lt;!-- 方式 1：一次性渲染整个表单（最快，最丑） --&gt;</span>
+    {{ form }}
+
+    <span class="comment">&lt;!-- 方式 2：用段落渲染（稍美） --&gt;</span>
+    {{ form.as_p }}
+
+    <span class="comment">&lt;!-- 方式 3：手动控制每个字段（最灵活，推荐） --&gt;</span>
+    <span class="tag">&lt;div&gt;</span>
+        {{ form.circuit_id.label_tag }}
+        {{ form.circuit_id }}
+        <span class="tag">&lt;span</span> <span class="attr">class</span>=<span class="string">"help"</span><span class="tag">&gt;</span>{{ form.circuit_id.help_text }}<span class="tag">&lt;/span&gt;</span>
+        {% if form.circuit_id.errors %}
+            <span class="tag">&lt;span</span> <span class="attr">class</span>=<span class="string">"error"</span><span class="tag">&gt;</span>{{ form.circuit_id.errors.0 }}<span class="tag">&lt;/span&gt;</span>
+        {% endif %}
+    <span class="tag">&lt;/div&gt;</span>
+
+    <span class="tag">&lt;button</span> <span class="attr">type</span>=<span class="string">"submit"</span><span class="tag">&gt;</span>提交<span class="tag">&lt;/button&gt;</span>
+<span class="tag">&lt;/form&gt;</span></pre>
+    </div>
+  </div>
+
+  <div class="step-card">
+    <span class="step-num">6.2</span>
+    <h4>错误信息的展示</h4>
+
+    <p>当 <code>form.is_valid()</code> 返回 False 时，<code>form.errors</code> 是个字典，模板里这样用：</p>
+
+    <div class="form-preview">
+      <h3>新增电路</h3>
+      <div class="form-row">
+        <label>电路 ID</label>
+        <input type="text" class="err-input" value="cmcc-bj-001">
+        <div class="help-text">格式如 CMCC-BJ-001</div>
+        <div class="err-msg">⚠ 电路 ID 必须全大写</div>
+      </div>
+      <div class="form-row">
+        <label>运营商</label>
+        <select>
+          <option>中国移动</option>
+          <option>中国电信</option>
+        </select>
+      </div>
+      <div class="form-row">
+        <label>带宽（Mbps）</label>
+        <input type="number" class="err-input" value="-100">
+        <div class="err-msg">⚠ 请确保该值大于或等于 1</div>
+      </div>
+      <button class="submit-btn">保存</button>
+    </div>
+
+    <div class="code-block">
+      <div class="code-header">
+        <span class="code-dot r"></span><span class="code-dot y"></span><span class="code-dot g"></span>
+        <span>错误展示模板</span>
+      </div>
+<pre><span class="tag">&lt;form</span> <span class="attr">method</span>=<span class="string">"post"</span><span class="tag">&gt;</span>
+    {% csrf_token %}
+
+    <span class="comment">&lt;!-- 表单级错误（clean() 抛出的，不绑定特定字段）--&gt;</span>
+    {% if form.non_field_errors %}
+        <span class="tag">&lt;ul</span> <span class="attr">class</span>=<span class="string">"errorlist"</span><span class="tag">&gt;</span>
+            {% for error in form.non_field_errors %}
+                <span class="tag">&lt;li&gt;</span>{{ error }}<span class="tag">&lt;/li&gt;</span>
+            {% endfor %}
+        <span class="tag">&lt;/ul&gt;</span>
+    {% endif %}
+
+    <span class="comment">&lt;!-- 各字段及其错误 --&gt;</span>
+    {% for field in form %}
+        <span class="tag">&lt;div</span> <span class="attr">class</span>=<span class="string">"form-row"</span><span class="tag">&gt;</span>
+            {{ field.label_tag }}
+            {{ field }}
+            {% if field.help_text %}
+                <span class="tag">&lt;p</span> <span class="attr">class</span>=<span class="string">"help"</span><span class="tag">&gt;</span>{{ field.help_text }}<span class="tag">&lt;/p&gt;</span>
+            {% endif %}
+            {% if field.errors %}
+                <span class="tag">&lt;p</span> <span class="attr">class</span>=<span class="string">"error"</span><span class="tag">&gt;</span>{{ field.errors.0 }}<span class="tag">&lt;/p&gt;</span>
+            {% endif %}
+        <span class="tag">&lt;/div&gt;</span>
+    {% endfor %}
+
+    <span class="tag">&lt;button</span> <span class="attr">type</span>=<span class="string">"submit"</span><span class="tag">&gt;</span>保存<span class="tag">&lt;/button&gt;</span>
+<span class="tag">&lt;/form&gt;</span></pre>
+    </div>
+  </div>
+</section>
+
+<!-- =================== CSRF =================== -->
+<section class="section reveal">
+  <div class="section-label">Section 07</div>
+  <h2>CSRF：你必须懂的安全机制</h2>
+
+  <p>注意到上面模板里那行 <code class="inline">{% csrf_token %}</code> 了吗？这是 Django 默认开启的 <strong>CSRF 防护</strong>。漏了它你的 POST 请求会被拒绝（403 Forbidden）。</p>
+
+  <div class="term-card">
+    <div class="term-name">CSRF（Cross-Site Request Forgery）</div>
+    <div class="term-en">跨站请求伪造</div>
+    <div class="term-def">一种攻击方式：诱导<strong>已登录</strong>的用户在不知情的情况下，向你的网站发送恶意请求。比如用户登录了银行网站，又访问了恶意网站，恶意网站偷偷向银行发"转账给我"的 POST 请求——浏览器会自动带上银行的 Cookie，请求看起来跟用户主动操作没区别。</div>
+  </div>
+
+  <div class="step-card">
+    <span class="step-num">7.1</span>
+    <h4>攻击场景演示</h4>
+
+    <div class="code-block">
+      <div class="code-header">
+        <span class="code-dot r"></span><span class="code-dot y"></span><span class="code-dot g"></span>
+        <span>CSRF 攻击的典型流程</span>
+      </div>
+<pre><span class="comment"># ① 用户登录了你的运维平台 platform.company.com</span>
+<span class="comment">#    浏览器保存了 sessionid Cookie</span>
+
+<span class="comment"># ② 用户去了恶意网站 evil.com（钓鱼链接、邪恶论坛）</span>
+
+<span class="comment"># ③ 恶意网站的页面里藏着这段 HTML：</span>
+<span class="tag">&lt;form</span> <span class="attr">action</span>=<span class="string">"https://platform.company.com/api/circuits/create/"</span>
+      <span class="attr">method</span>=<span class="string">"POST"</span>
+      <span class="attr">id</span>=<span class="string">"evil-form"</span><span class="tag">&gt;</span>
+    <span class="tag">&lt;input</span> <span class="attr">name</span>=<span class="string">"circuit_id"</span> <span class="attr">value</span>=<span class="string">"PWNED-001"</span><span class="tag">&gt;</span>
+    <span class="tag">&lt;input</span> <span class="attr">name</span>=<span class="string">"bandwidth"</span> <span class="attr">value</span>=<span class="string">"999999"</span><span class="tag">&gt;</span>
+<span class="tag">&lt;/form&gt;</span>
+<span class="tag">&lt;script&gt;</span>document.<span class="func">getElementById</span>(<span class="string">"evil-form"</span>).<span class="func">submit</span>();<span class="tag">&lt;/script&gt;</span>
+
+<span class="comment"># ④ 浏览器自动提交表单到 platform.company.com</span>
+<span class="comment">#    浏览器自动带上 sessionid Cookie</span>
+<span class="comment">#    服务器看：嗯，认证通过，是这个用户登录的，处理请求！</span>
+
+<span class="comment"># ⑤ 恶意脏数据成功写入！用户毫不知情</span></pre>
+    </div>
+  </div>
+
+  <div class="step-card">
+    <span class="step-num">7.2</span>
+    <h4>Django 的 CSRF 防御</h4>
+
+    <p>Django 给每个表单生成一个<strong>随机 token</strong>，提交时必须带上：</p>
+
+    <div class="code-block">
+      <div class="code-header">
+        <span class="code-dot r"></span><span class="code-dot y"></span><span class="code-dot g"></span>
+        <span>CSRF 防御机制</span>
+      </div>
+<pre><span class="comment"># 1. 用户访问页面时，Django 在 HTML 里塞一个隐藏字段：</span>
+<span class="tag">&lt;input</span> <span class="attr">type</span>=<span class="string">"hidden"</span>
+       <span class="attr">name</span>=<span class="string">"csrfmiddlewaretoken"</span>
+       <span class="attr">value</span>=<span class="string">"abc123def456..."</span><span class="tag">&gt;</span>
+
+<span class="comment"># 同时也写入一个名为 csrftoken 的 Cookie</span>
+
+<span class="comment"># 2. 用户提交表单时，浏览器自动同时携带：</span>
+<span class="comment">#    - 表单里的 csrfmiddlewaretoken 字段</span>
+<span class="comment">#    - csrftoken Cookie</span>
+
+<span class="comment"># 3. Django 中间件检查：两者必须匹配</span>
+<span class="comment">#    - 自家页面提交：能匹配 ✓</span>
+<span class="comment">#    - 恶意网站提交：拿不到 csrftoken Cookie ✗</span>
+<span class="comment">#                    → 403 Forbidden</span></pre>
+    </div>
+
+    <div class="analogy">
+      <div class="analogy-title">为什么这能防御？</div>
+      <p>关键在于<strong>同源策略</strong>——浏览器不允许 evil.com 的 JavaScript 读取 platform.company.com 的 Cookie。所以恶意网站<strong>能让浏览器自动带 Cookie</strong>（这是浏览器自动的），但<strong>读不到 csrftoken 这个值</strong>，也就没法写到表单里。两者不匹配 → Django 拒绝。<br><br>
+      <strong>正常表单</strong>：模板里 <code>{% csrf_token %}</code> 渲染时把 token 写到表单，提交时和 Cookie 匹配 → 通过。</p>
+    </div>
+  </div>
+
+  <div class="step-card">
+    <span class="step-num">7.3</span>
+    <h4>三种使用场景</h4>
+
+    <div class="code-block">
+      <div class="code-header">
+        <span class="code-dot r"></span><span class="code-dot y"></span><span class="code-dot g"></span>
+        <span>三种 CSRF 处理</span>
+      </div>
+<pre><span class="comment"># ===== 场景 1：传统 HTML 表单 =====</span>
+<span class="comment"># 模板里加 {% csrf_token %} 即可</span>
+
+<span class="tag">&lt;form</span> <span class="attr">method</span>=<span class="string">"post"</span><span class="tag">&gt;</span>
+    <span class="highlight">{% csrf_token %}</span>     <span class="comment">&lt;!-- ← 这一行 --&gt;</span>
+    {{ form.as_p }}
+    <span class="tag">&lt;button&gt;</span>提交<span class="tag">&lt;/button&gt;</span>
+<span class="tag">&lt;/form&gt;</span>
+
+
+<span class="comment"># ===== 场景 2：JavaScript / fetch 调 API =====</span>
+<span class="comment"># 前端要从 Cookie 里读 csrftoken，放到请求头里</span>
+
+<span class="keyword">function</span> <span class="func">getCookie</span>(name) {
+    <span class="comment">// 从 document.cookie 读取</span>
+    <span class="keyword">const</span> match = document.cookie.<span class="func">match</span>(<span class="func">RegExp</span>(<span class="string">'csrftoken=([^;]+)'</span>));
+    <span class="keyword">return</span> match ? match[<span class="number">1</span>] : <span class="keyword">null</span>;
+}
+
+<span class="func">fetch</span>(<span class="string">"/api/circuits/create/"</span>, {
+    method: <span class="string">"POST"</span>,
+    headers: {
+        <span class="string">"X-CSRFToken"</span>: <span class="func">getCookie</span>(<span class="string">"csrftoken"</span>),  <span class="comment">// ← 关键</span>
+        <span class="string">"Content-Type"</span>: <span class="string">"application/json"</span>,
+    },
+    body: <span class="func">JSON</span>.<span class="func">stringify</span>(data),
+});
+
+
+<span class="comment"># ===== 场景 3：纯 API（前后端分离）=====</span>
+<span class="comment"># 用 Token 认证（JWT/SessionToken）替代 Session+CSRF</span>
+<span class="comment"># 第 8 章 DRF 章节会详细讲</span></pre>
+    </div>
+
+    <div class="warning">
+      <div class="w-title">⚠️ Cursor 调试 API 时的常见坑</div>
+      <p>在 Cursor 里用 REST Client 插件、Postman 测 POST 接口，<strong>容易因为没设 CSRF token 直接 403</strong>。<br><br>
+      解决方法：<br>
+      ① 第 8 章 DRF 用 Token / JWT 认证后，CSRF 默认豁免<br>
+      ② 临时调试可以在 View 上加 <code>@csrf_exempt</code> 装饰器（生产别用！）<br>
+      ③ 测试时手动从浏览器 Cookies 复制 csrftoken 设置到请求头</p>
+    </div>
+  </div>
+</section>
+
+<!-- =================== Validator 复用 =================== -->
+<section class="section reveal">
+  <div class="section-label">Section 08</div>
+  <h2>自定义 Validator：复用验证逻辑</h2>
+
+  <p>如果一段验证逻辑<strong>多个字段、多个表单都要用</strong>，写在 clean_xxx 里就重复了——封装成 Validator：</p>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-dot r"></span><span class="code-dot y"></span><span class="code-dot g"></span>
+      <span>circuits/validators.py（新建文件）</span>
+    </div>
+<pre><span class="keyword">from</span> django.core.exceptions <span class="keyword">import</span> ValidationError
+<span class="keyword">import</span> re
+
+
+<span class="keyword">def</span> <span class="func">validate_circuit_id_format</span>(value):
+    <span class="string">"""验证电路 ID 格式：必须是 XXXX-XX-NNN 形式"""</span>
+    pattern = <span class="string">r"^(CMCC|CTCC|CUCC)-[A-Z]{2}-\d{3}$"</span>
+    <span class="keyword">if</span> <span class="keyword">not</span> re.<span class="func">match</span>(pattern, value):
+        <span class="keyword">raise</span> <span class="func">ValidationError</span>(
+            <span class="string">f"电路 ID 格式错误：'{value}'，应该形如 CMCC-BJ-001"</span>,
+            code=<span class="string">"invalid_circuit_id"</span>,
+        )
+
+
+<span class="keyword">def</span> <span class="func">validate_bandwidth_step</span>(value):
+    <span class="string">"""带宽必须是 100 的整数倍"""</span>
+    <span class="keyword">if</span> value % <span class="number">100</span> != <span class="number">0</span>:
+        <span class="keyword">raise</span> <span class="func">ValidationError</span>(
+            <span class="string">f"带宽必须是 100 的整数倍，输入了 {value}"</span>
+        )</pre>
+  </div>
+
+  <p>然后<strong>在任何地方都可以挂载</strong>它：</p>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-dot r"></span><span class="code-dot y"></span><span class="code-dot g"></span>
+      <span>三处使用同一个 validator</span>
+    </div>
+<pre><span class="comment"># ===== 用法 1：挂在 Form 字段上 =====</span>
+<span class="keyword">from</span> .validators <span class="keyword">import</span> validate_circuit_id_format
+
+<span class="keyword">class</span> <span class="func">CircuitForm</span>(forms.Form):
+    circuit_id = forms.<span class="func">CharField</span>(
+        validators=[<span class="highlight">validate_circuit_id_format</span>]
+    )
+
+
+<span class="comment"># ===== 用法 2：挂在 Model 字段上 =====</span>
+<span class="keyword">class</span> <span class="func">Circuit</span>(models.Model):
+    circuit_id = models.<span class="func">CharField</span>(
+        max_length=<span class="number">50</span>,
+        unique=<span class="keyword">True</span>,
+        validators=[<span class="highlight">validate_circuit_id_format</span>],
+    )
+
+
+<span class="comment"># ===== 用法 3：直接在代码里调用 =====</span>
+<span class="keyword">from</span> .validators <span class="keyword">import</span> validate_circuit_id_format
+<span class="keyword">try</span>:
+    <span class="func">validate_circuit_id_format</span>(<span class="string">"BAD-INPUT"</span>)
+<span class="keyword">except</span> ValidationError <span class="keyword">as</span> e:
+    <span class="func">print</span>(e.messages)</pre>
+  </div>
+
+  <div class="analogy">
+    <div class="analogy-title">封装 Validator 的核心收益</div>
+    <p>Form / ModelForm / DRF Serializer 都能用同一个 validator——<strong>规则定义一次，到处生效</strong>。当你将来上 DRF 时，所有的 Form validator 几乎可以直接复用，省下大量重复代码。这也是为什么 Django 把 validator 设计成独立模块的原因。</p>
+  </div>
+</section>
+
+<!-- =================== 动手练习 =================== -->
+<section class="section reveal">
+  <div class="section-label">动手实践</div>
+  <h2>巩固练习</h2>
+
+  <div class="practice">
+    <div class="practice-badge">🧪 练习 1 · 必做</div>
+    <h4>写一个完整的 CircuitForm</h4>
+    <ol>
+      <li>新建 <code>circuits/forms.py</code>，写一个 <code>CircuitForm(forms.ModelForm)</code></li>
+      <li>fields 包含：circuit_id / provider / bandwidth / site_type / description</li>
+      <li>给 widgets 配置：description 用 Textarea</li>
+      <li>添加 <code>clean_circuit_id</code>：验证格式（CMCC-XX-NNN）</li>
+      <li>添加 <code>clean</code>：客服中心电路必须 ≥ 1000Mbps</li>
+      <li>在 View 里写 <code>circuit_create</code>，处理 GET 和 POST</li>
+      <li>写对应的 create.html 模板，记得 <code>{% csrf_token %}</code></li>
+    </ol>
+  </div>
+
+  <div class="practice">
+    <div class="practice-badge">🧪 练习 2</div>
+    <h4>故意提交错误数据，观察行为</h4>
+    <ol>
+      <li>启动服务器：<code>python manage.py runserver 8001</code></li>
+      <li>打开新增电路页面 <code>/api/circuits/create/</code></li>
+      <li>故意填错（每次都试不同的错误）：
+        <ul>
+          <li>circuit_id 留空 → 看必填错误</li>
+          <li>circuit_id 填 "abc" → 看格式错误</li>
+          <li>bandwidth 填 -100 → 看范围错误</li>
+          <li>bandwidth 填 "abc" → 看类型错误</li>
+          <li>site_type 选客服中心，bandwidth 填 500 → 看跨字段错误</li>
+        </ul>
+      </li>
+      <li>每次提交后观察：表单里之前填的值<strong>是否保留</strong>？错误信息<strong>显示在哪里</strong>？</li>
+    </ol>
+  </div>
+
+  <div class="practice">
+    <div class="practice-badge">🧪 练习 3 · 实战场景</div>
+    <h4>实现"流量查询"表单</h4>
+    <ol>
+      <li>定义 <code>TrafficQueryForm(forms.Form)</code>（不是 ModelForm，因为不绑定 Model）</li>
+      <li>字段：circuit_id / start_date / end_date / resolution（1min/5min/1hour）</li>
+      <li>跨字段验证：start ≤ end，且 1min 精度时跨度 ≤ 7 天</li>
+      <li>在 View 里：用这个 Form 验证查询参数（注意：查询用 GET，所以要写 <code>TrafficQueryForm(request.GET)</code>）</li>
+      <li>验证通过后从 cleaned_data 取参数去查数据库（暂时用假数据返回）</li>
+    </ol>
+  </div>
+
+  <div class="practice">
+    <div class="practice-badge">🧪 练习 4 · 进阶</div>
+    <h4>封装一个 Validator 并复用</h4>
+    <ol>
+      <li>创建 <code>circuits/validators.py</code></li>
+      <li>写 <code>validate_circuit_id_format(value)</code>，用正则验证格式</li>
+      <li>同时挂载到三个地方：① ModelForm 的字段 ② Model 的字段 ③ 一个独立的 admin action 里手动调用</li>
+      <li>验证：在 Admin 后台、ModelForm 表单、shell 里都试一下，确认错误信息一致</li>
+    </ol>
+  </div>
+
+  <div class="practice">
+    <div class="practice-badge">🎯 思考题</div>
+    <h4>验证之外的思考</h4>
+    <ol>
+      <li>你现在的 Python 脚本 v5.1.0 从 Zabbix 拿数据 → 写入 Supabase。这个流程里<strong>需要数据验证吗？</strong>哪些数据可以不信任？（提示：Zabbix 返回的 value 可能是 None / 字符串 / 异常值）</li>
+      <li>你打算在 Django Model 里加 validators，但现有 Supabase 表是 <code>managed = False</code>——validators 在 ORM 里还能生效吗？（答：能，validators 不依赖迁移）</li>
+      <li>"前端 React 已经做了同样的验证，后端是不是可以省了？" 你怎么回答这个观点？</li>
+      <li>第 8 章 DRF 的 Serializer 验证机制和 Form 几乎完全一样——回头再看 Form，相当于已经学了一半 DRF。这个观察对吗？</li>
+    </ol>
+  </div>
+</section>
+
+<!-- =================== 本章小结 =================== -->
+<section class="section reveal">
+  <div class="section-label">小结</div>
+  <h2>你现在掌握了什么</h2>
+
+  <ul style="list-style:none; padding:0; margin:1rem 0;">
+    <li style="background:var(--bg-card); border:1px solid var(--border); border-left:3px solid var(--accent-orange); padding:12px 16px; margin-bottom:10px; border-radius:8px;">✓ 后端开发的<strong>核心安全意识</strong>：永远不要相信用户输入</li>
+    <li style="background:var(--bg-card); border:1px solid var(--border); border-left:3px solid var(--accent-orange); padding:12px 16px; margin-bottom:10px; border-radius:8px;">✓ 6 类常见安全 / 数据风险（SQL 注入、XSS、CSRF、脏数据、规则违背、重复提交）</li>
+    <li style="background:var(--bg-card); border:1px solid var(--border); border-left:3px solid var(--accent-orange); padding:12px 16px; margin-bottom:10px; border-radius:8px;">✓ Form 的本质：数据契约 + 验证器（不只是表单）</li>
+    <li style="background:var(--bg-card); border:1px solid var(--border); border-left:3px solid var(--accent-orange); padding:12px 16px; margin-bottom:10px; border-radius:8px;">✓ <code>is_valid()</code> / <code>cleaned_data</code> / <code>errors</code> 三件套</li>
+    <li style="background:var(--bg-card); border:1px solid var(--border); border-left:3px solid var(--accent-orange); padding:12px 16px; margin-bottom:10px; border-radius:8px;">✓ Form 字段类型速查（13 种常用类型）</li>
+    <li style="background:var(--bg-card); border:1px solid var(--border); border-left:3px solid var(--accent-orange); padding:12px 16px; margin-bottom:10px; border-radius:8px;">✓ 三层验证机制：内置验证 → <code>clean_字段</code> → <code>clean()</code> 跨字段</li>
+    <li style="background:var(--bg-card); border:1px solid var(--border); border-left:3px solid var(--accent-orange); padding:12px 16px; margin-bottom:10px; border-radius:8px;">✓ <strong>ModelForm</strong> 自动从 Model 生成表单（生产中 90% 场景用它）</li>
+    <li style="background:var(--bg-card); border:1px solid var(--border); border-left:3px solid var(--accent-orange); padding:12px 16px; margin-bottom:10px; border-radius:8px;">✓ <code>form.save()</code> 创建 vs <code>form.save() with instance</code> 更新</li>
+    <li style="background:var(--bg-card); border:1px solid var(--border); border-left:3px solid var(--accent-orange); padding:12px 16px; margin-bottom:10px; border-radius:8px;">✓ 模板里渲染 Form 和错误信息</li>
+    <li style="background:var(--bg-card); border:1px solid var(--border); border-left:3px solid var(--accent-orange); padding:12px 16px; margin-bottom:10px; border-radius:8px;">✓ <strong>CSRF 攻击原理 + Django 防御机制</strong>（理解原理比会用更重要）</li>
+    <li style="background:var(--bg-card); border:1px solid var(--border); border-left:3px solid var(--accent-orange); padding:12px 16px; margin-bottom:10px; border-radius:8px;">✓ 自定义 Validator，跨 Form / Model / 代码三处复用</li>
+  </ul>
+
+  <div class="analogy">
+    <div class="analogy-title">阶段性盘点</div>
+    <p>到第 7 章，传统 Django 开发的全部核心都讲完了：<br><br>
+    ✅ ch2 环境 → ✅ ch3 路由 → ✅ ch4 视图模板 → ✅ ch5 Model & ORM → ✅ ch6 Admin → ✅ ch7 Form 验证<br><br>
+    现在你有完整的能力做一个<strong>传统服务端渲染网站</strong>。<br><br>
+    但你的运维平台未来要用 React 做前端——这意味着 Django 不再渲染 HTML，而是<strong>提供 JSON API</strong>。从下一章开始，我们进入<strong>前后端分离的世界</strong>：Django REST Framework。</p>
+  </div>
+
+  <div class="analogy">
+    <div class="analogy-title">下一章预告：Django REST Framework（DRF）</div>
+    <p><strong>第 8 章重头戏</strong>——你的运维平台真正用得上的部分：<br>
+    • 为什么需要 DRF？原生 Django 不能做 JSON API 吗？<br>
+    • <strong>Serializer</strong>：本章 Form 的"升级版"（API 世界的验证器 + 序列化器）<br>
+    • APIView 类视图：基于 HTTP 方法的处理（get / post / put / delete）<br>
+    • ViewSet + Router：5 行代码生成完整 RESTful API<br>
+    • 认证（Authentication）vs 鉴权（Permission）<br>
+    • Token 认证 / JWT 实战<br>
+    • 分页、过滤、排序、搜索的标准方案<br><br>
+    完成第 8 章后，你的 Django 后端就<strong>具备给 React 提供生产级 API</strong> 的能力了。</p>
+  </div>
+</section>
+
+</main>
+
+<script>
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) entry.target.classList.add('visible');
+    });
+  }, { threshold: 0.1 });
+  document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+</script>
+
+</body>
+</html>

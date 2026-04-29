@@ -1,0 +1,2160 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>第8章 · Django REST Framework</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500;700;900&family=JetBrains+Mono:wght@400;500;600&family=Playfair+Display:wght@700;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg-primary: #0a0e17;
+    --bg-secondary: #111827;
+    --bg-card: #1a2235;
+    --bg-code: #0d1320;
+    --accent-green: #22d3a7;
+    --accent-blue: #3b82f6;
+    --accent-purple: #a78bfa;
+    --accent-orange: #f59e0b;
+    --accent-pink: #f472b6;
+    --accent-red: #ef4444;
+    --accent-cyan: #06b6d4;
+    --accent-yellow: #eab308;
+    --text-primary: #e2e8f0;
+    --text-secondary: #94a3b8;
+    --text-dim: #64748b;
+    --border: #1e293b;
+
+    /* DRF 配色 */
+    --drf-red: #a30000;
+    --drf-blue: #197086;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+
+  body {
+    font-family: 'Noto Sans SC', sans-serif;
+    background: var(--bg-primary);
+    color: var(--text-primary);
+    line-height: 1.8;
+    font-size: 16px;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* ===== HERO ===== */
+  .hero {
+    position: relative;
+    min-height: 55vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    background: radial-gradient(ellipse at 30% 50%, #a3000020 0%, transparent 60%),
+                radial-gradient(ellipse at 70% 30%, #19708620 0%, transparent 60%),
+                var(--bg-primary);
+  }
+
+  .hero::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background-image:
+      repeating-linear-gradient(90deg, #19708606 0px, transparent 1px, transparent 80px),
+      repeating-linear-gradient(0deg, #19708606 0px, transparent 1px, transparent 80px);
+    animation: gridPulse 8s ease-in-out infinite;
+  }
+
+  @keyframes gridPulse {
+    0%, 100% { opacity: 0.3; }
+    50% { opacity: 0.7; }
+  }
+
+  .hero-content {
+    text-align: center;
+    z-index: 1;
+    padding: 2rem;
+    animation: fadeUp 1s ease-out;
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(30px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .hero-badge {
+    display: inline-block;
+    padding: 6px 18px;
+    border-radius: 100px;
+    background: var(--drf-red);
+    color: white;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-bottom: 1.5rem;
+  }
+
+  .hero h1{
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(2.2rem, 5vw, 3.8rem);
+    font-weight: 900;
+    line-height: 1.15;
+    margin-bottom: 1rem;
+    background: linear-gradient(135deg, var(--drf-red), var(--accent-pink), var(--drf-blue));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .hero p {
+    font-size: 1.1rem;
+    color: var(--text-secondary);
+    max-width: 650px;
+    margin: 0 auto;
+  }
+
+  .container {
+    max-width: 920px;
+    margin: 0 auto;
+    padding: 0 1.5rem 6rem;
+  }
+
+  .section {
+    margin-top: 4rem;
+    animation: fadeUp 0.6s ease-out both;
+  }
+
+  .section-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--drf-blue);
+    margin-bottom: 1rem;
+  }
+
+  .section-label::before {
+    content: '';
+    width: 24px;
+    height: 2px;
+    background: var(--drf-blue);
+  }
+
+  .section h2 {
+    font-size: 1.85rem;
+    font-weight: 900;
+    margin-bottom: 1.5rem;
+    color: var(--text-primary);
+  }
+
+  .section h3 {
+    font-size: 1.25rem;
+    font-weight: 700;
+    margin: 2rem 0 1rem;
+    color: var(--accent-cyan);
+  }
+
+  .section h4 {
+    font-size: 1.05rem;
+    font-weight: 600;
+    margin: 1.5rem 0 0.75rem;
+    color: var(--accent-green);
+  }
+
+  .section p {
+    color: var(--text-secondary);
+    margin-bottom: 1rem;
+    font-weight: 300;
+  }
+
+  .section p strong {
+    color: var(--text-primary);
+    font-weight: 500;
+  }
+
+  code.inline {
+    font-family: 'JetBrains Mono', monospace;
+    background: var(--bg-code);
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-size: 0.85em;
+    color: var(--accent-orange);
+    border: 1px solid var(--border);
+  }
+
+  /* ===== CODE BLOCK ===== */
+  .code-block {
+    background: var(--bg-code);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    margin: 1.5rem 0;
+    overflow: hidden;
+  }
+
+  .code-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 16px;
+    background: #0a0f1a;
+    border-bottom: 1px solid var(--border);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.75rem;
+    color: var(--text-dim);
+  }
+
+  .code-dot { width: 10px; height: 10px; border-radius: 50%; }
+  .code-dot.r { background: #ef4444; }
+  .code-dot.y { background: #f59e0b; }
+  .code-dot.g { background: #22c55e; }
+
+  .code-block pre {
+    padding: 1.25rem 1.5rem;
+    overflow-x: auto;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.82rem;
+    line-height: 1.75;
+    color: var(--text-secondary);
+  }
+
+  .code-block pre .comment { color: #475569; font-style: italic; }
+  .code-block pre .keyword { color: var(--accent-purple); }
+  .code-block pre .string { color: var(--accent-green); }
+  .code-block pre .func { color: var(--accent-blue); }
+  .code-block pre .number { color: var(--accent-orange); }
+  .code-block pre .highlight { color: var(--accent-yellow); font-weight: 600; background: #eab30815; padding: 0 4px; border-radius: 3px; }
+  .code-block pre .prompt { color: var(--accent-green); font-weight: 600; }
+  .code-block pre .output { color: var(--text-dim); }
+  .code-block pre .success { color: var(--accent-green); font-weight: 600; }
+  .code-block pre .error { color: var(--accent-red); font-weight: 600; }
+  .code-block pre .header-name { color: var(--accent-cyan); }
+  .code-block pre .status { color: var(--accent-orange); font-weight: 600; }
+  .code-block pre .method { color: var(--accent-pink); font-weight: 600; }
+
+  /* ===== ANALOGY ===== */
+  .analogy {
+    background: linear-gradient(135deg, #19708615, #a3000010);
+    border: 1px solid #19708630;
+    border-radius: 14px;
+    padding: 1.5rem 1.75rem;
+    margin: 1.5rem 0;
+    position: relative;
+  }
+
+  .analogy::before {
+    content: '💡';
+    position: absolute;
+    top: -12px;
+    left: 20px;
+    font-size: 22px;
+    background: var(--bg-primary);
+    padding: 0 8px;
+  }
+
+  .analogy .analogy-title {
+    font-weight: 700;
+    font-size: 0.9rem;
+    color: var(--drf-blue);
+    margin-bottom: 8px;
+  }
+
+  .analogy p { font-size: 0.92rem; }
+
+  /* ===== WARNING ===== */
+  .warning {
+    background: linear-gradient(135deg, #f59e0b08, #ef444408);
+    border: 1px solid #f59e0b30;
+    border-radius: 14px;
+    padding: 1.25rem 1.5rem;
+    margin: 1.25rem 0;
+    border-left: 3px solid var(--accent-orange);
+  }
+
+  .warning .w-title {
+    font-weight: 700;
+    font-size: 0.88rem;
+    color: var(--accent-orange);
+    margin-bottom: 6px;
+  }
+
+  .warning p { font-size: 0.88rem; margin-bottom: 0; }
+
+  /* ===== TERM CARD ===== */
+  .term-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--accent-purple);
+    border-radius: 10px;
+    padding: 1.25rem 1.5rem;
+    margin: 1.25rem 0;
+  }
+
+  .term-card .term-name {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: var(--accent-purple);
+    margin-bottom: 4px;
+  }
+
+  .term-card .term-en {
+    font-size: 0.75rem;
+    color: var(--text-dim);
+    margin-bottom: 8px;
+  }
+
+  .term-card .term-def {
+    color: var(--text-secondary);
+    font-size: 0.92rem;
+    line-height: 1.7;
+  }
+
+  /* ===== STEP CARD ===== */
+  .step-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 1.75rem;
+    margin: 1.5rem 0;
+    position: relative;
+    border-left: 4px solid var(--drf-blue);
+  }
+
+  .step-card .step-num {
+    position: absolute;
+    top: -14px;
+    left: 20px;
+    background: var(--drf-blue);
+    color: white;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.78rem;
+    font-weight: 700;
+    padding: 4px 14px;
+    border-radius: 6px;
+    letter-spacing: 1px;
+  }
+
+  .step-card h4 {
+    margin-top: 0.25rem;
+    color: var(--text-primary);
+    font-size: 1.2rem;
+  }
+
+  /* ===== DATA TABLE ===== */
+  .data-table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    margin: 1.5rem 0;
+    border-radius: 12px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    font-size: 0.88rem;
+  }
+
+  .data-table th {
+    background: var(--bg-card);
+    padding: 12px 16px;
+    font-weight: 700;
+    color: var(--text-primary);
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+    font-size: 0.82rem;
+  }
+
+  .data-table td {
+    padding: 10px 16px;
+    color: var(--text-secondary);
+    border-bottom: 1px solid var(--border);
+    background: var(--bg-secondary);
+  }
+
+  .data-table td code {
+    font-family: 'JetBrains Mono', monospace;
+    background: var(--bg-code);
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-size: 0.82em;
+    color: var(--accent-orange);
+  }
+
+  .data-table tr:last-child td { border-bottom: none; }
+
+  /* ===== COMPARE BOX ===== */
+  .compare-box {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+    margin: 1.5rem 0;
+  }
+
+  .compare-box > div {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.2rem;
+  }
+
+  .compare-box .bad { border-left: 3px solid var(--accent-red); }
+  .compare-box .good { border-left: 3px solid var(--accent-green); }
+  .compare-box .left { border-left: 3px solid var(--accent-blue); }
+  .compare-box .right { border-left: 3px solid var(--drf-red); }
+
+  .compare-box .label {
+    font-size: 0.78rem;
+    font-weight: 700;
+    margin-bottom: 8px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+
+  .compare-box .bad .label { color: var(--accent-red); }
+  .compare-box .good .label { color: var(--accent-green); }
+  .compare-box .left .label { color: var(--accent-blue); }
+  .compare-box .right .label { color: var(--drf-red); }
+
+  .compare-box pre {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.74rem;
+    color: var(--text-secondary);
+    line-height: 1.6;
+    overflow-x: auto;
+  }
+
+  /* ===== FLOW DIAGRAM ===== */
+  .flow-diagram {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 2rem 1.5rem;
+    margin: 1.5rem 0;
+    overflow-x: auto;
+  }
+
+  .flow-diagram svg { width: 100%; min-width: 700px; height: auto; }
+
+  /* ===== DRF BROWSABLE API MOCKUP ===== */
+  .drf-mockup {
+    background: white;
+    color: #333;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+    margin: 1.5rem 0;
+    font-family: -apple-system, "Segoe UI", Arial, sans-serif;
+    font-size: 0.85rem;
+  }
+
+  .drf-header {
+    background: var(--drf-red);
+    color: white;
+    padding: 12px 20px;
+    font-weight: 700;
+    font-size: 0.95rem;
+  }
+
+  .drf-nav {
+    background: #f5f5f5;
+    padding: 8px 20px;
+    border-bottom: 1px solid #e5e5e5;
+    font-size: 0.78rem;
+    color: #666;
+  }
+
+  .drf-nav a { color: var(--drf-blue); text-decoration: none; }
+
+  .drf-content {
+    padding: 16px 20px;
+  }
+
+  .drf-content h1 {
+    color: #333;
+    font-size: 1.2rem;
+    margin-bottom: 0.5rem;
+  }
+
+  .drf-meta {
+    background: #f9f9f9;
+    border: 1px solid #e5e5e5;
+    border-radius: 4px;
+    padding: 8px 12px;
+    font-size: 0.78rem;
+    color: #666;
+    margin-bottom: 1rem;
+  }
+
+  .drf-meta strong { color: #333; }
+
+  .drf-json {
+    background: #2d2d2d;
+    color: #d4d4d4;
+    padding: 12px 16px;
+    border-radius: 6px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.78rem;
+    line-height: 1.6;
+    overflow-x: auto;
+  }
+
+  .drf-json .k { color: #9cdcfe; }
+  .drf-json .s { color: #ce9178; }
+  .drf-json .n { color: #b5cea8; }
+  .drf-json .b { color: #569cd6; }
+
+  .drf-buttons {
+    margin-top: 1rem;
+    display: flex;
+    gap: 8px;
+  }
+
+  .drf-btn {
+    background: var(--drf-red);
+    color: white;
+    border: none;
+    padding: 6px 14px;
+    border-radius: 4px;
+    font-size: 0.78rem;
+    cursor: pointer;
+    font-weight: 600;
+  }
+
+  .drf-btn-secondary {
+    background: white;
+    color: #333;
+    border: 1px solid #ccc;
+  }
+
+  /* ===== PRACTICE ===== */
+  .practice {
+    background: var(--bg-card);
+    border: 1px solid var(--accent-orange);
+    border-radius: 14px;
+    padding: 1.75rem;
+    margin: 2rem 0;
+  }
+
+  .practice .practice-badge {
+    display: inline-block;
+    padding: 3px 12px;
+    border-radius: 6px;
+    background: var(--accent-orange);
+    color: var(--bg-primary);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    margin-bottom: 1rem;
+  }
+
+  .practice h4 {
+    font-size: 1.1rem;
+    margin-bottom: 0.75rem;
+    color: var(--text-primary);
+    margin-top: 0;
+  }
+
+  .practice ol, .practice ul {
+    padding-left: 1.5rem;
+    color: var(--text-secondary);
+    font-size: 0.92rem;
+  }
+
+  .practice li { margin-bottom: 0.5rem; }
+
+  /* ===== FEATURE GRID ===== */
+  .feature-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 1rem;
+    margin: 1.5rem 0;
+  }
+
+  .feature-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.25rem;
+    text-align: center;
+  }
+
+  .feature-card .f-icon {
+    font-size: 1.8rem;
+    margin-bottom: 8px;
+  }
+
+  .feature-card .f-title {
+    font-size: 0.92rem;
+    font-weight: 700;
+    color: var(--text-primary);
+    margin-bottom: 4px;
+  }
+
+  .feature-card .f-desc {
+    font-size: 0.78rem;
+    color: var(--text-dim);
+    line-height: 1.5;
+  }
+
+  /* ===== EVOLUTION TIMELINE ===== */
+  .evolution {
+    margin: 2rem 0;
+    position: relative;
+    padding-left: 2.5rem;
+    border-left: 2px solid var(--drf-blue);
+  }
+
+  .evo-step {
+    position: relative;
+    margin-bottom: 1.5rem;
+    padding-left: 1rem;
+  }
+
+  .evo-step::before {
+    content: '';
+    position: absolute;
+    left: -2.4rem;
+    top: 0.4rem;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: var(--drf-blue);
+    border: 3px solid var(--bg-primary);
+  }
+
+  .evo-step .evo-tag {
+    display: inline-block;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: var(--drf-blue);
+    background: #19708620;
+    padding: 2px 10px;
+    border-radius: 4px;
+    margin-bottom: 4px;
+  }
+
+  .evo-step .evo-title {
+    font-weight: 700;
+    color: var(--text-primary);
+    margin-bottom: 4px;
+  }
+
+  .evo-step .evo-desc {
+    font-size: 0.85rem;
+    color: var(--text-secondary);
+    line-height: 1.6;
+  }
+
+  /* ===== REVEAL ===== */
+  .reveal {
+    opacity: 0;
+    transform: translateY(20px);
+    transition: opacity 0.6s ease, transform 0.6s ease;
+  }
+  .reveal.visible { opacity: 1; transform: translateY(0); }
+
+  @media (max-width: 768px) {
+    .compare-box { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<!-- =================== HERO =================== -->
+<header class="hero">
+  <div class="hero-content">
+    <div class="hero-badge">Chapter 08 · DRF</div>
+    <h1>Django REST Framework<br>给前端提供 API</h1>
+    <p>这是你运维平台真正用得上的核心技能——学完这章，Django 后端就能无缝对接 React 前端了。</p>
+  </div>
+</header>
+
+<main class="container">
+
+<!-- =================== 开篇：为什么需要 DRF =================== -->
+<section class="section reveal">
+  <div class="section-label">开篇</div>
+  <h2>为什么需要 DRF？原生 Django 不够吗？</h2>
+
+  <p>第 4 章你已经学过用 <code class="inline">JsonResponse</code> 返回 JSON——理论上确实能做 API。问题是：<strong>当你真正去做完一套 RESTful API，会发现要写大量重复代码</strong>。</p>
+
+  <div class="compare-box">
+    <div class="left">
+      <div class="label">原生 Django：手工 API</div>
+<pre><span style="color:#475569"># views.py - 一个简单的 CRUD</span>
+<span style="color:#a78bfa">import</span> json
+<span style="color:#a78bfa">from</span> django.http <span style="color:#a78bfa">import</span> JsonResponse
+<span style="color:#a78bfa">from</span> django.views.decorators.csrf <span style="color:#a78bfa">import</span> csrf_exempt
+
+<span style="color:#eab308">@csrf_exempt</span>
+<span style="color:#a78bfa">def</span> <span style="color:#3b82f6">circuit_list</span>(request):
+    <span style="color:#a78bfa">if</span> request.method == <span style="color:#22d3a7">"GET"</span>:
+        <span style="color:#475569"># 查询 + 序列化（手写）</span>
+        circuits = Circuit.objects.<span style="color:#3b82f6">all</span>()
+        data = [
+            {
+                <span style="color:#22d3a7">"id"</span>: c.id,
+                <span style="color:#22d3a7">"circuit_id"</span>: c.circuit_id,
+                <span style="color:#22d3a7">"provider"</span>: c.provider,
+                <span style="color:#22d3a7">"bandwidth"</span>: c.bandwidth,
+                <span style="color:#22d3a7">"site"</span>: c.site.name,
+                <span style="color:#22d3a7">"created_at"</span>: c.created_at.<span style="color:#3b82f6">isoformat</span>(),
+            }
+            <span style="color:#a78bfa">for</span> c <span style="color:#a78bfa">in</span> circuits
+        ]
+        <span style="color:#a78bfa">return</span> <span style="color:#3b82f6">JsonResponse</span>({<span style="color:#22d3a7">"results"</span>: data})
+
+    <span style="color:#a78bfa">elif</span> request.method == <span style="color:#22d3a7">"POST"</span>:
+        <span style="color:#475569"># 解析 JSON、验证、创建（手写）</span>
+        body = json.<span style="color:#3b82f6">loads</span>(request.body)
+        <span style="color:#a78bfa">if</span> <span style="color:#a78bfa">not</span> body.<span style="color:#3b82f6">get</span>(<span style="color:#22d3a7">"circuit_id"</span>):
+            <span style="color:#a78bfa">return</span> <span style="color:#3b82f6">JsonResponse</span>(
+                {<span style="color:#22d3a7">"error"</span>: <span style="color:#22d3a7">"missing field"</span>}, status=<span style="color:#f59e0b">400</span>)
+        <span style="color:#475569"># ... 省略一堆验证 ...</span>
+        c = Circuit.objects.<span style="color:#3b82f6">create</span>(**body)
+        <span style="color:#a78bfa">return</span> <span style="color:#3b82f6">JsonResponse</span>({<span style="color:#22d3a7">"id"</span>: c.id}, status=<span style="color:#f59e0b">201</span>)
+<span style="color:#ef4444">
+
+# 还要：分页、过滤、认证、权限...
+# 一个 CRUD 大概 200 行</span></pre>
+    </div>
+    <div class="right">
+      <div class="label">DRF：声明式</div>
+<pre><span style="color:#475569"># serializers.py</span>
+<span style="color:#a78bfa">class</span> <span style="color:#3b82f6">CircuitSerializer</span>(serializers.<span style="color:#eab308">ModelSerializer</span>):
+    <span style="color:#a78bfa">class</span> <span style="color:#3b82f6">Meta</span>:
+        model = Circuit
+        fields = <span style="color:#22d3a7">"__all__"</span>
+
+<span style="color:#475569"># views.py</span>
+<span style="color:#a78bfa">class</span> <span style="color:#3b82f6">CircuitViewSet</span>(<span style="color:#eab308">ModelViewSet</span>):
+    queryset = Circuit.objects.<span style="color:#3b82f6">all</span>()
+    serializer_class = CircuitSerializer
+
+<span style="color:#475569"># urls.py</span>
+router = <span style="color:#3b82f6">DefaultRouter</span>()
+router.<span style="color:#3b82f6">register</span>(<span style="color:#22d3a7">"circuits"</span>, CircuitViewSet)
+urlpatterns = router.urls
+
+<span style="color:#22c55e"># 完成。
+# 自动获得：
+# ✓ GET    /circuits/
+# ✓ POST   /circuits/
+# ✓ GET    /circuits/{id}/
+# ✓ PUT    /circuits/{id}/
+# ✓ PATCH  /circuits/{id}/
+# ✓ DELETE /circuits/{id}/
+# ✓ JSON 序列化反序列化
+# ✓ 数据验证
+# ✓ 错误处理
+# ✓ 分页/过滤/排序
+# ✓ 认证 / 权限钩子
+# ✓ 浏览器可视化界面</span></pre>
+    </div>
+  </div>
+
+  <div class="term-card">
+    <div class="term-name">Django REST Framework（DRF）</div>
+    <div class="term-en">Django 的 RESTful API 工具包</div>
+    <div class="term-def">建立在 Django 之上的<strong>第三方库</strong>，专门用于构建 RESTful API。它把"序列化、视图、路由、认证、权限、分页、过滤"这些 API 开发的常见需求都做成了<strong>开箱即用的组件</strong>。是 Python 生态里做 Web API 的事实标准——Mozilla、Red Hat、Heroku、Eventbrite 都在生产环境用它。</div>
+  </div>
+
+  <div class="feature-grid">
+    <div class="feature-card">
+      <div class="f-icon">📦</div>
+      <div class="f-title">序列化器</div>
+      <div class="f-desc">Model ↔ JSON<br>双向自动转换</div>
+    </div>
+    <div class="feature-card">
+      <div class="f-icon">🎯</div>
+      <div class="f-title">视图</div>
+      <div class="f-desc">基于 HTTP 方法<br>3 行写一个 CRUD</div>
+    </div>
+    <div class="feature-card">
+      <div class="f-icon">🔀</div>
+      <div class="f-title">路由</div>
+      <div class="f-desc">Router 自动生成<br>RESTful URL</div>
+    </div>
+    <div class="feature-card">
+      <div class="f-icon">🔐</div>
+      <div class="f-title">认证</div>
+      <div class="f-desc">Session / Token / JWT<br>多种认证方式</div>
+    </div>
+    <div class="feature-card">
+      <div class="f-icon">🛡️</div>
+      <div class="f-title">权限</div>
+      <div class="f-desc">细粒度控制<br>谁能做什么</div>
+    </div>
+    <div class="feature-card">
+      <div class="f-icon">📄</div>
+      <div class="f-title">分页/过滤</div>
+      <div class="f-desc">配置式开启<br>3 种分页策略</div>
+    </div>
+    <div class="feature-card">
+      <div class="f-icon">🌐</div>
+      <div class="f-title">浏览器界面</div>
+      <div class="f-desc">直接在浏览器<br>可视化测试 API</div>
+    </div>
+    <div class="feature-card">
+      <div class="f-icon">📚</div>
+      <div class="f-title">自动文档</div>
+      <div class="f-desc">配合 drf-spectacular<br>生成 OpenAPI 文档</div>
+    </div>
+  </div>
+</section>
+
+<!-- =================== 安装 =================== -->
+<section class="section reveal">
+  <div class="section-label">Section 01</div>
+  <h2>安装 DRF</h2>
+
+  <div class="step-card">
+    <span class="step-num">1.1</span>
+    <h4>三步配置完成</h4>
+
+    <div class="code-block">
+      <div class="code-header">
+        <span class="code-dot r"></span><span class="code-dot y"></span><span class="code-dot g"></span>
+        <span>Terminal · 激活虚拟环境</span>
+      </div>
+<pre><span class="prompt">(venv) $</span> pip install djangorestframework
+<span class="output">Successfully installed djangorestframework-3.15.x</span>
+
+<span class="prompt">(venv) $</span> pip freeze &gt; requirements.txt</pre>
+    </div>
+
+    <div class="code-block">
+      <div class="code-header">
+        <span class="code-dot r"></span><span class="code-dot y"></span><span class="code-dot g"></span>
+        <span>config/settings.py</span>
+      </div>
+<pre>INSTALLED_APPS = [
+    <span class="comment"># Django 自带</span>
+    <span class="string">'django.contrib.admin'</span>,
+    <span class="string">'django.contrib.auth'</span>,
+    <span class="string">'django.contrib.contenttypes'</span>,
+    <span class="string">'django.contrib.sessions'</span>,
+    <span class="string">'django.contrib.messages'</span>,
+    <span class="string">'django.contrib.staticfiles'</span>,
+
+    <span class="comment"># 第三方</span>
+    <span class="highlight"><span class="string">'rest_framework'</span></span>,         <span class="comment"># ← 添加</span>
+
+    <span class="comment"># 自己的 App</span>
+    <span class="string">'circuits'</span>,
+]
+
+
+<span class="comment"># DRF 全局配置（先用最简版）</span>
+REST_FRAMEWORK = {
+    <span class="string">'DEFAULT_PAGINATION_CLASS'</span>: <span class="string">'rest_framework.pagination.PageNumberPagination'</span>,
+    <span class="string">'PAGE_SIZE'</span>: <span class="number">20</span>,
+}</pre>
+    </div>
+
+    <div class="warning">
+      <div class="w-title">📦 关于 DRF 版本</div>
+      <p>DRF 3.15+ 支持 Django 5.x。安装时不指定版本会自动装最新稳定版，跟你的 Django 5.2.13 兼容性最好。</p>
+    </div>
+  </div>
+</section>
+
+<!-- =================== Serializer =================== -->
+<section class="section reveal">
+  <div class="section-label">Section 02</div>
+  <h2>Serializer：DRF 的灵魂</h2>
+
+  <p>第 7 章你学了 Form——Serializer 就是 Form 在 API 世界的双胞胎。</p>
+
+  <div class="term-card">
+    <div class="term-name">Serializer（序列化器）</div>
+    <div class="term-en">Serialization / Deserialization</div>
+    <div class="term-def">DRF 最核心的概念，干两件事：<br>
+    <strong>序列化（Serialize）</strong>：Python 对象（Model 实例）→ JSON 数据 → 返回给前端<br>
+    <strong>反序列化（Deserialize）</strong>：前端发来的 JSON → 验证 → 转成 Python 对象 / 入库<br><br>
+    本质上：<strong>Serializer = Form（验证）+ ORM 转 JSON 的能力</strong>。所以第 7 章学的所有验证套路，在 Serializer 里几乎照搬。</div>
+  </div>
+
+  <div class="step-card">
+    <span class="step-num">2.1</span>
+    <h4>双向工作流</h4>
+
+    <div class="flow-diagram">
+      <svg viewBox="0 0 700 280" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <marker id="arrG" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+            <path d="M0,0 L10,5 L0,10 z" fill="#22d3a7"/>
+          </marker>
+          <marker id="arrB" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+            <path d="M0,0 L10,5 L0,10 z" fill="#3b82f6"/>
+          </marker>
+        </defs>
+
+        <!-- Model 对象 -->
+        <rect x="20" y="100" width="160" height="80" rx="10" fill="#a78bfa15" stroke="#a78bfa"/>
+        <text x="100" y="130" font-family="Noto Sans SC" font-size="13" font-weight="700" fill="#e2e8f0" text-anchor="middle">🐍 Model 对象</text>
+        <text x="100" y="150" font-family="JetBrains Mono" font-size="10" fill="#94a3b8" text-anchor="middle">Circuit instance</text>
+        <text x="100" y="166" font-family="JetBrains Mono" font-size="10" fill="#94a3b8" text-anchor="middle">.bandwidth = 1000</text>
+
+        <!-- Serializer -->
+        <rect x="260" y="20" width="180" height="240" rx="10" fill="#a3000020" stroke="#a30000" stroke-width="2"/>
+        <text x="350" y="50" font-family="Noto Sans SC" font-size="13" font-weight="700" fill="#e2e8f0" text-anchor="middle">🔄 Serializer</text>
+
+        <text x="350" y="85" font-family="Noto Sans SC" font-size="11" font-weight="700" fill="#22d3a7" text-anchor="middle">↑ 序列化</text>
+        <text x="350" y="100" font-family="JetBrains Mono" font-size="9" fill="#94a3b8" text-anchor="middle">.data 属性</text>
+        <text x="350" y="115" font-family="JetBrains Mono" font-size="9" fill="#94a3b8" text-anchor="middle">对象 → dict → JSON</text>
+
+        <line x1="280" y1="135" x2="420" y2="135" stroke="#1e293b" stroke-dasharray="3,3"/>
+
+        <text x="350" y="160" font-family="Noto Sans SC" font-size="11" font-weight="700" fill="#3b82f6" text-anchor="middle">↓ 反序列化</text>
+        <text x="350" y="178" font-family="JetBrains Mono" font-size="9" fill="#94a3b8" text-anchor="middle">.is_valid()</text>
+        <text x="350" y="193" font-family="JetBrains Mono" font-size="9" fill="#94a3b8" text-anchor="middle">.validated_data</text>
+        <text x="350" y="208" font-family="JetBrains Mono" font-size="9" fill="#94a3b8" text-anchor="middle">.save()</text>
+        <text x="350" y="226" font-family="JetBrains Mono" font-size="9" fill="#94a3b8" text-anchor="middle">JSON → 验证 → 对象</text>
+
+        <!-- JSON -->
+        <rect x="520" y="100" width="160" height="80" rx="10" fill="#22d3a715" stroke="#22d3a7"/>
+        <text x="600" y="130" font-family="Noto Sans SC" font-size="13" font-weight="700" fill="#e2e8f0" text-anchor="middle">📡 JSON</text>
+        <text x="600" y="150" font-family="JetBrains Mono" font-size="10" fill="#94a3b8" text-anchor="middle">{"bandwidth":</text>
+        <text x="600" y="166" font-family="JetBrains Mono" font-size="10" fill="#94a3b8" text-anchor="middle"> 1000, ...}</text>
+
+        <!-- 箭头 -->
+        <line x1="185" y1="125" x2="255" y2="105" stroke="#22d3a7" stroke-width="2" marker-end="url(#arrG)"/>
+        <line x1="445" y1="105" x2="515" y2="125" stroke="#22d3a7" stroke-width="2" marker-end="url(#arrG)"/>
+        <line x1="515" y1="155" x2="445" y2="180" stroke="#3b82f6" stroke-width="2" marker-end="url(#arrB)"/>
+        <line x1="255" y1="180" x2="185" y2="155" stroke="#3b82f6" stroke-width="2" marker-end="url(#arrB)"/>
+
+        <text x="350" y="270" font-family="Noto Sans SC" font-size="11" fill="#64748b" text-anchor="middle">绿 = 序列化（出库给前端） ｜ 蓝 = 反序列化（前端进来要存）</text>
+      </svg>
+    </div>
+  </div>
+
+  <div class="step-card">
+    <span class="step-num">2.2</span>
+    <h4>定义你的第一个 Serializer</h4>
+
+    <div class="code-block">
+      <div class="code-header">
+        <span class="code-dot r"></span><span class="code-dot y"></span><span class="code-dot g"></span>
+        <span>Terminal</span>
+      </div>
+<pre><span class="prompt">(venv) $</span> touch circuits/serializers.py</pre>
+    </div>
+
+    <div class="code-block">
+      <div class="code-header">
+        <span class="code-dot r"></span><span class="code-dot y"></span><span class="code-dot g"></span>
+        <span>circuits/serializers.py</span>
+      </div>
+<pre><span class="keyword">from</span> rest_framework <span class="keyword">import</span> serializers
+<span class="keyword">from</span> .models <span class="keyword">import</span> Circuit, Site
+
+
+<span class="comment"># ===== ModelSerializer：自动从 Model 生成（推荐）=====</span>
+<span class="keyword">class</span> <span class="func">CircuitSerializer</span>(serializers.<span class="func">ModelSerializer</span>):
+    <span class="keyword">class</span> <span class="func">Meta</span>:
+        model = Circuit
+        fields = [
+            <span class="string">'id'</span>,
+            <span class="string">'circuit_id'</span>,
+            <span class="string">'provider'</span>,
+            <span class="string">'bandwidth'</span>,
+            <span class="string">'site'</span>,           <span class="comment"># 外键，默认输出关联对象的 id</span>
+            <span class="string">'site_type'</span>,
+            <span class="string">'created_at'</span>,
+            <span class="string">'updated_at'</span>,
+        ]
+        read_only_fields = [<span class="string">'id'</span>, <span class="string">'created_at'</span>, <span class="string">'updated_at'</span>]
+
+
+<span class="keyword">class</span> <span class="func">SiteSerializer</span>(serializers.<span class="func">ModelSerializer</span>):
+    <span class="keyword">class</span> <span class="func">Meta</span>:
+        model = Site
+        fields = <span class="string">'__all__'</span></pre>
+    </div>
+
+    <p>用法举例（先在 shell 里试）：</p>
+
+    <div class="code-block">
+      <div class="code-header">
+        <span class="code-dot r"></span><span class="code-dot y"></span><span class="code-dot g"></span>
+        <span>Terminal · Django Shell</span>
+      </div>
+<pre><span class="prompt">(venv) $</span> python manage.py shell
+
+<span class="output">&gt;&gt;&gt; </span><span class="keyword">from</span> circuits.models <span class="keyword">import</span> Circuit
+<span class="output">&gt;&gt;&gt; </span><span class="keyword">from</span> circuits.serializers <span class="keyword">import</span> CircuitSerializer
+
+<span class="comment"># ===== 序列化：单个对象 → dict =====</span>
+<span class="output">&gt;&gt;&gt; </span>c = Circuit.objects.<span class="func">first</span>()
+<span class="output">&gt;&gt;&gt; </span>serializer = <span class="func">CircuitSerializer</span>(c)
+<span class="output">&gt;&gt;&gt; </span>serializer.data
+<span class="output">{
+    'id': 1,
+    'circuit_id': 'CMCC-BJ-001',
+    'provider': 'CMCC',
+    'bandwidth': 1000,
+    'site': 1,
+    'site_type': 'office',
+    'created_at': '2026-04-23T15:30:02.123456Z',
+    'updated_at': '2026-04-23T15:30:02.123456Z'
+}</span>
+
+<span class="comment"># ===== 序列化：列表 → list of dict =====</span>
+<span class="output">&gt;&gt;&gt; </span>circuits = Circuit.objects.<span class="func">all</span>()
+<span class="output">&gt;&gt;&gt; </span>serializer = <span class="func">CircuitSerializer</span>(circuits, <span class="highlight">many=<span class="keyword">True</span></span>)  <span class="comment"># 关键：many=True</span>
+<span class="output">&gt;&gt;&gt; </span>serializer.data
+<span class="output">[{...}, {...}, {...}]</span>
+
+<span class="comment"># ===== 反序列化：JSON → 验证 → 创建 =====</span>
+<span class="output">&gt;&gt;&gt; </span>data = {
+<span class="output">... </span>    <span class="string">'circuit_id'</span>: <span class="string">'CMCC-BJ-999'</span>,
+<span class="output">... </span>    <span class="string">'provider'</span>: <span class="string">'CMCC'</span>,
+<span class="output">... </span>    <span class="string">'bandwidth'</span>: <span class="number">2000</span>,
+<span class="output">... </span>    <span class="string">'site'</span>: <span class="number">1</span>,
+<span class="output">... </span>    <span class="string">'site_type'</span>: <span class="string">'office'</span>,
+<span class="output">... </span>}
+<span class="output">&gt;&gt;&gt; </span>serializer = <span class="func">CircuitSerializer</span>(data=data)
+<span class="output">&gt;&gt;&gt; </span>serializer.<span class="func">is_valid</span>()
+<span class="output">True</span>
+<span class="output">&gt;&gt;&gt; </span>serializer.validated_data    <span class="comment"># 类似 Form 的 cleaned_data</span>
+<span class="output">{'circuit_id': 'CMCC-BJ-999', 'bandwidth': 2000, ...}</span>
+<span class="output">&gt;&gt;&gt; </span>serializer.<span class="func">save</span>()                 <span class="comment"># 自动创建 Circuit 对象并入库</span>
+<span class="output">&lt;Circuit: CMCC-BJ-999 (CMCC)&gt;</span></pre>
+    </div>
+  </div>
+
+  <div class="step-card">
+    <span class="step-num">2.3</span>
+    <h4>Serializer 的核心 API</h4>
+
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>用法</th>
+          <th>方向</th>
+          <th>关键属性 / 方法</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>Serializer(obj)</code></td>
+          <td>序列化（出）</td>
+          <td><code>.data</code> → dict</td>
+        </tr>
+        <tr>
+          <td><code>Serializer(qs, many=True)</code></td>
+          <td>序列化列表</td>
+          <td><code>.data</code> → list of dict</td>
+        </tr>
+        <tr>
+          <td><code>Serializer(data=json_data)</code></td>
+          <td>反序列化（入）</td>
+          <td><code>.is_valid()</code> / <code>.validated_data</code> / <code>.save()</code></td>
+        </tr>
+        <tr>
+          <td><code>Serializer(obj, data=...)</code></td>
+          <td>反序列化更新</td>
+          <td>save() 时是 update，不是 create</td>
+        </tr>
+        <tr>
+          <td><code>Serializer(obj, data=..., partial=True)</code></td>
+          <td>部分更新（PATCH）</td>
+          <td>允许只传部分字段</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="analogy">
+      <div class="analogy-title">Form 和 Serializer 的对比一览</div>
+      <p>
+      <code>form.is_valid()</code> ≈ <code>serializer.is_valid()</code><br>
+      <code>form.cleaned_data</code> ≈ <code>serializer.validated_data</code><br>
+      <code>form.errors</code> ≈ <code>serializer.errors</code><br>
+      <code>form.save()</code> ≈ <code>serializer.save()</code><br>
+      <code>clean_field()</code> ≈ <code>validate_field()</code><br>
+      <code>clean()</code> ≈ <code>validate()</code><br><br>
+      <strong>看出来了吧——你已经会一半了。</strong>剩下要学的只是 Serializer 多出来的"序列化输出"能力（<code>.data</code> 属性）。</p>
+    </div>
+  </div>
+
+  <div class="step-card">
+    <span class="step-num">2.4</span>
+    <h4>嵌套序列化：让外键展示完整对象</h4>
+
+    <p>默认情况下，<code class="inline">site</code> 字段输出的是 <code class="inline">1</code>（外键 ID）。前端通常想直接拿到站点的 name 和 address，避免再发一次请求。</p>
+
+    <div class="code-block">
+      <div class="code-header">
+        <span class="code-dot r"></span><span class="code-dot y"></span><span class="code-dot g"></span>
+        <span>嵌套序列化</span>
+      </div>
+<pre><span class="keyword">class</span> <span class="func">SiteSerializer</span>(serializers.ModelSerializer):
+    <span class="keyword">class</span> <span class="func">Meta</span>:
+        model = Site
+        fields = [<span class="string">'id'</span>, <span class="string">'name'</span>, <span class="string">'address'</span>]
+
+
+<span class="keyword">class</span> <span class="func">CircuitSerializer</span>(serializers.ModelSerializer):
+    <span class="comment"># 把外键 site 改成嵌套的 SiteSerializer</span>
+    <span class="highlight">site = SiteSerializer(read_only=<span class="keyword">True</span>)</span>
+
+    <span class="comment"># 但写入时还是要传 site_id</span>
+    site_id = serializers.<span class="func">PrimaryKeyRelatedField</span>(
+        queryset=Site.objects.<span class="func">all</span>(),
+        source=<span class="string">'site'</span>,
+        write_only=<span class="keyword">True</span>,
+    )
+
+    <span class="keyword">class</span> <span class="func">Meta</span>:
+        model = Circuit
+        fields = [<span class="string">'id'</span>, <span class="string">'circuit_id'</span>, <span class="string">'provider'</span>, <span class="string">'bandwidth'</span>,
+                  <span class="string">'site'</span>, <span class="string">'site_id'</span>, <span class="string">'site_type'</span>]
+
+
+<span class="comment"># 输出会变成：</span>
+<span class="comment"># {</span>
+<span class="comment">#   "id": 1,</span>
+<span class="comment">#   "circuit_id": "CMCC-BJ-001",</span>
+<span class="comment">#   "site": {                     ← 嵌套对象</span>
+<span class="comment">#     "id": 1,</span>
+<span class="comment">#     "name": "北京总部",</span>
+<span class="comment">#     "address": "北京市朝阳区..."</span>
+<span class="comment">#   }</span>
+<span class="comment"># }</span></pre>
+    </div>
+
+    <div class="warning">
+      <div class="w-title">⚠️ 嵌套序列化的性能</div>
+      <p>嵌套对象会触发 N+1 查询——遍历 100 条电路时会查 100 次站点。<strong>必须在 ViewSet 里加 <code>select_related('site')</code></strong>，把站点提前 JOIN 进来。这是 DRF 性能优化的头号守则。</p>
+    </div>
+  </div>
+
+  <div class="step-card">
+    <span class="step-num">2.5</span>
+    <h4>自定义验证（和 Form 几乎一样）</h4>
+
+    <div class="code-block">
+      <div class="code-header">
+        <span class="code-dot r"></span><span class="code-dot y"></span><span class="code-dot g"></span>
+        <span>Serializer 的验证</span>
+      </div>
+<pre><span class="keyword">class</span> <span class="func">CircuitSerializer</span>(serializers.ModelSerializer):
+    <span class="keyword">class</span> <span class="func">Meta</span>:
+        model = Circuit
+        fields = <span class="string">'__all__'</span>
+
+    <span class="comment"># ===== 字段级验证：方法名 validate_&lt;字段&gt; =====</span>
+    <span class="keyword">def</span> <span class="func">validate_circuit_id</span>(self, value):
+        <span class="keyword">if</span> <span class="keyword">not</span> value.<span class="func">startswith</span>((<span class="string">"CMCC-"</span>, <span class="string">"CTCC-"</span>, <span class="string">"CUCC-"</span>)):
+            <span class="keyword">raise</span> serializers.<span class="func">ValidationError</span>(<span class="string">"前缀必须是 CMCC-/CTCC-/CUCC-"</span>)
+        <span class="keyword">return</span> value
+
+    <span class="keyword">def</span> <span class="func">validate_bandwidth</span>(self, value):
+        <span class="keyword">if</span> value % <span class="number">100</span> != <span class="number">0</span>:
+            <span class="keyword">raise</span> serializers.<span class="func">ValidationError</span>(<span class="string">"必须是 100 的倍数"</span>)
+        <span class="keyword">return</span> value
+
+    <span class="comment"># ===== 跨字段验证：validate（不带后缀）=====</span>
+    <span class="keyword">def</span> <span class="func">validate</span>(self, attrs):
+        <span class="keyword">if</span> attrs.<span class="func">get</span>(<span class="string">"site_type"</span>) == <span class="string">"kefu"</span>:
+            <span class="keyword">if</span> attrs.<span class="func">get</span>(<span class="string">"bandwidth"</span>, <span class="number">0</span>) &lt; <span class="number">1000</span>:
+                <span class="keyword">raise</span> serializers.<span class="func">ValidationError</span>(
+                    <span class="string">"客服中心电路带宽不能低于 1000Mbps"</span>
+                )
+        <span class="keyword">return</span> attrs</pre>
+    </div>
+  </div>
+</section>
+
+<!-- =================== APIView =================== -->
+<section class="section reveal">
+  <div class="section-label">Section 03</div>
+  <h2>APIView：基于类的 API 视图</h2>
+
+  <p>第 4 章你学过 FBV（函数视图）和 CBV（类视图）。DRF 强烈推荐<strong>类视图</strong>——继承 <code class="inline">APIView</code>，按 HTTP 方法分别写。</p>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-dot r"></span><span class="code-dot y"></span><span class="code-dot g"></span>
+      <span>circuits/views.py · 用 APIView 重写</span>
+    </div>
+<pre><span class="keyword">from</span> rest_framework.views <span class="keyword">import</span> APIView
+<span class="keyword">from</span> rest_framework.response <span class="keyword">import</span> Response
+<span class="keyword">from</span> rest_framework <span class="keyword">import</span> status
+<span class="keyword">from</span> django.shortcuts <span class="keyword">import</span> get_object_or_404
+
+<span class="keyword">from</span> .models <span class="keyword">import</span> Circuit
+<span class="keyword">from</span> .serializers <span class="keyword">import</span> CircuitSerializer
+
+
+<span class="keyword">class</span> <span class="func">CircuitListAPIView</span>(APIView):
+    <span class="string">"""GET /api/circuits/  和  POST /api/circuits/"""</span>
+
+    <span class="keyword">def</span> <span class="func">get</span>(self, request):
+        circuits = Circuit.objects.<span class="func">select_related</span>(<span class="string">'site'</span>).<span class="func">all</span>()
+        serializer = <span class="func">CircuitSerializer</span>(circuits, many=<span class="keyword">True</span>)
+        <span class="keyword">return</span> <span class="func">Response</span>(serializer.data)
+
+    <span class="keyword">def</span> <span class="func">post</span>(self, request):
+        serializer = <span class="func">CircuitSerializer</span>(data=request.data)
+        <span class="keyword">if</span> serializer.<span class="func">is_valid</span>():
+            serializer.<span class="func">save</span>()
+            <span class="keyword">return</span> <span class="func">Response</span>(serializer.data, status=status.HTTP_201_CREATED)
+        <span class="keyword">return</span> <span class="func">Response</span>(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+
+<span class="keyword">class</span> <span class="func">CircuitDetailAPIView</span>(APIView):
+    <span class="string">"""GET / PUT / PATCH / DELETE /api/circuits/&lt;pk&gt;/"""</span>
+
+    <span class="keyword">def</span> <span class="func">get</span>(self, request, pk):
+        circuit = <span class="func">get_object_or_404</span>(Circuit, pk=pk)
+        serializer = <span class="func">CircuitSerializer</span>(circuit)
+        <span class="keyword">return</span> <span class="func">Response</span>(serializer.data)
+
+    <span class="keyword">def</span> <span class="func">put</span>(self, request, pk):
+        <span class="comment"># 全量更新</span>
+        circuit = <span class="func">get_object_or_404</span>(Circuit, pk=pk)
+        serializer = <span class="func">CircuitSerializer</span>(circuit, data=request.data)
+        <span class="keyword">if</span> serializer.<span class="func">is_valid</span>():
+            serializer.<span class="func">save</span>()
+            <span class="keyword">return</span> <span class="func">Response</span>(serializer.data)
+        <span class="keyword">return</span> <span class="func">Response</span>(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+    <span class="keyword">def</span> <span class="func">patch</span>(self, request, pk):
+        <span class="comment"># 部分更新</span>
+        circuit = <span class="func">get_object_or_404</span>(Circuit, pk=pk)
+        serializer = <span class="func">CircuitSerializer</span>(
+            circuit, data=request.data, <span class="highlight">partial=<span class="keyword">True</span></span>
+        )
+        <span class="keyword">if</span> serializer.<span class="func">is_valid</span>():
+            serializer.<span class="func">save</span>()
+            <span class="keyword">return</span> <span class="func">Response</span>(serializer.data)
+        <span class="keyword">return</span> <span class="func">Response</span>(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+    <span class="keyword">def</span> <span class="func">delete</span>(self, request, pk):
+        circuit = <span class="func">get_object_or_404</span>(Circuit, pk=pk)
+        circuit.<span class="func">delete</span>()
+        <span class="keyword">return</span> <span class="func">Response</span>(status=status.HTTP_204_NO_CONTENT)</pre>
+  </div>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-dot r"></span><span class="code-dot y"></span><span class="code-dot g"></span>
+      <span>circuits/urls.py · 路由</span>
+    </div>
+<pre><span class="keyword">from</span> django.urls <span class="keyword">import</span> path
+<span class="keyword">from</span> .views <span class="keyword">import</span> CircuitListAPIView, CircuitDetailAPIView
+
+app_name = <span class="string">'circuits'</span>
+
+urlpatterns = [
+    <span class="comment"># 注意：CBV 要用 .as_view()</span>
+    <span class="func">path</span>(<span class="string">''</span>, CircuitListAPIView.<span class="func">as_view</span>(), name=<span class="string">'list'</span>),
+    <span class="func">path</span>(<span class="string">'&lt;int:pk&gt;/'</span>, CircuitDetailAPIView.<span class="func">as_view</span>(), name=<span class="string">'detail'</span>),
+]</pre>
+  </div>
+
+  <div class="analogy">
+    <div class="analogy-title">DRF 的 Response 和 Django 的 JsonResponse 区别</div>
+    <p>DRF 的 <code>Response</code> 比 Django 的 <code>JsonResponse</code> <strong>智能得多</strong>：<br>
+    • 自动根据请求的 <code>Accept</code> 头返回 JSON 或浏览器友好的 HTML<br>
+    • 自动处理状态码<br>
+    • 自动处理嵌套数据的递归序列化<br>
+    • 集成 DRF 的渲染器系统<br><br>
+    <strong>在 DRF 里永远用 Response，不用 JsonResponse。</strong></p>
+  </div>
+</section>
+
+<!-- =================== 通用视图 =================== -->
+<section class="section reveal">
+  <div class="section-label">Section 04</div>
+  <h2>Generic Views：减少重复代码</h2>
+
+  <p>看看上面的 <code class="inline">CircuitListAPIView</code> 和 <code class="inline">CircuitDetailAPIView</code>——里面都是套路代码（查询、序列化、返回）。DRF 把这些套路抽成了<strong>通用视图</strong>：</p>
+
+  <div class="evolution">
+    <div class="evo-step">
+      <span class="evo-tag">LEVEL 1</span>
+      <div class="evo-title">APIView（最底层）</div>
+      <div class="evo-desc">手写每个 HTTP 方法。最灵活，但代码最多。适合有特殊业务逻辑的场景。</div>
+    </div>
+    <div class="evo-step">
+      <span class="evo-tag">LEVEL 2</span>
+      <div class="evo-title">GenericAPIView + Mixin（中间层）</div>
+      <div class="evo-desc">DRF 提供 <code>ListModelMixin</code> / <code>CreateModelMixin</code> / <code>RetrieveModelMixin</code> 等，按需组合。</div>
+    </div>
+    <div class="evo-step">
+      <span class="evo-tag">LEVEL 3</span>
+      <div class="evo-title">具体通用视图（推荐入门用）</div>
+      <div class="evo-desc"><code>ListCreateAPIView</code> / <code>RetrieveUpdateDestroyAPIView</code> 等组合好的。一个 CRUD 只要 2 个视图。</div>
+    </div>
+    <div class="evo-step">
+      <span class="evo-tag">LEVEL 4</span>
+      <div class="evo-title">ViewSet + Router（最少代码，下一节讲）</div>
+      <div class="evo-desc">连路由都自动生成，一个类搞定 CRUD。</div>
+    </div>
+  </div>
+
+  <div class="step-card">
+    <span class="step-num">4.1</span>
+    <h4>用 Generic Views 重写</h4>
+
+    <div class="code-block">
+      <div class="code-header">
+        <span class="code-dot r"></span><span class="code-dot y"></span><span class="code-dot g"></span>
+        <span>circuits/views.py · 同样功能，少一半代码</span>
+      </div>
+<pre><span class="keyword">from</span> rest_framework <span class="keyword">import</span> generics
+<span class="keyword">from</span> .models <span class="keyword">import</span> Circuit
+<span class="keyword">from</span> .serializers <span class="keyword">import</span> CircuitSerializer
+
+
+<span class="keyword">class</span> <span class="func">CircuitListCreateView</span>(generics.<span class="func">ListCreateAPIView</span>):
+    <span class="string">"""自动支持：GET（列表）+ POST（创建）"""</span>
+    queryset = Circuit.objects.<span class="func">select_related</span>(<span class="string">'site'</span>).<span class="func">all</span>()
+    serializer_class = CircuitSerializer
+
+
+<span class="keyword">class</span> <span class="func">CircuitDetailView</span>(generics.<span class="func">RetrieveUpdateDestroyAPIView</span>):
+    <span class="string">"""自动支持：GET（详情）+ PUT + PATCH + DELETE"""</span>
+    queryset = Circuit.objects.<span class="func">select_related</span>(<span class="string">'site'</span>).<span class="func">all</span>()
+    serializer_class = CircuitSerializer</pre>
+    </div>
+
+    <p><strong>就这么几行</strong>——和上一节几十行的 APIView 实现完全等价。这就是 DRF 提倡的"声明式编程"。</p>
+  </div>
+
+  <div class="step-card">
+    <span class="step-num">4.2</span>
+    <h4>常用 Generic Views 速查</h4>
+
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>类名</th>
+          <th>支持的 HTTP 方法</th>
+          <th>用途</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>ListAPIView</code></td>
+          <td>GET</td>
+          <td>只读列表</td>
+        </tr>
+        <tr>
+          <td><code>CreateAPIView</code></td>
+          <td>POST</td>
+          <td>只支持创建</td>
+        </tr>
+        <tr>
+          <td><code>RetrieveAPIView</code></td>
+          <td>GET</td>
+          <td>只读详情</td>
+        </tr>
+        <tr>
+          <td><code>UpdateAPIView</code></td>
+          <td>PUT, PATCH</td>
+          <td>只支持更新</td>
+        </tr>
+        <tr>
+          <td><code>DestroyAPIView</code></td>
+          <td>DELETE</td>
+          <td>只支持删除</td>
+        </tr>
+        <tr>
+          <td><code>ListCreateAPIView</code></td>
+          <td>GET, POST</td>
+          <td>列表 + 创建（最常用）</td>
+        </tr>
+        <tr>
+          <td><code>RetrieveUpdateAPIView</code></td>
+          <td>GET, PUT, PATCH</td>
+          <td>详情 + 更新</td>
+        </tr>
+        <tr>
+          <td><code>RetrieveUpdateDestroyAPIView</code></td>
+          <td>GET, PUT, PATCH, DELETE</td>
+          <td>详情 + 更新 + 删除（最常用）</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- =================== ViewSet + Router =================== -->
+<section class="section reveal">
+  <div class="section-label">Section 05</div>
+  <h2>ViewSet + Router：终极简化</h2>
+
+  <p>把 ListView 和 DetailView 合二为一——这就是 ViewSet。再配合 Router 自动生成路由，整个 CRUD 真的只要 5 行核心代码。</p>
+
+  <div class="step-card">
+    <span class="step-num">5.1</span>
+    <h4>定义 ModelViewSet</h4>
+
+    <div class="code-block">
+      <div class="code-header">
+        <span class="code-dot r"></span><span class="code-dot y"></span><span class="code-dot g"></span>
+        <span>circuits/views.py · 终极简化版</span>
+      </div>
+<pre><span class="keyword">from</span> rest_framework <span class="keyword">import</span> viewsets
+<span class="keyword">from</span> .models <span class="keyword">import</span> Circuit, Site
+<span class="keyword">from</span> .serializers <span class="keyword">import</span> CircuitSerializer, SiteSerializer
+
+
+<span class="keyword">class</span> <span class="func">CircuitViewSet</span>(viewsets.<span class="func">ModelViewSet</span>):
+    <span class="string">"""一个 ViewSet = 一整套 CRUD"""</span>
+    queryset = Circuit.objects.<span class="func">select_related</span>(<span class="string">'site'</span>).<span class="func">all</span>()
+    serializer_class = CircuitSerializer
+
+
+<span class="keyword">class</span> <span class="func">SiteViewSet</span>(viewsets.<span class="func">ModelViewSet</span>):
+    queryset = Site.objects.<span class="func">all</span>()
+    serializer_class = SiteSerializer</pre>
+    </div>
+  </div>
+
+  <div class="step-card">
+    <span class="step-num">5.2</span>
+    <h4>用 Router 自动生成路由</h4>
+
+    <div class="code-block">
+      <div class="code-header">
+        <span class="code-dot r"></span><span class="code-dot y"></span><span class="code-dot g"></span>
+        <span>circuits/urls.py</span>
+      </div>
+<pre><span class="keyword">from</span> rest_framework.routers <span class="keyword">import</span> DefaultRouter
+<span class="keyword">from</span> .views <span class="keyword">import</span> CircuitViewSet, SiteViewSet
+
+router = <span class="func">DefaultRouter</span>()
+router.<span class="func">register</span>(<span class="string">'circuits'</span>, CircuitViewSet, basename=<span class="string">'circuit'</span>)
+router.<span class="func">register</span>(<span class="string">'sites'</span>, SiteViewSet, basename=<span class="string">'site'</span>)
+
+urlpatterns = router.urls</pre>
+    </div>
+
+    <div class="code-block">
+      <div class="code-header">
+        <span class="code-dot r"></span><span class="code-dot y"></span><span class="code-dot g"></span>
+        <span>config/urls.py · 项目根</span>
+      </div>
+<pre><span class="keyword">from</span> django.urls <span class="keyword">import</span> path, include
+
+urlpatterns = [
+    <span class="func">path</span>(<span class="string">'admin/'</span>, admin.site.urls),
+    <span class="func">path</span>(<span class="string">'api/'</span>, <span class="func">include</span>(<span class="string">'circuits.urls'</span>)),
+]</pre>
+    </div>
+  </div>
+
+  <div class="step-card">
+    <span class="step-num">5.3</span>
+    <h4>看看 Router 自动生成了什么</h4>
+
+    <div class="code-block">
+      <div class="code-header">
+        <span class="code-dot r"></span><span class="code-dot y"></span><span class="code-dot g"></span>
+        <span>Terminal · 查看路由</span>
+      </div>
+<pre><span class="prompt">(venv) $</span> python manage.py show_urls | grep api
+<span class="output">/api/                                     rest_framework.routers.APIRootView           api-root
+/api/circuits/                            circuits.views.CircuitViewSet                circuit-list
+/api/circuits/&lt;pk&gt;/                       circuits.views.CircuitViewSet                circuit-detail
+/api/sites/                               circuits.views.SiteViewSet                   site-list
+/api/sites/&lt;pk&gt;/                          circuits.views.SiteViewSet                   site-detail</span></pre>
+    </div>
+
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>HTTP</th>
+          <th>URL</th>
+          <th>对应方法</th>
+          <th>含义</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td><code>GET</code></td><td><code>/api/circuits/</code></td><td>list</td><td>列表</td></tr>
+        <tr><td><code>POST</code></td><td><code>/api/circuits/</code></td><td>create</td><td>创建</td></tr>
+        <tr><td><code>GET</code></td><td><code>/api/circuits/42/</code></td><td>retrieve</td><td>详情</td></tr>
+        <tr><td><code>PUT</code></td><td><code>/api/circuits/42/</code></td><td>update</td><td>全量更新</td></tr>
+        <tr><td><code>PATCH</code></td><td><code>/api/circuits/42/</code></td><td>partial_update</td><td>部分更新</td></tr>
+        <tr><td><code>DELETE</code></td><td><code>/api/circuits/42/</code></td><td>destroy</td><td>删除</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="step-card">
+    <span class="step-num">5.4</span>
+    <h4>访问浏览器看看效果</h4>
+
+    <p>启动 <code class="inline">python manage.py runserver 8001</code>，访问 <code class="inline">http://127.0.0.1:8001/api/circuits/</code>：</p>
+
+    <div class="drf-mockup">
+      <div class="drf-header">
+        Django REST Framework — Circuit List
+      </div>
+      <div class="drf-nav">
+        <a href="#">Api Root</a> / Circuit List
+      </div>
+      <div class="drf-content">
+        <h1>Circuit List</h1>
+        <div class="drf-meta">
+          <strong>GET</strong> /api/circuits/<br>
+          <strong>HTTP 200 OK</strong> · <strong>Allow:</strong> GET, POST · <strong>Content-Type:</strong> application/json
+        </div>
+        <div class="drf-json">
+{<br>
+&nbsp;&nbsp;<span class="k">"count"</span>: <span class="n">42</span>,<br>
+&nbsp;&nbsp;<span class="k">"next"</span>: <span class="s">"http://127.0.0.1:8001/api/circuits/?page=2"</span>,<br>
+&nbsp;&nbsp;<span class="k">"previous"</span>: <span class="b">null</span>,<br>
+&nbsp;&nbsp;<span class="k">"results"</span>: [<br>
+&nbsp;&nbsp;&nbsp;&nbsp;{<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="k">"id"</span>: <span class="n">1</span>,<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="k">"circuit_id"</span>: <span class="s">"CMCC-BJ-001"</span>,<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="k">"provider"</span>: <span class="s">"CMCC"</span>,<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="k">"bandwidth"</span>: <span class="n">1000</span>,<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="k">"site"</span>: <span class="n">1</span>,<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="k">"site_type"</span>: <span class="s">"office"</span>,<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="k">"created_at"</span>: <span class="s">"2026-04-23T15:30:02Z"</span><br>
+&nbsp;&nbsp;&nbsp;&nbsp;}<br>
+&nbsp;&nbsp;]<br>
+}
+        </div>
+        <div class="drf-buttons">
+          <button class="drf-btn">POST</button>
+          <button class="drf-btn drf-btn-secondary">Filters</button>
+          <button class="drf-btn drf-btn-secondary">Raw data</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="analogy">
+      <div class="analogy-title">DRF 的可视化界面（Browsable API）</div>
+      <p>这个红色顶栏的页面就是 DRF 自带的 <strong>Browsable API</strong>——它能让你<strong>直接在浏览器里测试 API</strong>，不需要 Postman。点击 POST 按钮还能直接通过表单测试创建。<br><br>
+      这是 DRF 调试和教学体验最好的地方——你不用配置任何工具，浏览器就是 API 测试器。</p>
+    </div>
+  </div>
+</section>
+
+<!-- =================== 分页 / 过滤 =================== -->
+<section class="section reveal">
+  <div class="section-label">Section 06</div>
+  <h2>分页 / 过滤 / 搜索 / 排序</h2>
+
+  <p>真实场景中数据量很大，前端不可能一次拿 10000 条电路。这些场景 DRF 都有标准方案：</p>
+
+  <div class="step-card">
+    <span class="step-num">6.1</span>
+    <h4>分页</h4>
+
+    <p>已经在 settings.py 里配过了：</p>
+
+    <div class="code-block">
+      <div class="code-header">
+        <span class="code-dot r"></span><span class="code-dot y"></span><span class="code-dot g"></span>
+        <span>config/settings.py</span>
+      </div>
+<pre>REST_FRAMEWORK = {
+    <span class="string">'DEFAULT_PAGINATION_CLASS'</span>: <span class="string">'rest_framework.pagination.PageNumberPagination'</span>,
+    <span class="string">'PAGE_SIZE'</span>: <span class="number">20</span>,    <span class="comment"># 每页 20 条</span>
+}</pre>
+    </div>
+
+    <p>这样所有 ListAPIView / ViewSet 都自动分页：</p>
+
+    <div class="code-block">
+      <div class="code-header">
+        <span class="code-dot r"></span><span class="code-dot y"></span><span class="code-dot g"></span>
+        <span>访问 URL</span>
+      </div>
+<pre><span class="comment"># 默认第 1 页（前 20 条）</span>
+GET /api/circuits/
+
+<span class="comment"># 第 2 页</span>
+GET /api/circuits/?page=2
+
+<span class="comment"># 响应格式：</span>
+{
+    <span class="string">"count"</span>: <span class="number">100</span>,                <span class="comment">// 总数</span>
+    <span class="string">"next"</span>: <span class="string">".../?page=3"</span>,         <span class="comment">// 下一页 URL（最后一页时为 null）</span>
+    <span class="string">"previous"</span>: <span class="string">".../?page=1"</span>,     <span class="comment">// 上一页 URL</span>
+    <span class="string">"results"</span>: [<span class="comment">/* 本页 20 条 */</span>]
+}</pre>
+    </div>
+  </div>
+
+  <div class="step-card">
+    <span class="step-num">6.2</span>
+    <h4>过滤、搜索、排序</h4>
+
+    <p>需要先安装 <code class="inline">django-filter</code>：</p>
+
+    <div class="code-block">
+      <div class="code-header">
+        <span class="code-dot r"></span><span class="code-dot y"></span><span class="code-dot g"></span>
+        <span>Terminal</span>
+      </div>
+<pre><span class="prompt">(venv) $</span> pip install django-filter</pre>
+    </div>
+
+    <div class="code-block">
+      <div class="code-header">
+        <span class="code-dot r"></span><span class="code-dot y"></span><span class="code-dot g"></span>
+        <span>config/settings.py</span>
+      </div>
+<pre>INSTALLED_APPS = [
+    <span class="comment"># ...</span>
+    <span class="string">'rest_framework'</span>,
+    <span class="highlight"><span class="string">'django_filters'</span></span>,    <span class="comment"># ← 添加</span>
+    <span class="string">'circuits'</span>,
+]
+
+REST_FRAMEWORK = {
+    <span class="string">'DEFAULT_PAGINATION_CLASS'</span>: <span class="string">'rest_framework.pagination.PageNumberPagination'</span>,
+    <span class="string">'PAGE_SIZE'</span>: <span class="number">20</span>,
+    <span class="highlight"><span class="string">'DEFAULT_FILTER_BACKENDS'</span>: [
+        <span class="string">'django_filters.rest_framework.DjangoFilterBackend'</span>,
+        <span class="string">'rest_framework.filters.SearchFilter'</span>,
+        <span class="string">'rest_framework.filters.OrderingFilter'</span>,
+    ]</span>,
+}</pre>
+    </div>
+
+    <div class="code-block">
+      <div class="code-header">
+        <span class="code-dot r"></span><span class="code-dot y"></span><span class="code-dot g"></span>
+        <span>circuits/views.py · 给 ViewSet 加配置</span>
+      </div>
+<pre><span class="keyword">class</span> <span class="func">CircuitViewSet</span>(viewsets.ModelViewSet):
+    queryset = Circuit.objects.<span class="func">select_related</span>(<span class="string">'site'</span>).<span class="func">all</span>()
+    serializer_class = CircuitSerializer
+
+    <span class="comment"># ===== 精确过滤（支持 ?provider=CMCC&site_type=office）=====</span>
+    filterset_fields = [<span class="string">'provider'</span>, <span class="string">'site_type'</span>, <span class="string">'site'</span>]
+
+    <span class="comment"># ===== 模糊搜索（支持 ?search=BJ）=====</span>
+    search_fields = [<span class="string">'circuit_id'</span>, <span class="string">'description'</span>]
+
+    <span class="comment"># ===== 排序（支持 ?ordering=-bandwidth）=====</span>
+    ordering_fields = [<span class="string">'bandwidth'</span>, <span class="string">'created_at'</span>]
+    ordering = [<span class="string">'-created_at'</span>]    <span class="comment"># 默认排序</span></pre>
+    </div>
+
+    <p>组合使用：</p>
+
+    <div class="code-block">
+      <div class="code-header">
+        <span class="code-dot r"></span><span class="code-dot y"></span><span class="code-dot g"></span>
+        <span>实战 URL 组合</span>
+      </div>
+<pre><span class="comment"># CMCC 运营商，按带宽倒序，第 2 页</span>
+GET /api/circuits/?provider=CMCC&amp;ordering=-bandwidth&amp;page=2
+
+<span class="comment"># 搜索包含 "BJ" 的电路（在 circuit_id 或 description 里）</span>
+GET /api/circuits/?search=BJ
+
+<span class="comment"># 北京站点的客服中心电路</span>
+GET /api/circuits/?site=1&amp;site_type=kefu</pre>
+    </div>
+
+    <div class="analogy">
+      <div class="analogy-title">这就是 DRF 的"开箱即用"</div>
+      <p>分页、过滤、搜索、排序——前端最常用的四大查询能力，<strong>全部不用写一行代码</strong>，靠几个类属性配置就行。<br><br>
+      你的 React 同事拿到这个 API 后，可以自由组合参数构造各种查询场景，不需要后端为每个场景写专门的接口。</p>
+    </div>
+  </div>
+</section>
+
+<!-- =================== 认证 vs 权限 =================== -->
+<section class="section reveal">
+  <div class="section-label">Section 07</div>
+  <h2>认证（Authentication）vs 权限（Permission）</h2>
+
+  <p>这两个概念新手最容易混。但其实很简单：</p>
+
+  <div class="term-card">
+    <div class="term-name">认证 vs 权限</div>
+    <div class="term-en">Authentication vs Authorization</div>
+    <div class="term-def"><strong>认证</strong>：你是谁？（登录验证 / Token 验证）<br>
+    <strong>权限</strong>：你能做什么？（基于身份判断能否操作某资源）<br><br>
+    打个比方：进公司 = 认证（刷工卡证明身份）；进财务室 = 权限（你的工卡有没有授权）。<br><br>
+    认证发生在前，权限发生在后。先确认"你是谁"，再判断"你能不能做这件事"。</div>
+  </div>
+
+  <div class="step-card">
+    <span class="step-num">7.1</span>
+    <h4>认证：常见的几种方式</h4>
+
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>认证方式</th>
+          <th>原理</th>
+          <th>适用场景</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>SessionAuthentication</code></td>
+          <td>基于 Cookie + Session（同 Django Admin）</td>
+          <td>同源前端（少见）</td>
+        </tr>
+        <tr>
+          <td><code>BasicAuthentication</code></td>
+          <td>请求头带用户名密码</td>
+          <td>开发调试，生产别用</td>
+        </tr>
+        <tr>
+          <td><code>TokenAuthentication</code></td>
+          <td>DRF 自带 Token，每用户一个</td>
+          <td>简单的前后端分离</td>
+        </tr>
+        <tr>
+          <td><code>JWT</code>（推荐）</td>
+          <td>Token 自带过期时间和用户信息</td>
+          <td>生产环境前后端分离首选</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="step-card">
+    <span class="step-num">7.2</span>
+    <h4>JWT 实战</h4>
+
+    <p>用 <code class="inline">djangorestframework-simplejwt</code>，社区最流行的 JWT 包：</p>
+
+    <div class="code-block">
+      <div class="code-header">
+        <span class="code-dot r"></span><span class="code-dot y"></span><span class="code-dot g"></span>
+        <span>Terminal</span>
+      </div>
+<pre><span class="prompt">(venv) $</span> pip install djangorestframework-simplejwt</pre>
+    </div>
+
+    <div class="code-block">
+      <div class="code-header">
+        <span class="code-dot r"></span><span class="code-dot y"></span><span class="code-dot g"></span>
+        <span>config/settings.py</span>
+      </div>
+<pre>REST_FRAMEWORK = {
+    <span class="comment"># 默认认证方式</span>
+    <span class="highlight"><span class="string">'DEFAULT_AUTHENTICATION_CLASSES'</span>: [
+        <span class="string">'rest_framework_simplejwt.authentication.JWTAuthentication'</span>,
+    ]</span>,
+
+    <span class="comment"># 默认权限：必须登录</span>
+    <span class="highlight"><span class="string">'DEFAULT_PERMISSION_CLASSES'</span>: [
+        <span class="string">'rest_framework.permissions.IsAuthenticated'</span>,
+    ]</span>,
+
+    <span class="comment"># ... 之前的分页、过滤配置</span>
+}</pre>
+    </div>
+
+    <div class="code-block">
+      <div class="code-header">
+        <span class="code-dot r"></span><span class="code-dot y"></span><span class="code-dot g"></span>
+        <span>config/urls.py · 加登录获取 token 的接口</span>
+      </div>
+<pre><span class="keyword">from</span> rest_framework_simplejwt.views <span class="keyword">import</span> (
+    TokenObtainPairView,
+    TokenRefreshView,
+)
+
+urlpatterns = [
+    <span class="func">path</span>(<span class="string">'admin/'</span>, admin.site.urls),
+    <span class="func">path</span>(<span class="string">'api/'</span>, <span class="func">include</span>(<span class="string">'circuits.urls'</span>)),
+
+    <span class="comment"># JWT 接口</span>
+    <span class="highlight"><span class="func">path</span>(<span class="string">'api/auth/login/'</span>, TokenObtainPairView.<span class="func">as_view</span>(), name=<span class="string">'token_obtain'</span>),
+    <span class="func">path</span>(<span class="string">'api/auth/refresh/'</span>, TokenRefreshView.<span class="func">as_view</span>(), name=<span class="string">'token_refresh'</span>),</span>
+]</pre>
+    </div>
+
+    <div class="code-block">
+      <div class="code-header">
+        <span class="code-dot r"></span><span class="code-dot y"></span><span class="code-dot g"></span>
+        <span>使用流程</span>
+      </div>
+<pre><span class="comment"># ===== 1. 登录获取 Token =====</span>
+<span class="prompt">$</span> curl -X POST http://127.0.0.1:8001/api/auth/login/ \
+       -H <span class="string">"Content-Type: application/json"</span> \
+       -d <span class="string">'{"username": "admin", "password": "xxx"}'</span>
+
+<span class="output">{
+    "access": "eyJ0eXAiOi...",   // 短期 Token（5 分钟）
+    "refresh": "eyJ0eXAiOi..."   // 长期 Token（1 天，用来换 access）
+}</span>
+
+<span class="comment"># ===== 2. 用 access token 调接口 =====</span>
+<span class="prompt">$</span> curl http://127.0.0.1:8001/api/circuits/ \
+       -H <span class="string">"Authorization: <span class="highlight">Bearer eyJ0eXAiOi...</span>"</span>
+
+<span class="output">{"count": 42, "results": [...]}</span>
+
+<span class="comment"># ===== 3. access 过期了，用 refresh 换新的 =====</span>
+<span class="prompt">$</span> curl -X POST http://127.0.0.1:8001/api/auth/refresh/ \
+       -H <span class="string">"Content-Type: application/json"</span> \
+       -d <span class="string">'{"refresh": "eyJ0eXAiOi..."}'</span>
+
+<span class="output">{"access": "eyJ0eXAiOi新的..."}</span></pre>
+    </div>
+
+    <div class="warning">
+      <div class="w-title">💡 Cursor 调试技巧</div>
+      <p>你在 Cursor 里用 <strong>REST Client</strong> 插件测 API 时：<br>
+      1. 先发 POST 到 <code>/api/auth/login/</code> 拿到 access token<br>
+      2. 后续每个请求加 Header：<code>Authorization: Bearer {token}</code><br>
+      3. JWT 默认 5 分钟过期，过期后要刷新——可以把过期时间临时改长方便调试</p>
+    </div>
+  </div>
+
+  <div class="step-card">
+    <span class="step-num">7.3</span>
+    <h4>权限：5 种内置策略</h4>
+
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>权限类</th>
+          <th>含义</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>AllowAny</code></td>
+          <td>所有人都能访问（公开 API）</td>
+        </tr>
+        <tr>
+          <td><code>IsAuthenticated</code></td>
+          <td>必须登录</td>
+        </tr>
+        <tr>
+          <td><code>IsAdminUser</code></td>
+          <td>必须是 admin（is_staff=True）</td>
+        </tr>
+        <tr>
+          <td><code>IsAuthenticatedOrReadOnly</code></td>
+          <td>读取公开，写入需登录</td>
+        </tr>
+        <tr>
+          <td><code>DjangoModelPermissions</code></td>
+          <td>对应 Django 内置的 add/change/delete/view 权限</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="code-block">
+      <div class="code-header">
+        <span class="code-dot r"></span><span class="code-dot y"></span><span class="code-dot g"></span>
+        <span>视图级权限配置</span>
+      </div>
+<pre><span class="keyword">from</span> rest_framework.permissions <span class="keyword">import</span> IsAuthenticated, IsAdminUser
+
+<span class="keyword">class</span> <span class="func">CircuitViewSet</span>(viewsets.ModelViewSet):
+    queryset = Circuit.objects.<span class="func">all</span>()
+    serializer_class = CircuitSerializer
+    <span class="highlight">permission_classes = [IsAuthenticated]</span>    <span class="comment"># 必须登录</span>
+
+
+<span class="keyword">class</span> <span class="func">SiteViewSet</span>(viewsets.ModelViewSet):
+    queryset = Site.objects.<span class="func">all</span>()
+    serializer_class = SiteSerializer
+    <span class="highlight">permission_classes = [IsAdminUser]</span>          <span class="comment"># 必须是管理员</span></pre>
+    </div>
+  </div>
+</section>
+
+<!-- =================== 自定义动作 =================== -->
+<section class="section reveal">
+  <div class="section-label">Section 08</div>
+  <h2>自定义动作：超出 CRUD 的接口</h2>
+
+  <p>你的运维平台需要"重新计算 TOP95"这种<strong>不属于标准 CRUD</strong>的接口。DRF 的 ViewSet 用 <code class="inline">@action</code> 装饰器扩展：</p>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-dot r"></span><span class="code-dot y"></span><span class="code-dot g"></span>
+      <span>circuits/views.py · 自定义动作</span>
+    </div>
+<pre><span class="keyword">from</span> rest_framework <span class="keyword">import</span> viewsets, status
+<span class="keyword">from</span> rest_framework.decorators <span class="keyword">import</span> action
+<span class="keyword">from</span> rest_framework.response <span class="keyword">import</span> Response
+
+
+<span class="keyword">class</span> <span class="func">CircuitViewSet</span>(viewsets.ModelViewSet):
+    queryset = Circuit.objects.<span class="func">all</span>()
+    serializer_class = CircuitSerializer
+
+    <span class="comment"># ===== 单对象动作：detail=True =====</span>
+    <span class="comment"># URL: POST /api/circuits/{pk}/recalculate/</span>
+    <span class="highlight">@action(detail=<span class="keyword">True</span>, methods=[<span class="string">'post'</span>])</span>
+    <span class="keyword">def</span> <span class="func">recalculate</span>(self, request, pk=<span class="keyword">None</span>):
+        <span class="string">"""手动触发某电路 TOP95 重算"""</span>
+        circuit = self.<span class="func">get_object</span>()
+        <span class="comment"># 调用你 v5.1.0 脚本里的计算逻辑</span>
+        <span class="comment"># recalculate_top95(circuit)</span>
+        <span class="keyword">return</span> <span class="func">Response</span>({
+            <span class="string">'message'</span>: <span class="func">f</span><span class="string">'电路 {circuit.circuit_id} 已触发重算'</span>,
+            <span class="string">'circuit_id'</span>: circuit.circuit_id,
+        })
+
+    <span class="comment"># ===== 列表级动作：detail=False =====</span>
+    <span class="comment"># URL: GET /api/circuits/stats/</span>
+    <span class="highlight">@action(detail=<span class="keyword">False</span>, methods=[<span class="string">'get'</span>])</span>
+    <span class="keyword">def</span> <span class="func">stats</span>(self, request):
+        <span class="string">"""所有电路的统计数据"""</span>
+        <span class="keyword">from</span> django.db.models <span class="keyword">import</span> Count, Sum, Avg
+        stats = self.<span class="func">get_queryset</span>().<span class="func">aggregate</span>(
+            total_count=<span class="func">Count</span>(<span class="string">'id'</span>),
+            total_bandwidth=<span class="func">Sum</span>(<span class="string">'bandwidth'</span>),
+            avg_bandwidth=<span class="func">Avg</span>(<span class="string">'bandwidth'</span>),
+        )
+        <span class="keyword">return</span> <span class="func">Response</span>(stats)
+
+    <span class="comment"># ===== 子资源：电路的流量历史 =====</span>
+    <span class="comment"># URL: GET /api/circuits/{pk}/traffic/?range=7d</span>
+    <span class="highlight">@action(detail=<span class="keyword">True</span>, methods=[<span class="string">'get'</span>])</span>
+    <span class="keyword">def</span> <span class="func">traffic</span>(self, request, pk=<span class="keyword">None</span>):
+        <span class="string">"""查询某电路的流量历史"""</span>
+        circuit = self.<span class="func">get_object</span>()
+        time_range = request.query_params.<span class="func">get</span>(<span class="string">'range'</span>, <span class="string">'7d'</span>)
+        <span class="comment"># 查询 daily_stats 表</span>
+        <span class="comment"># traffic_data = ...</span>
+        <span class="keyword">return</span> <span class="func">Response</span>({
+            <span class="string">'circuit_id'</span>: circuit.circuit_id,
+            <span class="string">'range'</span>: time_range,
+            <span class="string">'data'</span>: [],   <span class="comment"># 实际数据</span>
+        })</pre>
+  </div>
+
+  <p>Router 会<strong>自动为这些动作生成路由</strong>：</p>
+
+  <table class="data-table">
+    <thead>
+      <tr>
+        <th>HTTP</th>
+        <th>URL</th>
+        <th>对应动作</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr><td><code>POST</code></td><td><code>/api/circuits/42/recalculate/</code></td><td>recalculate</td></tr>
+      <tr><td><code>GET</code></td><td><code>/api/circuits/stats/</code></td><td>stats</td></tr>
+      <tr><td><code>GET</code></td><td><code>/api/circuits/42/traffic/?range=7d</code></td><td>traffic</td></tr>
+    </tbody>
+  </table>
+
+  <div class="analogy">
+    <div class="analogy-title">这就是你 PRD 里那些非 CRUD 接口的实现方式</div>
+    <p>你 PRD v2.0 里提到"手动触发计算"、"批量重算"、"查询流量统计"等需求——这些<strong>不属于标准的增删改查</strong>，但用 <code>@action</code> 都能优雅地挂在同一个 ViewSet 里，不用单开一个新的 View。<br><br>
+    维护成本低，URL 结构也清晰：<code>/api/circuits/&lt;pk&gt;/动作/</code>。</p>
+  </div>
+</section>
+
+<!-- =================== 全局错误处理 =================== -->
+<section class="section reveal">
+  <div class="section-label">Section 09</div>
+  <h2>统一错误响应格式</h2>
+
+  <p>API 设计的最佳实践：<strong>所有错误都用统一格式</strong>，前端不用为每种错误写不同的处理逻辑。</p>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-dot r"></span><span class="code-dot y"></span><span class="code-dot g"></span>
+      <span>circuits/exceptions.py</span>
+    </div>
+<pre><span class="keyword">from</span> rest_framework.views <span class="keyword">import</span> exception_handler
+<span class="keyword">from</span> rest_framework.response <span class="keyword">import</span> Response
+
+
+<span class="keyword">def</span> <span class="func">custom_exception_handler</span>(exc, context):
+    <span class="comment"># 让 DRF 先处理</span>
+    response = <span class="func">exception_handler</span>(exc, context)
+
+    <span class="keyword">if</span> response <span class="keyword">is</span> <span class="keyword">not</span> <span class="keyword">None</span>:
+        <span class="comment"># 包装成统一格式</span>
+        response.data = {
+            <span class="string">'success'</span>: <span class="keyword">False</span>,
+            <span class="string">'error'</span>: {
+                <span class="string">'code'</span>: response.status_code,
+                <span class="string">'message'</span>: <span class="func">str</span>(exc),
+                <span class="string">'detail'</span>: response.data,
+            }
+        }
+
+    <span class="keyword">return</span> response</pre>
+  </div>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-dot r"></span><span class="code-dot y"></span><span class="code-dot g"></span>
+      <span>config/settings.py</span>
+    </div>
+<pre>REST_FRAMEWORK = {
+    <span class="comment"># ...其他配置...</span>
+    <span class="highlight"><span class="string">'EXCEPTION_HANDLER'</span>: <span class="string">'circuits.exceptions.custom_exception_handler'</span></span>,
+}</pre>
+  </div>
+
+  <p>之后所有错误响应自动变成：</p>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-dot r"></span><span class="code-dot y"></span><span class="code-dot g"></span>
+      <span>统一的错误格式</span>
+    </div>
+<pre>{
+  <span class="string">"success"</span>: <span class="keyword">false</span>,
+  <span class="string">"error"</span>: {
+    <span class="string">"code"</span>: <span class="number">400</span>,
+    <span class="string">"message"</span>: <span class="string">"Invalid input"</span>,
+    <span class="string">"detail"</span>: {
+      <span class="string">"bandwidth"</span>: [<span class="string">"Ensure this value is greater than or equal to 1."</span>]
+    }
+  }
+}</pre>
+  </div>
+</section>
+
+<!-- =================== 动手练习 =================== -->
+<section class="section reveal">
+  <div class="section-label">动手实践</div>
+  <h2>巩固练习</h2>
+
+  <div class="practice">
+    <div class="practice-badge">🧪 练习 1 · 必做</div>
+    <h4>从 0 到 1 搭一套完整 API</h4>
+    <ol>
+      <li>安装 djangorestframework + django-filter</li>
+      <li>注册到 INSTALLED_APPS，配置 REST_FRAMEWORK</li>
+      <li>创建 <code>circuits/serializers.py</code>，定义 CircuitSerializer 和 SiteSerializer（用 ModelSerializer）</li>
+      <li>把第 5 章 View 改写成 ModelViewSet</li>
+      <li>用 DefaultRouter 注册路由</li>
+      <li>启动服务器：<code>python manage.py runserver 8001</code></li>
+      <li>浏览器打开 <code>http://127.0.0.1:8001/api/circuits/</code>，看到 DRF 红色 Browsable API 界面</li>
+      <li>用 Browsable API 直接 POST 创建一条新电路</li>
+    </ol>
+  </div>
+
+  <div class="practice">
+    <div class="practice-badge">🧪 练习 2</div>
+    <h4>对接前端的查询能力</h4>
+    <ol>
+      <li>给 CircuitViewSet 加上 <code>filterset_fields</code>、<code>search_fields</code>、<code>ordering_fields</code></li>
+      <li>测试这些组合 URL：
+        <ul>
+          <li><code>?provider=CMCC</code> 过滤</li>
+          <li><code>?search=BJ</code> 搜索</li>
+          <li><code>?ordering=-bandwidth</code> 排序</li>
+          <li><code>?provider=CMCC&search=001&ordering=-bandwidth&page=2</code> 组合</li>
+        </ul>
+      </li>
+      <li>观察响应里 count / next / previous 的变化</li>
+    </ol>
+  </div>
+
+  <div class="practice">
+    <div class="practice-badge">🧪 练习 3 · 实战场景</div>
+    <h4>实现 JWT 认证</h4>
+    <ol>
+      <li>安装 <code>djangorestframework-simplejwt</code></li>
+      <li>配置 DEFAULT_AUTHENTICATION_CLASSES 用 JWT</li>
+      <li>添加 /api/auth/login/ 和 /api/auth/refresh/ 路由</li>
+      <li>不带 token 访问 /api/circuits/ → 应该 401</li>
+      <li>用 admin 用户登录拿 token</li>
+      <li>带 <code>Authorization: Bearer xxx</code> header 访问 → 200</li>
+      <li>在 Cursor 的 REST Client 里把 token 设成变量，体会"先登录、再调接口"的流程</li>
+    </ol>
+  </div>
+
+  <div class="practice">
+    <div class="practice-badge">🧪 练习 4 · 进阶</div>
+    <h4>实现你 PRD 里的非标接口</h4>
+    <ol>
+      <li>用 <code>@action(detail=True, methods=['post'])</code> 实现 <code>/api/circuits/&lt;pk&gt;/recalculate/</code></li>
+      <li>用 <code>@action(detail=False, methods=['get'])</code> 实现 <code>/api/circuits/stats/</code> 返回总数、总带宽等</li>
+      <li>用 <code>@action(detail=True, methods=['get'])</code> 实现 <code>/api/circuits/&lt;pk&gt;/traffic/?range=7d</code></li>
+      <li>用 <code>show_urls</code> 命令查看 Router 自动生成的所有路由</li>
+    </ol>
+  </div>
+
+  <div class="practice">
+    <div class="practice-badge">🎯 思考题 · 系统化思考</div>
+    <h4>架构思考</h4>
+    <ol>
+      <li>你现在 v5.1.0 脚本是定时执行的——加上 DRF 后，是不是脚本可以不用了？为什么还需要保留？</li>
+      <li>对于嵌套 site 的 CircuitSerializer，<code>select_related('site')</code> 解决了 N+1，那如果还有 site_daily_stats 怎么办？（提示：嵌套关系链）</li>
+      <li>JWT 5 分钟过期是不是太短？短期/长期 token 这种设计的好处是什么？（提示：泄漏风险 vs 用户体验）</li>
+      <li>"前端 React 拿到 access_token 应该存在哪？" 这是一个有争议的问题——LocalStorage / Cookie / 内存，各有什么权衡？</li>
+    </ol>
+  </div>
+</section>
+
+<!-- =================== 本章小结 =================== -->
+<section class="section reveal">
+  <div class="section-label">小结</div>
+  <h2>你现在掌握了什么</h2>
+
+  <ul style="list-style:none; padding:0; margin:1rem 0;">
+    <li style="background:var(--bg-card); border:1px solid var(--border); border-left:3px solid var(--drf-blue); padding:12px 16px; margin-bottom:10px; border-radius:8px;">✓ DRF 是什么、为什么需要它（对比原生 Django 写 API 的痛点）</li>
+    <li style="background:var(--bg-card); border:1px solid var(--border); border-left:3px solid var(--drf-blue); padding:12px 16px; margin-bottom:10px; border-radius:8px;">✓ <strong>Serializer</strong>：双向工作流（序列化 + 反序列化）+ 验证（沿用 Form 的思路）</li>
+    <li style="background:var(--bg-card); border:1px solid var(--border); border-left:3px solid var(--drf-blue); padding:12px 16px; margin-bottom:10px; border-radius:8px;">✓ ModelSerializer 自动生成 + 嵌套序列化 + 自定义验证</li>
+    <li style="background:var(--bg-card); border:1px solid var(--border); border-left:3px solid var(--drf-blue); padding:12px 16px; margin-bottom:10px; border-radius:8px;">✓ APIView 类视图：按 HTTP 方法分别写</li>
+    <li style="background:var(--bg-card); border:1px solid var(--border); border-left:3px solid var(--drf-blue); padding:12px 16px; margin-bottom:10px; border-radius:8px;">✓ <strong>四级简化进阶</strong>：APIView → Mixin → Generic → ViewSet</li>
+    <li style="background:var(--bg-card); border:1px solid var(--border); border-left:3px solid var(--drf-blue); padding:12px 16px; margin-bottom:10px; border-radius:8px;">✓ ModelViewSet + DefaultRouter：5 行代码完整 CRUD</li>
+    <li style="background:var(--bg-card); border:1px solid var(--border); border-left:3px solid var(--drf-blue); padding:12px 16px; margin-bottom:10px; border-radius:8px;">✓ 浏览器可视化 API（Browsable API）—— DRF 杀手级体验</li>
+    <li style="background:var(--bg-card); border:1px solid var(--border); border-left:3px solid var(--drf-blue); padding:12px 16px; margin-bottom:10px; border-radius:8px;">✓ 分页 / 过滤 / 搜索 / 排序——配置式开启</li>
+    <li style="background:var(--bg-card); border:1px solid var(--border); border-left:3px solid var(--drf-blue); padding:12px 16px; margin-bottom:10px; border-radius:8px;">✓ 认证 vs 权限的区别，5 种内置认证方式</li>
+    <li style="background:var(--bg-card); border:1px solid var(--border); border-left:3px solid var(--drf-blue); padding:12px 16px; margin-bottom:10px; border-radius:8px;">✓ <strong>JWT 实战</strong>：access / refresh 双 token 模式</li>
+    <li style="background:var(--bg-card); border:1px solid var(--border); border-left:3px solid var(--drf-blue); padding:12px 16px; margin-bottom:10px; border-radius:8px;">✓ <code>@action</code> 自定义动作：实现非 CRUD 接口</li>
+    <li style="background:var(--bg-card); border:1px solid var(--border); border-left:3px solid var(--drf-blue); padding:12px 16px; margin-bottom:10px; border-radius:8px;">✓ 统一的 API 错误响应格式</li>
+  </ul>
+
+  <div class="analogy">
+    <div class="analogy-title">阶段性盘点</div>
+    <p>到第 8 章为止，你的 Django 后端已经具备了<strong>给 React 提供生产级 API 的全部能力</strong>。<br><br>
+    现在你可以：<br>
+    ✅ 给前端提供完整的 RESTful CRUD 接口（用 ViewSet + Router）<br>
+    ✅ 数据自动序列化为 JSON（用 Serializer）<br>
+    ✅ 输入数据自动验证（沿用 Form 思路）<br>
+    ✅ 支持分页/过滤/搜索/排序（配置式开启）<br>
+    ✅ JWT 认证保护接口<br>
+    ✅ 自定义业务动作（@action）<br>
+    ✅ 浏览器可视化 API 测试<br><br>
+    第 9 章我们会专门讲<strong>认证与权限的进阶用法</strong>——做更精细的访问控制。第 10 章是<strong>实战项目</strong>——把前 9 章的内容全部用到你的运维平台上。</p>
+  </div>
+
+  <div class="analogy">
+    <div class="analogy-title">下一章预告：用户认证 & 权限系统</div>
+    <p><strong>第 9 章</strong>专题讲认证权限：<br>
+    • Django 自带的 User 模型详解<br>
+    • 自定义 User 模型（生产中的最佳实践）<br>
+    • 自定义 Permission 类：基于角色 / 对象级权限<br>
+    • 用户注册接口的实现<br>
+    • 密码安全（Django 的密码哈希策略）<br>
+    • 第三方登录预备知识（OAuth）<br><br>
+    完成第 9 章后，你就可以做出"运维经理可改、运维同事只看"这种角色级权限控制——这是企业内部系统必备的能力。</p>
+  </div>
+</section>
+
+</main>
+
+<script>
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) entry.target.classList.add('visible');
+    });
+  }, { threshold: 0.1 });
+  document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+</script>
+
+</body>
+</html>

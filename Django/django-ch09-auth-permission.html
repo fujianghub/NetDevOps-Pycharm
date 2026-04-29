@@ -1,0 +1,1953 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>第9章 · 用户认证 & 权限系统</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500;700;900&family=JetBrains+Mono:wght@400;500;600&family=Playfair+Display:wght@700;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg-primary: #0a0e17;
+    --bg-secondary: #111827;
+    --bg-card: #1a2235;
+    --bg-code: #0d1320;
+    --accent-green: #22d3a7;
+    --accent-blue: #3b82f6;
+    --accent-purple: #a78bfa;
+    --accent-orange: #f59e0b;
+    --accent-pink: #f472b6;
+    --accent-red: #ef4444;
+    --accent-cyan: #06b6d4;
+    --accent-yellow: #eab308;
+    --text-primary: #e2e8f0;
+    --text-secondary: #94a3b8;
+    --text-dim: #64748b;
+    --border: #1e293b;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+
+  body {
+    font-family: 'Noto Sans SC', sans-serif;
+    background: var(--bg-primary);
+    color: var(--text-primary);
+    line-height: 1.8;
+    font-size: 16px;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* ===== HERO ===== */
+  .hero {
+    position: relative;
+    min-height: 55vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    background: radial-gradient(ellipse at 30% 50%, #a78bfa15 0%, transparent 60%),
+                radial-gradient(ellipse at 70% 30%, #06b6d415 0%, transparent 60%),
+                var(--bg-primary);
+  }
+
+  .hero::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background-image:
+      repeating-linear-gradient(90deg, #a78bfa06 0px, transparent 1px, transparent 80px),
+      repeating-linear-gradient(0deg, #a78bfa06 0px, transparent 1px, transparent 80px);
+    animation: gridPulse 8s ease-in-out infinite;
+  }
+
+  @keyframes gridPulse {
+    0%, 100% { opacity: 0.3; }
+    50% { opacity: 0.7; }
+  }
+
+  .hero-content {
+    text-align: center;
+    z-index: 1;
+    padding: 2rem;
+    animation: fadeUp 1s ease-out;
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(30px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .hero-badge {
+    display: inline-block;
+    padding: 6px 18px;
+    border-radius: 100px;
+    background: var(--accent-purple);
+    color: var(--bg-primary);
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-bottom: 1.5rem;
+  }
+
+  .hero h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(2.2rem, 5vw, 3.8rem);
+    font-weight: 900;
+    line-height: 1.15;
+    margin-bottom: 1rem;
+    background: linear-gradient(135deg, var(--accent-purple), var(--accent-cyan), var(--accent-green));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .hero p {
+    font-size: 1.1rem;
+    color: var(--text-secondary);
+    max-width: 650px;
+    margin: 0 auto;
+  }
+
+  .container {
+    max-width: 920px;
+    margin: 0 auto;
+    padding: 0 1.5rem 6rem;
+  }
+
+  .section {
+    margin-top: 4rem;
+    animation: fadeUp 0.6s ease-out both;
+  }
+
+  .section-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--accent-purple);
+    margin-bottom: 1rem;
+  }
+
+  .section-label::before {
+    content: '';
+    width: 24px;
+    height: 2px;
+    background: var(--accent-purple);
+  }
+
+  .section h2 {
+    font-size: 1.85rem;
+    font-weight: 900;
+    margin-bottom: 1.5rem;
+    color: var(--text-primary);
+  }
+
+  .section h3 {
+    font-size: 1.25rem;
+    font-weight: 700;
+    margin: 2rem 0 1rem;
+    color: var(--accent-cyan);
+  }
+
+  .section h4 {
+    font-size: 1.05rem;
+    font-weight: 600;
+    margin: 1.5rem 0 0.75rem;
+    color: var(--accent-green);
+  }
+
+  .section p {
+    color: var(--text-secondary);
+    margin-bottom: 1rem;
+    font-weight: 300;
+  }
+
+  .section p strong {
+    color: var(--text-primary);
+    font-weight: 500;
+  }
+
+  code.inline {
+    font-family: 'JetBrains Mono', monospace;
+    background: var(--bg-code);
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-size: 0.85em;
+    color: var(--accent-orange);
+    border: 1px solid var(--border);
+  }
+
+  /* ===== CODE BLOCK ===== */
+  .code-block {
+    background: var(--bg-code);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    margin: 1.5rem 0;
+    overflow: hidden;
+  }
+
+  .code-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 16px;
+    background: #0a0f1a;
+    border-bottom: 1px solid var(--border);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.75rem;
+    color: var(--text-dim);
+  }
+
+  .code-dot { width: 10px; height: 10px; border-radius: 50%; }
+  .code-dot.r { background: #ef4444; }
+  .code-dot.y { background: #f59e0b; }
+  .code-dot.g { background: #22c55e; }
+
+  .code-block pre {
+    padding: 1.25rem 1.5rem;
+    overflow-x: auto;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.82rem;
+    line-height: 1.75;
+    color: var(--text-secondary);
+  }
+
+  .code-block pre .comment { color: #475569; font-style: italic; }
+  .code-block pre .keyword { color: var(--accent-purple); }
+  .code-block pre .string { color: var(--accent-green); }
+  .code-block pre .func { color: var(--accent-blue); }
+  .code-block pre .number { color: var(--accent-orange); }
+  .code-block pre .highlight { color: var(--accent-yellow); font-weight: 600; background: #eab30815; padding: 0 4px; border-radius: 3px; }
+  .code-block pre .prompt { color: var(--accent-green); font-weight: 600; }
+  .code-block pre .output { color: var(--text-dim); }
+  .code-block pre .success { color: var(--accent-green); font-weight: 600; }
+  .code-block pre .error { color: var(--accent-red); font-weight: 600; }
+
+  /* ===== ANALOGY ===== */
+  .analogy {
+    background: linear-gradient(135deg, #a78bfa08, #06b6d408);
+    border: 1px solid #a78bfa30;
+    border-radius: 14px;
+    padding: 1.5rem 1.75rem;
+    margin: 1.5rem 0;
+    position: relative;
+  }
+
+  .analogy::before {
+    content: '💡';
+    position: absolute;
+    top: -12px;
+    left: 20px;
+    font-size: 22px;
+    background: var(--bg-primary);
+    padding: 0 8px;
+  }
+
+  .analogy .analogy-title {
+    font-weight: 700;
+    font-size: 0.9rem;
+    color: var(--accent-purple);
+    margin-bottom: 8px;
+  }
+
+  .analogy p { font-size: 0.92rem; }
+
+  /* ===== WARNING ===== */
+  .warning {
+    background: linear-gradient(135deg, #f59e0b08, #ef444408);
+    border: 1px solid #f59e0b30;
+    border-radius: 14px;
+    padding: 1.25rem 1.5rem;
+    margin: 1.25rem 0;
+    border-left: 3px solid var(--accent-orange);
+  }
+
+  .warning .w-title {
+    font-weight: 700;
+    font-size: 0.88rem;
+    color: var(--accent-orange);
+    margin-bottom: 6px;
+  }
+
+  .warning p { font-size: 0.88rem; margin-bottom: 0; }
+
+  /* ===== TERM CARD ===== */
+  .term-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--accent-purple);
+    border-radius: 10px;
+    padding: 1.25rem 1.5rem;
+    margin: 1.25rem 0;
+  }
+
+  .term-card .term-name {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: var(--accent-purple);
+    margin-bottom: 4px;
+  }
+
+  .term-card .term-en {
+    font-size: 0.75rem;
+    color: var(--text-dim);
+    margin-bottom: 8px;
+  }
+
+  .term-card .term-def {
+    color: var(--text-secondary);
+    font-size: 0.92rem;
+    line-height: 1.7;
+  }
+
+  /* ===== STEP CARD ===== */
+  .step-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 1.75rem;
+    margin: 1.5rem 0;
+    position: relative;
+    border-left: 4px solid var(--accent-purple);
+  }
+
+  .step-card .step-num {
+    position: absolute;
+    top: -14px;
+    left: 20px;
+    background: var(--accent-purple);
+    color: var(--bg-primary);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.78rem;
+    font-weight: 700;
+    padding: 4px 14px;
+    border-radius: 6px;
+    letter-spacing: 1px;
+  }
+
+  .step-card h4 {
+    margin-top: 0.25rem;
+    color: var(--text-primary);
+    font-size: 1.2rem;
+  }
+
+  /* ===== DATA TABLE ===== */
+  .data-table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    margin: 1.5rem 0;
+    border-radius: 12px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    font-size: 0.88rem;
+  }
+
+  .data-table th {
+    background: var(--bg-card);
+    padding: 12px 16px;
+    font-weight: 700;
+    color: var(--text-primary);
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+    font-size: 0.82rem;
+  }
+
+  .data-table td {
+    padding: 10px 16px;
+    color: var(--text-secondary);
+    border-bottom: 1px solid var(--border);
+    background: var(--bg-secondary);
+  }
+
+  .data-table td code {
+    font-family: 'JetBrains Mono', monospace;
+    background: var(--bg-code);
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-size: 0.82em;
+    color: var(--accent-orange);
+  }
+
+  .data-table tr:last-child td { border-bottom: none; }
+
+  /* ===== COMPARE BOX ===== */
+  .compare-box {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+    margin: 1.5rem 0;
+  }
+
+  .compare-box > div {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.2rem;
+  }
+
+  .compare-box .bad { border-left: 3px solid var(--accent-red); }
+  .compare-box .good { border-left: 3px solid var(--accent-green); }
+
+  .compare-box .label {
+    font-size: 0.78rem;
+    font-weight: 700;
+    margin-bottom: 8px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+
+  .compare-box .bad .label { color: var(--accent-red); }
+  .compare-box .good .label { color: var(--accent-green); }
+
+  .compare-box pre {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.74rem;
+    color: var(--text-secondary);
+    line-height: 1.6;
+    overflow-x: auto;
+  }
+
+  /* ===== ROLE MATRIX ===== */
+  .role-matrix {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 1.5rem;
+    margin: 1.5rem 0;
+    overflow-x: auto;
+  }
+
+  .role-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.85rem;
+    min-width: 600px;
+  }
+
+  .role-table th {
+    background: var(--bg-secondary);
+    padding: 10px 14px;
+    color: var(--text-primary);
+    font-weight: 700;
+    font-size: 0.82rem;
+    text-align: center;
+    border: 1px solid var(--border);
+  }
+
+  .role-table th:first-child {
+    text-align: left;
+    background: var(--bg-card);
+  }
+
+  .role-table td {
+    padding: 8px 14px;
+    border: 1px solid var(--border);
+    text-align: center;
+    color: var(--text-secondary);
+  }
+
+  .role-table td:first-child {
+    text-align: left;
+    color: var(--text-primary);
+    font-weight: 500;
+  }
+
+  .role-table .yes { color: var(--accent-green); font-weight: 700; }
+  .role-table .no { color: var(--accent-red); }
+  .role-table .partial { color: var(--accent-orange); font-weight: 700; }
+
+  /* ===== PRACTICE ===== */
+  .practice {
+    background: var(--bg-card);
+    border: 1px solid var(--accent-orange);
+    border-radius: 14px;
+    padding: 1.75rem;
+    margin: 2rem 0;
+  }
+
+  .practice .practice-badge {
+    display: inline-block;
+    padding: 3px 12px;
+    border-radius: 6px;
+    background: var(--accent-orange);
+    color: var(--bg-primary);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    margin-bottom: 1rem;
+  }
+
+  .practice h4 {
+    font-size: 1.1rem;
+    margin-bottom: 0.75rem;
+    color: var(--text-primary);
+    margin-top: 0;
+  }
+
+  .practice ol, .practice ul {
+    padding-left: 1.5rem;
+    color: var(--text-secondary);
+    font-size: 0.92rem;
+  }
+
+  .practice li { margin-bottom: 0.5rem; }
+
+  /* ===== AUTH FLOW DIAGRAM ===== */
+  .flow-diagram {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 2rem 1.5rem;
+    margin: 1.5rem 0;
+    overflow-x: auto;
+  }
+
+  .flow-diagram svg { width: 100%; min-width: 700px; height: auto; }
+
+  /* ===== HASH VISUAL ===== */
+  .hash-visual {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.5rem;
+    margin: 1.5rem 0;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.78rem;
+  }
+
+  .hash-row {
+    display: grid;
+    grid-template-columns: 100px 1fr;
+    gap: 12px;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .hash-row:last-child { border-bottom: none; }
+
+  .hash-row .h-label {
+    color: var(--accent-cyan);
+    font-weight: 600;
+  }
+
+  .hash-row .h-value {
+    color: var(--text-secondary);
+    word-break: break-all;
+  }
+
+  .hash-row .h-arrow {
+    color: var(--accent-green);
+    font-weight: 700;
+    text-align: center;
+  }
+
+  /* ===== ATTACK VS DEFENSE ===== */
+  .attack-defense {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+    margin: 1.5rem 0;
+  }
+
+  .ad-box {
+    border-radius: 12px;
+    padding: 1.2rem;
+    border: 1px solid var(--border);
+  }
+
+  .ad-box.attack {
+    background: linear-gradient(135deg, #ef444408, transparent);
+    border-color: var(--accent-red);
+  }
+
+  .ad-box.defense {
+    background: linear-gradient(135deg, #22d3a708, transparent);
+    border-color: var(--accent-green);
+  }
+
+  .ad-box .ad-title {
+    font-weight: 700;
+    margin-bottom: 8px;
+    font-size: 0.9rem;
+  }
+
+  .ad-box.attack .ad-title { color: var(--accent-red); }
+  .ad-box.defense .ad-title { color: var(--accent-green); }
+
+  .ad-box ul {
+    padding-left: 1.2rem;
+    font-size: 0.82rem;
+    color: var(--text-secondary);
+    line-height: 1.7;
+  }
+
+  /* ===== REVEAL ===== */
+  .reveal {
+    opacity: 0;
+    transform: translateY(20px);
+    transition: opacity 0.6s ease, transform 0.6s ease;
+  }
+  .reveal.visible { opacity: 1; transform: translateY(0); }
+
+  @media (max-width: 768px) {
+    .compare-box, .attack-defense { grid-template-columns: 1fr; }
+    .hash-row { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<!-- =================== HERO =================== -->
+<header class="hero">
+  <div class="hero-content">
+    <div class="hero-badge">Chapter 09 · 认证 & 权限</div>
+    <h1>用户认证 &<br>权限系统</h1>
+    <p>这一章你会学会企业级权限控制：运维经理可改、运维同事只看、每人只能改自己负责的电路——这些都靠权限系统实现。</p>
+  </div>
+</header>
+
+<main class="container">
+
+<!-- =================== 开篇 =================== -->
+<section class="section reveal">
+  <div class="section-label">开篇</div>
+  <h2>什么是认证与权限？</h2>
+
+  <p>第 8 章你已经接触了基础的 IsAuthenticated。这一章我们把这套系统讲透——从底层的 User 模型，到企业级的角色权限矩阵。</p>
+
+  <div class="term-card">
+    <div class="term-name">认证 vs 鉴权 vs 授权</div>
+    <div class="term-en">Authentication / Authorization</div>
+    <div class="term-def"><strong>认证（Authentication, AuthN）</strong>：你是谁？通过验证用户名密码、Token 等方式确认身份。<br>
+    <strong>鉴权 / 授权（Authorization, AuthZ）</strong>：你能做什么？基于身份判断是否有权访问某资源、执行某操作。<br><br>
+    认证发生在前——先证明"我是张三"；鉴权发生在后——再判断"张三能不能改这条电路"。<strong>两件事都做对，系统才安全。</strong></div>
+  </div>
+
+  <div class="flow-diagram">
+    <svg viewBox="0 0 700 240" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <marker id="arrG9" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+          <path d="M0,0 L10,5 L0,10 z" fill="#22d3a7"/>
+        </marker>
+        <marker id="arrR9" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+          <path d="M0,0 L10,5 L0,10 z" fill="#ef4444"/>
+        </marker>
+      </defs>
+
+      <!-- 请求 -->
+      <rect x="20" y="100" width="120" height="60" rx="10" fill="#3b82f615" stroke="#3b82f6"/>
+      <text x="80" y="130" font-family="Noto Sans SC" font-size="13" font-weight="700" fill="#e2e8f0" text-anchor="middle">📥 HTTP 请求</text>
+      <text x="80" y="148" font-family="JetBrains Mono" font-size="9" fill="#94a3b8" text-anchor="middle">带 Token / Cookie</text>
+
+      <!-- 认证 -->
+      <rect x="190" y="100" width="160" height="60" rx="10" fill="#a78bfa20" stroke="#a78bfa" stroke-width="2"/>
+      <text x="270" y="125" font-family="Noto Sans SC" font-size="13" font-weight="700" fill="#e2e8f0" text-anchor="middle">🔑 认证</text>
+      <text x="270" y="142" font-family="JetBrains Mono" font-size="10" fill="#a78bfa" text-anchor="middle">"你是谁?"</text>
+      <text x="270" y="156" font-family="JetBrains Mono" font-size="9" fill="#94a3b8" text-anchor="middle">验证 Token / 设 request.user</text>
+
+      <!-- 鉴权 -->
+      <rect x="400" y="100" width="160" height="60" rx="10" fill="#06b6d420" stroke="#06b6d4" stroke-width="2"/>
+      <text x="480" y="125" font-family="Noto Sans SC" font-size="13" font-weight="700" fill="#e2e8f0" text-anchor="middle">🛡️ 鉴权</text>
+      <text x="480" y="142" font-family="JetBrains Mono" font-size="10" fill="#06b6d4" text-anchor="middle">"你能做这事吗?"</text>
+      <text x="480" y="156" font-family="JetBrains Mono" font-size="9" fill="#94a3b8" text-anchor="middle">检查 Permission</text>
+
+      <!-- 通过 -->
+      <rect x="600" y="60" width="80" height="50" rx="8" fill="#22d3a720" stroke="#22d3a7"/>
+      <text x="640" y="82" font-family="Noto Sans SC" font-size="11" font-weight="700" fill="#22d3a7" text-anchor="middle">✓ 通过</text>
+      <text x="640" y="98" font-family="JetBrains Mono" font-size="9" fill="#94a3b8" text-anchor="middle">执行 View</text>
+
+      <!-- 拒绝 -->
+      <rect x="600" y="150" width="80" height="50" rx="8" fill="#ef444420" stroke="#ef4444"/>
+      <text x="640" y="172" font-family="Noto Sans SC" font-size="11" font-weight="700" fill="#ef4444" text-anchor="middle">✗ 拒绝</text>
+      <text x="640" y="188" font-family="JetBrains Mono" font-size="9" fill="#94a3b8" text-anchor="middle">401 / 403</text>
+
+      <!-- 箭头 -->
+      <line x1="145" y1="130" x2="185" y2="130" stroke="#22d3a7" stroke-width="2" marker-end="url(#arrG9)"/>
+      <line x1="355" y1="130" x2="395" y2="130" stroke="#22d3a7" stroke-width="2" marker-end="url(#arrG9)"/>
+      <line x1="565" y1="115" x2="595" y2="85" stroke="#22d3a7" stroke-width="2" marker-end="url(#arrG9)"/>
+      <line x1="565" y1="145" x2="595" y2="175" stroke="#ef4444" stroke-width="2" marker-end="url(#arrR9)"/>
+
+      <text x="350" y="220" font-family="Noto Sans SC" font-size="11" fill="#64748b" text-anchor="middle">DRF 在每个请求处理前自动跑这两步——你只需配置策略</text>
+    </svg>
+  </div>
+
+  <h3>错误码也对应这两个阶段</h3>
+
+  <div class="data-table">
+    <table style="width:100%; font-size:0.88rem;">
+      <thead>
+        <tr style="background:var(--bg-card);">
+          <th style="padding:10px 14px; text-align:left; color:var(--text-primary);">状态码</th>
+          <th style="padding:10px 14px; text-align:left; color:var(--text-primary);">含义</th>
+          <th style="padding:10px 14px; text-align:left; color:var(--text-primary);">触发场景</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr style="background:var(--bg-secondary);"><td style="padding:10px 14px;"><code>401 Unauthorized</code></td><td style="padding:10px 14px; color:var(--text-secondary);">认证失败</td><td style="padding:10px 14px; color:var(--text-secondary);">没带 Token / Token 过期 / Token 无效</td></tr>
+        <tr style="background:var(--bg-secondary);"><td style="padding:10px 14px;"><code>403 Forbidden</code></td><td style="padding:10px 14px; color:var(--text-secondary);">鉴权失败</td><td style="padding:10px 14px; color:var(--text-secondary);">登录了但没权限做这个操作</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <p style="font-size:0.85rem; color:var(--text-dim);">第 1 章讲过的——现在终于完整闭环了。</p>
+</section>
+
+<!-- =================== Django User 模型 =================== -->
+<section class="section reveal">
+  <div class="section-label">Section 01</div>
+  <h2>Django 自带的 User 模型</h2>
+
+  <p>Django 内置了完整的用户系统——你之前用 <code class="inline">createsuperuser</code> 创建的 admin 账号，就存在这里。</p>
+
+  <div class="step-card">
+    <span class="step-num">1.1</span>
+    <h4>User 模型的字段</h4>
+
+    <p>导入位置：<code class="inline">django.contrib.auth.models.User</code>。它是一个普通的 Model，你可以像 Circuit 一样查询它。</p>
+
+    <div class="data-table">
+      <table style="width:100%; font-size:0.88rem;">
+        <thead>
+          <tr style="background:var(--bg-card);">
+            <th style="padding:10px 14px; text-align:left; color:var(--text-primary);">字段</th>
+            <th style="padding:10px 14px; text-align:left; color:var(--text-primary);">类型</th>
+            <th style="padding:10px 14px; text-align:left; color:var(--text-primary);">说明</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr style="background:var(--bg-secondary);"><td style="padding:8px 14px;"><code>id</code></td><td style="padding:8px 14px;">int</td><td style="padding:8px 14px; color:var(--text-secondary);">主键（pk）</td></tr>
+          <tr style="background:var(--bg-secondary);"><td style="padding:8px 14px;"><code>username</code></td><td style="padding:8px 14px;">str</td><td style="padding:8px 14px; color:var(--text-secondary);">用户名（唯一）</td></tr>
+          <tr style="background:var(--bg-secondary);"><td style="padding:8px 14px;"><code>password</code></td><td style="padding:8px 14px;">str</td><td style="padding:8px 14px; color:var(--text-secondary);">哈希后的密码（绝不存明文）</td></tr>
+          <tr style="background:var(--bg-secondary);"><td style="padding:8px 14px;"><code>email</code></td><td style="padding:8px 14px;">str</td><td style="padding:8px 14px; color:var(--text-secondary);">邮箱</td></tr>
+          <tr style="background:var(--bg-secondary);"><td style="padding:8px 14px;"><code>first_name / last_name</code></td><td style="padding:8px 14px;">str</td><td style="padding:8px 14px; color:var(--text-secondary);">姓名</td></tr>
+          <tr style="background:var(--bg-secondary);"><td style="padding:8px 14px;"><code>is_active</code></td><td style="padding:8px 14px;">bool</td><td style="padding:8px 14px; color:var(--text-secondary);">是否启用（设 False 等于禁用账号）</td></tr>
+          <tr style="background:var(--bg-secondary);"><td style="padding:8px 14px;"><code>is_staff</code></td><td style="padding:8px 14px;">bool</td><td style="padding:8px 14px; color:var(--text-secondary);">能否登录 Admin（员工）</td></tr>
+          <tr style="background:var(--bg-secondary);"><td style="padding:8px 14px;"><code>is_superuser</code></td><td style="padding:8px 14px;">bool</td><td style="padding:8px 14px; color:var(--text-secondary);">超级管理员（拥有所有权限）</td></tr>
+          <tr style="background:var(--bg-secondary);"><td style="padding:8px 14px;"><code>date_joined</code></td><td style="padding:8px 14px;">datetime</td><td style="padding:8px 14px; color:var(--text-secondary);">注册时间</td></tr>
+          <tr style="background:var(--bg-secondary);"><td style="padding:8px 14px;"><code>last_login</code></td><td style="padding:8px 14px;">datetime</td><td style="padding:8px 14px; color:var(--text-secondary);">最近登录时间</td></tr>
+          <tr style="background:var(--bg-secondary);"><td style="padding:8px 14px;"><code>groups</code></td><td style="padding:8px 14px;">M2M</td><td style="padding:8px 14px; color:var(--text-secondary);">所在的用户组（一个用户可在多个组）</td></tr>
+          <tr style="background:var(--bg-secondary);"><td style="padding:8px 14px;"><code>user_permissions</code></td><td style="padding:8px 14px;">M2M</td><td style="padding:8px 14px; color:var(--text-secondary);">直接授予的权限（不通过组）</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="step-card">
+    <span class="step-num">1.2</span>
+    <h4>Shell 里玩一下 User</h4>
+
+    <div class="code-block">
+      <div class="code-header">
+        <span class="code-dot r"></span><span class="code-dot y"></span><span class="code-dot g"></span>
+        <span>Terminal · Django Shell</span>
+      </div>
+<pre><span class="prompt">(venv) $</span> python manage.py shell
+<span class="output">&gt;&gt;&gt; </span><span class="keyword">from</span> django.contrib.auth.models <span class="keyword">import</span> User
+
+<span class="comment"># ===== 创建普通用户 =====</span>
+<span class="comment"># ⚠️ 注意：要用 create_user，不要用 create</span>
+<span class="comment"># create_user 会自动哈希密码；create 不会，密码会以明文存入</span>
+<span class="output">&gt;&gt;&gt; </span>u = User.objects.<span class="func">create_user</span>(
+<span class="output">... </span>    username=<span class="string">"ops_wang"</span>,
+<span class="output">... </span>    password=<span class="string">"safe_password_123"</span>,
+<span class="output">... </span>    email=<span class="string">"wang@company.com"</span>,
+<span class="output">... </span>    first_name=<span class="string">"王"</span>,
+<span class="output">... </span>)
+
+<span class="comment"># ===== 创建超级用户（编程方式）=====</span>
+<span class="output">&gt;&gt;&gt; </span>User.objects.<span class="func">create_superuser</span>(
+<span class="output">... </span>    username=<span class="string">"admin2"</span>,
+<span class="output">... </span>    password=<span class="string">"strong_password_456"</span>,
+<span class="output">... </span>)
+
+<span class="comment"># ===== 查询 =====</span>
+<span class="output">&gt;&gt;&gt; </span>User.objects.<span class="func">filter</span>(is_staff=<span class="keyword">True</span>).<span class="func">count</span>()
+<span class="output">2</span>
+
+<span class="comment"># ===== 验证密码 =====</span>
+<span class="output">&gt;&gt;&gt; </span>u = User.objects.<span class="func">get</span>(username=<span class="string">"ops_wang"</span>)
+<span class="output">&gt;&gt;&gt; </span>u.<span class="func">check_password</span>(<span class="string">"safe_password_123"</span>)
+<span class="output">True</span>
+<span class="output">&gt;&gt;&gt; </span>u.<span class="func">check_password</span>(<span class="string">"wrong"</span>)
+<span class="output">False</span>
+
+<span class="comment"># ===== 修改密码（不要直接赋值！）=====</span>
+<span class="output">&gt;&gt;&gt; </span>u.<span class="func">set_password</span>(<span class="string">"new_password_789"</span>)   <span class="comment"># 自动哈希</span>
+<span class="output">&gt;&gt;&gt; </span>u.<span class="func">save</span>()
+
+<span class="comment"># ===== 禁用账号 =====</span>
+<span class="output">&gt;&gt;&gt; </span>u.is_active = <span class="keyword">False</span>
+<span class="output">&gt;&gt;&gt; </span>u.<span class="func">save</span>()</pre>
+    </div>
+
+    <div class="warning">
+      <div class="w-title">⚠️ create_user vs create 的区别（必看）</div>
+      <p><code>User.objects.<strong>create_user</strong>()</code> — 自动哈希密码，是<strong>正确</strong>的方式<br>
+      <code>User.objects.<strong>create</strong>()</code> — 不哈希，密码以明文进数据库，<strong>严重安全漏洞！</strong><br><br>
+      同样地：<br>
+      <code>u.password = "..."</code> — ❌ 直接赋值，明文进数据库<br>
+      <code>u.<strong>set_password</strong>(...)</code> — ✓ 自动哈希<br><br>
+      下一节会详细讲哈希原理，你就明白这事有多重要。</p>
+    </div>
+  </div>
+</section>
+
+<!-- =================== 密码哈希 =================== -->
+<section class="section reveal">
+  <div class="section-label">Section 02</div>
+  <h2>密码哈希：明文存储是重罪</h2>
+
+  <p>这一节是<strong>每个后端工程师必须懂的安全常识</strong>——哪怕你以后不用 Django，只要你做用户系统就要懂。</p>
+
+  <div class="term-card">
+    <div class="term-name">为什么密码不能明文存？</div>
+    <div class="term-en">Hash & Salt</div>
+    <div class="term-def">数据库可能被拖库（被攻击者偷走整个数据库文件）。如果密码是明文存的，攻击者立刻拿到所有用户的真实密码——而且很多用户在多个网站用<strong>同一个密码</strong>，损失会扩大到他们的银行账户、邮箱等。<br><br>
+    正确做法：<strong>只存密码的哈希值</strong>。即使被拖库，攻击者也拿不到原始密码。验证密码时，把用户输入的密码再哈希一次，和数据库里的哈希对比就行。</div>
+  </div>
+
+  <div class="step-card">
+    <span class="step-num">2.1</span>
+    <h4>哈希值长什么样？</h4>
+
+    <div class="code-block">
+      <div class="code-header">
+        <span class="code-dot r"></span><span class="code-dot y"></span><span class="code-dot g"></span>
+        <span>Django 数据库里的密码字段</span>
+      </div>
+<pre><span class="comment"># 用户设置的明文密码：</span>
+<span class="string">"safe_password_123"</span>
+
+<span class="comment"># 数据库里实际存的：</span>
+<span class="highlight">pbkdf2_sha256$870000$a1B2c3D4e5F6$xK4HEt9ay/8VcOL7pMVNmwGTm5JhzGFzMGfKgI9rPyA=</span>
+<span class="comment">↓ 拆开看：
+   pbkdf2_sha256    ← 哈希算法
+   870000           ← 迭代次数
+   a1B2c3D4e5F6     ← Salt（盐值，每个用户随机生成）
+   xK4HEt9ay/...    ← 哈希值本身</span></pre>
+    </div>
+  </div>
+
+  <div class="step-card">
+    <span class="step-num">2.2</span>
+    <h4>哈希的核心特性</h4>
+
+    <div class="hash-visual">
+      <div class="hash-row">
+        <div class="h-label">明文</div>
+        <div class="h-value">safe_password_123</div>
+      </div>
+      <div class="hash-row">
+        <div class="h-label"></div>
+        <div class="h-arrow">↓ 哈希函数（单向）</div>
+      </div>
+      <div class="hash-row">
+        <div class="h-label">哈希值</div>
+        <div class="h-value">pbkdf2_sha256$870000$xxx$xK4HEt9ay/...</div>
+      </div>
+      <div class="hash-row">
+        <div class="h-label"></div>
+        <div class="h-arrow" style="color: var(--accent-red);">⨯ 反向不可推回明文</div>
+      </div>
+    </div>
+
+    <ul style="color:var(--text-secondary); padding-left:1.5rem; font-size:0.92rem; line-height:2;">
+      <li><strong>单向性</strong>：明文 → 哈希很容易，但哈希 → 明文几乎不可能</li>
+      <li><strong>确定性</strong>：相同明文 + 相同 salt → 总是相同哈希</li>
+      <li><strong>抗碰撞</strong>：找不到两个不同的明文产生相同哈希</li>
+      <li><strong>慢函数</strong>：故意设计成"算一次要点时间"——挡住暴力破解</li>
+    </ul>
+  </div>
+
+  <div class="step-card">
+    <span class="step-num">2.3</span>
+    <h4>Salt（盐值）防什么？</h4>
+
+    <div class="attack-defense">
+      <div class="ad-box attack">
+        <div class="ad-title">⚔️ 攻击：彩虹表</div>
+        <ul>
+          <li>预先把 1 亿个常见密码的哈希值算好，存成表</li>
+          <li>拖库后用每个用户的哈希值去表里查 → 1 秒查到对应明文</li>
+          <li>对"如果不加 salt"的纯哈希极其有效</li>
+        </ul>
+      </div>
+      <div class="ad-box defense">
+        <div class="ad-title">🛡️ 防御：每个用户独立 Salt</div>
+        <ul>
+          <li>每个用户注册时生成一个随机 salt</li>
+          <li>哈希时：<code>hash(密码 + salt)</code></li>
+          <li>攻击者预先算好的彩虹表 → 完全失效</li>
+          <li>必须为每个用户单独暴力破解 → 成本 × 用户数</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <div class="step-card">
+    <span class="step-num">2.4</span>
+    <h4>Django 帮你搞定一切</h4>
+
+    <p>好消息：<strong>所有这些细节 Django 都自动处理</strong>。你只需要遵守两个原则：</p>
+
+    <div class="code-block">
+      <div class="code-header">
+        <span class="code-dot r"></span><span class="code-dot y"></span><span class="code-dot g"></span>
+        <span>密码相关的"使用纪律"</span>
+      </div>
+<pre><span class="comment"># ===== 创建账号时 =====</span>
+<span class="comment"># ✓ 用 create_user / create_superuser</span>
+User.objects.<span class="func">create_user</span>(username=<span class="string">"x"</span>, password=<span class="string">"y"</span>)
+
+<span class="comment"># ✗ 不要用 create</span>
+User.objects.<span class="func">create</span>(username=<span class="string">"x"</span>, password=<span class="string">"y"</span>)   <span class="comment"># 明文进库！</span>
+
+
+<span class="comment"># ===== 修改密码时 =====</span>
+<span class="comment"># ✓ 用 set_password</span>
+u.<span class="func">set_password</span>(<span class="string">"new_pwd"</span>)
+u.<span class="func">save</span>()
+
+<span class="comment"># ✗ 不要直接赋值</span>
+u.password = <span class="string">"new_pwd"</span>          <span class="comment"># 明文进库！</span>
+
+
+<span class="comment"># ===== 验证密码时 =====</span>
+<span class="comment"># ✓ 用 check_password</span>
+<span class="keyword">if</span> u.<span class="func">check_password</span>(<span class="string">"input_pwd"</span>):
+    <span class="func">print</span>(<span class="string">"密码正确"</span>)
+
+<span class="comment"># ✗ 不要直接对比</span>
+<span class="keyword">if</span> u.password == <span class="string">"input_pwd"</span>:    <span class="comment"># 永远不等于，因为存的是哈希</span>
+    ...</pre>
+    </div>
+
+    <div class="warning">
+      <div class="w-title">🔐 关于密码强度校验</div>
+      <p>Django 默认开启 4 个密码校验器（在 settings.py 的 <code>AUTH_PASSWORD_VALIDATORS</code>）：<br>
+      ① 不能太相似用户名 ② 至少 8 位 ③ 不能是常见弱密码 ④ 不能纯数字<br><br>
+      这些规则用 createsuperuser 时已经在跑——<strong>密码太弱会被拒</strong>。生产环境建议保持开启或加更严格的（比如要大小写混合）。</p>
+    </div>
+  </div>
+</section>
+
+<!-- =================== 自定义 User 模型 =================== -->
+<section class="section reveal">
+  <div class="section-label">Section 03</div>
+  <h2>自定义 User 模型（生产最佳实践）</h2>
+
+  <p>Django 默认的 User 模型很不错，但你的运维平台可能需要额外字段——比如<strong>员工工号、所属部门、负责的站点</strong>。</p>
+
+  <div class="warning">
+    <div class="w-title">⚠️ 这件事必须在项目<strong>第一次 migrate 之前</strong>做</div>
+    <p>Django 强烈建议<strong>新项目一开始就自定义 User 模型</strong>——哪怕你现在不需要额外字段。因为后期切换的成本极高（涉及外键迁移、数据迁移）。如果你已经 migrate 过了，本节作为参考；如果你还没在生产环境用，<strong>现在就配置自定义 User 模型</strong>，未来加字段会很轻松。</p>
+  </div>
+
+  <div class="step-card">
+    <span class="step-num">3.1</span>
+    <h4>三种自定义方式</h4>
+
+    <div class="data-table">
+      <table style="width:100%; font-size:0.88rem;">
+        <thead>
+          <tr style="background:var(--bg-card);">
+            <th style="padding:10px 14px; text-align:left; color:var(--text-primary);">方式</th>
+            <th style="padding:10px 14px; text-align:left; color:var(--text-primary);">何时选</th>
+            <th style="padding:10px 14px; text-align:left; color:var(--text-primary);">复杂度</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr style="background:var(--bg-secondary);"><td style="padding:10px 14px;">继承 <code>AbstractUser</code></td><td style="padding:10px 14px; color:var(--text-secondary);">需要加字段，但保留 username 登录方式</td><td style="padding:10px 14px; color:var(--accent-green);">简单 ⭐</td></tr>
+          <tr style="background:var(--bg-secondary);"><td style="padding:10px 14px;">继承 <code>AbstractBaseUser</code></td><td style="padding:10px 14px; color:var(--text-secondary);">想完全自定义（用邮箱登录、不要 username）</td><td style="padding:10px 14px; color:var(--accent-orange);">中等 ⭐⭐</td></tr>
+          <tr style="background:var(--bg-secondary);"><td style="padding:10px 14px;">用 <code>OneToOneField</code> 的 Profile</td><td style="padding:10px 14px; color:var(--text-secondary);">已经 migrate 过、不能改 User 时的兜底方案</td><td style="padding:10px 14px; color:var(--accent-red);">不推荐</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="step-card">
+    <span class="step-num">3.2</span>
+    <h4>方式 1（推荐）：继承 AbstractUser</h4>
+
+    <div class="code-block">
+      <div class="code-header">
+        <span class="code-dot r"></span><span class="code-dot y"></span><span class="code-dot g"></span>
+        <span>第 1 步：新建 users App</span>
+      </div>
+<pre><span class="prompt">(venv) $</span> python manage.py startapp users</pre>
+    </div>
+
+    <div class="code-block">
+      <div class="code-header">
+        <span class="code-dot r"></span><span class="code-dot y"></span><span class="code-dot g"></span>
+        <span>users/models.py</span>
+      </div>
+<pre><span class="keyword">from</span> django.contrib.auth.models <span class="keyword">import</span> AbstractUser
+<span class="keyword">from</span> django.db <span class="keyword">import</span> models
+
+
+<span class="keyword">class</span> <span class="func">User</span>(AbstractUser):
+    <span class="string">"""自定义 User，扩展运维平台需要的字段"""</span>
+
+    <span class="comment"># 员工信息</span>
+    employee_id = models.<span class="func">CharField</span>(
+        max_length=<span class="number">20</span>,
+        unique=<span class="keyword">True</span>,
+        blank=<span class="keyword">True</span>,
+        help_text=<span class="string">"员工工号"</span>,
+    )
+    department = models.<span class="func">CharField</span>(
+        max_length=<span class="number">50</span>,
+        blank=<span class="keyword">True</span>,
+        help_text=<span class="string">"所属部门"</span>,
+    )
+    phone = models.<span class="func">CharField</span>(max_length=<span class="number">20</span>, blank=<span class="keyword">True</span>)
+
+    <span class="comment"># 业务字段：负责的站点（多对多）</span>
+    managed_sites = models.<span class="func">ManyToManyField</span>(
+        <span class="string">'circuits.Site'</span>,
+        blank=<span class="keyword">True</span>,
+        related_name=<span class="string">'managers'</span>,
+        help_text=<span class="string">"该用户负责管理的站点"</span>,
+    )
+
+    <span class="keyword">class</span> <span class="func">Meta</span>:
+        verbose_name = <span class="string">"用户"</span>
+        verbose_name_plural = <span class="string">"用户"</span>
+
+    <span class="keyword">def</span> <span class="func">__str__</span>(self):
+        <span class="keyword">return</span> <span class="func">f</span><span class="string">"{self.username} ({self.employee_id or '-'})"</span></pre>
+    </div>
+
+    <div class="code-block">
+      <div class="code-header">
+        <span class="code-dot r"></span><span class="code-dot y"></span><span class="code-dot g"></span>
+        <span>config/settings.py</span>
+      </div>
+<pre>INSTALLED_APPS = [
+    <span class="comment"># ...</span>
+    <span class="highlight"><span class="string">'users'</span></span>,    <span class="comment"># ← 添加</span>
+    <span class="string">'circuits'</span>,
+]
+
+<span class="comment"># ⚠️ 关键配置：告诉 Django 用我们自定义的 User</span>
+<span class="highlight">AUTH_USER_MODEL = <span class="string">'users.User'</span></span></pre>
+    </div>
+
+    <p>然后 migrate（如果是新项目）：</p>
+
+    <div class="code-block">
+      <div class="code-header">
+        <span class="code-dot r"></span><span class="code-dot y"></span><span class="code-dot g"></span>
+        <span>Terminal</span>
+      </div>
+<pre><span class="prompt">(venv) $</span> python manage.py makemigrations
+<span class="prompt">(venv) $</span> python manage.py migrate
+<span class="prompt">(venv) $</span> python manage.py createsuperuser</pre>
+    </div>
+  </div>
+
+  <div class="step-card">
+    <span class="step-num">3.3</span>
+    <h4>引用 User 的正确姿势</h4>
+
+    <p>以后任何地方需要引用 User 模型，<strong>不要直接 import</strong>，而要这样：</p>
+
+    <div class="compare-box">
+      <div class="bad">
+        <div class="label">❌ 写死的引用</div>
+<pre><span style="color:#a78bfa">from</span> users.models <span style="color:#a78bfa">import</span> User
+
+<span style="color:#a78bfa">class</span> <span style="color:#3b82f6">Circuit</span>(models.Model):
+    owner = models.<span style="color:#3b82f6">ForeignKey</span>(
+        User,    <span style="color:#475569"># 写死</span>
+        on_delete=models.CASCADE
+    )
+<span style="color:#475569">
+# 问题：将来换 User 模型，
+# 全项目要改</span></pre>
+      </div>
+      <div class="good">
+        <div class="label">✓ 用 settings.AUTH_USER_MODEL</div>
+<pre><span style="color:#a78bfa">from</span> django.conf <span style="color:#a78bfa">import</span> settings
+
+<span style="color:#a78bfa">class</span> <span style="color:#3b82f6">Circuit</span>(models.Model):
+    owner = models.<span style="color:#3b82f6">ForeignKey</span>(
+        <span style="color:#eab308">settings.AUTH_USER_MODEL</span>,
+        on_delete=models.CASCADE
+    )
+<span style="color:#475569">
+# 在 View 里用：
+# from django.contrib.auth import get_user_model
+# User = get_user_model()</span></pre>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- =================== Group 和 Permission =================== -->
+<section class="section reveal">
+  <div class="section-label">Section 04</div>
+  <h2>Group + Permission：内置权限体系</h2>
+
+  <p>Django 内置了一套基于<strong>用户组（Group）</strong>和<strong>权限（Permission）</strong>的体系。每个 Model 自动会有 4 个权限。</p>
+
+  <div class="term-card">
+    <div class="term-name">Permission（权限）</div>
+    <div class="term-en">Built-in Permissions</div>
+    <div class="term-def">Django 为<strong>每个 Model</strong>自动生成 4 个权限：<br>
+    • <code>add_circuit</code> — 创建电路<br>
+    • <code>change_circuit</code> — 修改电路<br>
+    • <code>delete_circuit</code> — 删除电路<br>
+    • <code>view_circuit</code> — 查看电路<br><br>
+    权限可以直接授予用户（user.user_permissions），也可以授予组（group.permissions），用户加入组后自动继承组权限。</div>
+  </div>
+
+  <div class="step-card">
+    <span class="step-num">4.1</span>
+    <h4>设计你运维平台的角色矩阵</h4>
+
+    <div class="role-matrix">
+      <table class="role-table">
+        <thead>
+          <tr>
+            <th>权限 / 角色</th>
+            <th>超级管理员</th>
+            <th>运维经理</th>
+            <th>运维同事</th>
+            <th>财务同事</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>查看电路</td>
+            <td class="yes">✓</td>
+            <td class="yes">✓</td>
+            <td class="yes">✓</td>
+            <td class="yes">✓</td>
+          </tr>
+          <tr>
+            <td>新增电路</td>
+            <td class="yes">✓</td>
+            <td class="yes">✓</td>
+            <td class="no">✗</td>
+            <td class="no">✗</td>
+          </tr>
+          <tr>
+            <td>修改电路</td>
+            <td class="yes">✓</td>
+            <td class="yes">✓</td>
+            <td class="partial">仅自己负责</td>
+            <td class="no">✗</td>
+          </tr>
+          <tr>
+            <td>删除电路</td>
+            <td class="yes">✓</td>
+            <td class="no">✗</td>
+            <td class="no">✗</td>
+            <td class="no">✗</td>
+          </tr>
+          <tr>
+            <td>触发 TOP95 重算</td>
+            <td class="yes">✓</td>
+            <td class="yes">✓</td>
+            <td class="no">✗</td>
+            <td class="no">✗</td>
+          </tr>
+          <tr>
+            <td>查看流量明细</td>
+            <td class="yes">✓</td>
+            <td class="yes">✓</td>
+            <td class="yes">✓</td>
+            <td class="no">✗</td>
+          </tr>
+          <tr>
+            <td>查看带宽汇总</td>
+            <td class="yes">✓</td>
+            <td class="yes">✓</td>
+            <td class="yes">✓</td>
+            <td class="yes">✓</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p>这就是企业级权限矩阵的样子——每一个 ✓ 和 ✗ 背后都是一条权限规则。</p>
+  </div>
+
+  <div class="step-card">
+    <span class="step-num">4.2</span>
+    <h4>用代码创建组并赋权限</h4>
+
+    <p>除了在 Admin 后台手动配置，也可以用代码批量创建（适合写在数据迁移里，新环境一键初始化）：</p>
+
+    <div class="code-block">
+      <div class="code-header">
+        <span class="code-dot r"></span><span class="code-dot y"></span><span class="code-dot g"></span>
+        <span>users/management/commands/init_groups.py</span>
+      </div>
+<pre><span class="keyword">from</span> django.core.management.base <span class="keyword">import</span> BaseCommand
+<span class="keyword">from</span> django.contrib.auth.models <span class="keyword">import</span> Group, Permission
+<span class="keyword">from</span> django.contrib.contenttypes.models <span class="keyword">import</span> ContentType
+<span class="keyword">from</span> circuits.models <span class="keyword">import</span> Circuit, Site
+
+
+<span class="keyword">class</span> <span class="func">Command</span>(BaseCommand):
+    help = <span class="string">"初始化运维平台的角色组"</span>
+
+    <span class="keyword">def</span> <span class="func">handle</span>(self, *args, **options):
+        <span class="comment"># 拿到 Circuit 和 Site 的 ContentType（权限的关联表）</span>
+        circuit_ct = ContentType.objects.<span class="func">get_for_model</span>(Circuit)
+        site_ct = ContentType.objects.<span class="func">get_for_model</span>(Site)
+
+        <span class="comment"># ===== 角色 1：运维经理 =====</span>
+        ops_manager, _ = Group.objects.<span class="func">get_or_create</span>(name=<span class="string">"运维经理"</span>)
+        ops_manager.permissions.<span class="func">set</span>([
+            <span class="comment"># 电路：查/增/改（无删）</span>
+            Permission.objects.<span class="func">get</span>(content_type=circuit_ct, codename=<span class="string">"view_circuit"</span>),
+            Permission.objects.<span class="func">get</span>(content_type=circuit_ct, codename=<span class="string">"add_circuit"</span>),
+            Permission.objects.<span class="func">get</span>(content_type=circuit_ct, codename=<span class="string">"change_circuit"</span>),
+            <span class="comment"># 站点：全部</span>
+            Permission.objects.<span class="func">get</span>(content_type=site_ct, codename=<span class="string">"view_site"</span>),
+            Permission.objects.<span class="func">get</span>(content_type=site_ct, codename=<span class="string">"add_site"</span>),
+            Permission.objects.<span class="func">get</span>(content_type=site_ct, codename=<span class="string">"change_site"</span>),
+        ])
+
+        <span class="comment"># ===== 角色 2：运维同事 =====</span>
+        ops_staff, _ = Group.objects.<span class="func">get_or_create</span>(name=<span class="string">"运维同事"</span>)
+        ops_staff.permissions.<span class="func">set</span>([
+            Permission.objects.<span class="func">get</span>(content_type=circuit_ct, codename=<span class="string">"view_circuit"</span>),
+            Permission.objects.<span class="func">get</span>(content_type=site_ct, codename=<span class="string">"view_site"</span>),
+        ])
+
+        <span class="comment"># ===== 角色 3：财务同事 =====</span>
+        finance, _ = Group.objects.<span class="func">get_or_create</span>(name=<span class="string">"财务同事"</span>)
+        finance.permissions.<span class="func">set</span>([
+            Permission.objects.<span class="func">get</span>(content_type=circuit_ct, codename=<span class="string">"view_circuit"</span>),
+        ])
+
+        self.stdout.<span class="func">write</span>(self.style.<span class="func">SUCCESS</span>(<span class="string">"✓ 角色组初始化完成"</span>))</pre>
+    </div>
+
+    <div class="code-block">
+      <div class="code-header">
+        <span class="code-dot r"></span><span class="code-dot y"></span><span class="code-dot g"></span>
+        <span>Terminal</span>
+      </div>
+<pre><span class="prompt">(venv) $</span> python manage.py init_groups
+<span class="output"><span class="success">✓ 角色组初始化完成</span></span>
+
+<span class="comment"># 现在去 Admin 创建用户时，可以直接选这些组了</span></pre>
+    </div>
+  </div>
+
+  <div class="step-card">
+    <span class="step-num">4.3</span>
+    <h4>用户分配组</h4>
+
+    <div class="code-block">
+      <div class="code-header">
+        <span class="code-dot r"></span><span class="code-dot y"></span><span class="code-dot g"></span>
+        <span>Shell 里给用户分配组</span>
+      </div>
+<pre><span class="output">&gt;&gt;&gt; </span><span class="keyword">from</span> django.contrib.auth <span class="keyword">import</span> get_user_model
+<span class="output">&gt;&gt;&gt; </span><span class="keyword">from</span> django.contrib.auth.models <span class="keyword">import</span> Group
+
+<span class="output">&gt;&gt;&gt; </span>User = <span class="func">get_user_model</span>()
+<span class="output">&gt;&gt;&gt; </span>u = User.objects.<span class="func">get</span>(username=<span class="string">"ops_wang"</span>)
+
+<span class="comment"># 加入组</span>
+<span class="output">&gt;&gt;&gt; </span>ops_staff = Group.objects.<span class="func">get</span>(name=<span class="string">"运维同事"</span>)
+<span class="output">&gt;&gt;&gt; </span>u.groups.<span class="func">add</span>(ops_staff)
+
+<span class="comment"># 检查权限</span>
+<span class="output">&gt;&gt;&gt; </span>u.<span class="func">has_perm</span>(<span class="string">"circuits.view_circuit"</span>)
+<span class="output">True</span>
+<span class="output">&gt;&gt;&gt; </span>u.<span class="func">has_perm</span>(<span class="string">"circuits.add_circuit"</span>)
+<span class="output">False</span>
+
+<span class="comment"># 移出组</span>
+<span class="output">&gt;&gt;&gt; </span>u.groups.<span class="func">remove</span>(ops_staff)
+
+<span class="comment"># 一次设置多个组</span>
+<span class="output">&gt;&gt;&gt; </span>u.groups.<span class="func">set</span>([Group.objects.<span class="func">get</span>(name=<span class="string">"运维经理"</span>)])</pre>
+    </div>
+  </div>
+</section>
+
+<!-- =================== DRF 权限实战 =================== -->
+<section class="section reveal">
+  <div class="section-label">Section 05</div>
+  <h2>DRF 权限实战：基于角色的控制</h2>
+
+  <p>有了角色组，下面把它接入 DRF。</p>
+
+  <div class="step-card">
+    <span class="step-num">5.1</span>
+    <h4>用 DjangoModelPermissions：自动按 Model 权限校验</h4>
+
+    <div class="code-block">
+      <div class="code-header">
+        <span class="code-dot r"></span><span class="code-dot y"></span><span class="code-dot g"></span>
+        <span>circuits/views.py</span>
+      </div>
+<pre><span class="keyword">from</span> rest_framework <span class="keyword">import</span> viewsets
+<span class="keyword">from</span> rest_framework.permissions <span class="keyword">import</span> DjangoModelPermissions
+
+
+<span class="keyword">class</span> <span class="func">CircuitViewSet</span>(viewsets.ModelViewSet):
+    queryset = Circuit.objects.<span class="func">all</span>()
+    serializer_class = CircuitSerializer
+    <span class="highlight">permission_classes = [DjangoModelPermissions]</span></pre>
+    </div>
+
+    <p>这一行就够了。DRF 会<strong>自动按 HTTP 方法对应权限</strong>：</p>
+
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>HTTP 方法</th>
+          <th>需要的权限</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td><code>GET</code> / <code>HEAD</code> / <code>OPTIONS</code></td><td><code>view_circuit</code></td></tr>
+        <tr><td><code>POST</code></td><td><code>add_circuit</code></td></tr>
+        <tr><td><code>PUT</code> / <code>PATCH</code></td><td><code>change_circuit</code></td></tr>
+        <tr><td><code>DELETE</code></td><td><code>delete_circuit</code></td></tr>
+      </tbody>
+    </table>
+
+    <div class="analogy">
+      <div class="analogy-title">这就是企业角色管理的工业标准做法</div>
+      <p>不需要在每个 View 里手写"if user.is_xxx"——只要给用户分组、给组设权限，DRF + Django 自动就把 401/403 处理好了。<br><br>
+      新增一个角色（比如"审计员"）→ 在 Admin 里建组 → 选权限 → 给用户加组。<strong>零代码</strong>就完成了一次角色调整。</p>
+    </div>
+  </div>
+
+  <div class="step-card">
+    <span class="step-num">5.2</span>
+    <h4>自定义权限类：更细的控制</h4>
+
+    <p>"运维同事只能改自己负责的电路"——这种<strong>对象级权限</strong>需要自定义 Permission 类：</p>
+
+    <div class="code-block">
+      <div class="code-header">
+        <span class="code-dot r"></span><span class="code-dot y"></span><span class="code-dot g"></span>
+        <span>circuits/permissions.py（新建）</span>
+      </div>
+<pre><span class="keyword">from</span> rest_framework.permissions <span class="keyword">import</span> BasePermission, SAFE_METHODS
+
+
+<span class="keyword">class</span> <span class="func">IsManagerOfSite</span>(BasePermission):
+    <span class="string">"""
+    自定义权限：
+    - 读操作（GET/HEAD/OPTIONS）：所有登录用户可读
+    - 写操作（POST/PUT/PATCH/DELETE）：只有该电路所属站点的管理员可改
+    """</span>
+
+    <span class="keyword">def</span> <span class="func">has_permission</span>(self, request, view):
+        <span class="string">"""视图级权限：在进入视图前先检查"""</span>
+        <span class="comment"># 必须登录</span>
+        <span class="keyword">return</span> request.user <span class="keyword">and</span> request.user.is_authenticated
+
+    <span class="keyword">def</span> <span class="func">has_object_permission</span>(self, request, view, obj):
+        <span class="string">"""对象级权限：拿到具体对象后再检查"""</span>
+        <span class="comment"># 安全方法（GET 等）所有人放行</span>
+        <span class="keyword">if</span> request.method <span class="keyword">in</span> SAFE_METHODS:
+            <span class="keyword">return</span> <span class="keyword">True</span>
+
+        <span class="comment"># 超级管理员永远放行</span>
+        <span class="keyword">if</span> request.user.is_superuser:
+            <span class="keyword">return</span> <span class="keyword">True</span>
+
+        <span class="comment"># 其他情况：检查用户是否管理该电路所属站点</span>
+        <span class="keyword">return</span> obj.site <span class="keyword">in</span> request.user.managed_sites.<span class="func">all</span>()</pre>
+    </div>
+
+    <div class="code-block">
+      <div class="code-header">
+        <span class="code-dot r"></span><span class="code-dot y"></span><span class="code-dot g"></span>
+        <span>circuits/views.py</span>
+      </div>
+<pre><span class="keyword">from</span> .permissions <span class="keyword">import</span> IsManagerOfSite
+
+<span class="keyword">class</span> <span class="func">CircuitViewSet</span>(viewsets.ModelViewSet):
+    queryset = Circuit.objects.<span class="func">all</span>()
+    serializer_class = CircuitSerializer
+    <span class="highlight">permission_classes = [IsManagerOfSite]</span></pre>
+    </div>
+
+    <div class="warning">
+      <div class="w-title">💡 has_permission vs has_object_permission</div>
+      <p>这两个方法的区别非常关键：<br>
+      <strong>has_permission</strong>：每次请求都先调用，<strong>不涉及具体对象</strong>。比如"是否登录"、"是否在某个组"。<br>
+      <strong>has_object_permission</strong>：只在<strong>访问具体对象时</strong>调用（详情/更新/删除）。可以拿到 obj 参数判断"这个对象用户能不能操作"。<br><br>
+      列表请求（GET /circuits/）<strong>不会</strong>触发 has_object_permission——所以列表过滤要在 queryset 里做（下一节讲）。</p>
+    </div>
+  </div>
+
+  <div class="step-card">
+    <span class="step-num">5.3</span>
+    <h4>多个权限类的组合</h4>
+
+    <div class="code-block">
+      <div class="code-header">
+        <span class="code-dot r"></span><span class="code-dot y"></span><span class="code-dot g"></span>
+        <span>组合权限</span>
+      </div>
+<pre><span class="keyword">from</span> rest_framework.permissions <span class="keyword">import</span> IsAuthenticated, DjangoModelPermissions
+<span class="keyword">from</span> .permissions <span class="keyword">import</span> IsManagerOfSite
+
+
+<span class="keyword">class</span> <span class="func">CircuitViewSet</span>(viewsets.ModelViewSet):
+    <span class="comment"># 多个权限类用 AND 组合：必须全部通过</span>
+    permission_classes = [
+        IsAuthenticated,           <span class="comment"># 必须登录</span>
+        DjangoModelPermissions,    <span class="comment"># Django 内置权限（角色组）</span>
+        IsManagerOfSite,           <span class="comment"># 必须管理该站点</span>
+    ]</pre>
+    </div>
+  </div>
+
+  <div class="step-card">
+    <span class="step-num">5.4</span>
+    <h4>列表过滤：只看自己能看的</h4>
+
+    <p>权限类管<strong>"能不能改"</strong>，但列表 GET 还是会返回所有电路——这不安全。要让用户<strong>只看到自己负责的电路</strong>，得在 ViewSet 里重写 <code>get_queryset</code>：</p>
+
+    <div class="code-block">
+      <div class="code-header">
+        <span class="code-dot r"></span><span class="code-dot y"></span><span class="code-dot g"></span>
+        <span>按用户过滤列表</span>
+      </div>
+<pre><span class="keyword">class</span> <span class="func">CircuitViewSet</span>(viewsets.ModelViewSet):
+    serializer_class = CircuitSerializer
+    permission_classes = [IsAuthenticated, IsManagerOfSite]
+
+    <span class="keyword">def</span> <span class="func">get_queryset</span>(self):
+        user = self.request.user
+
+        <span class="comment"># 超级管理员看所有</span>
+        <span class="keyword">if</span> user.is_superuser:
+            <span class="keyword">return</span> Circuit.objects.<span class="func">all</span>()
+
+        <span class="comment"># 运维经理看所有</span>
+        <span class="keyword">if</span> user.groups.<span class="func">filter</span>(name=<span class="string">"运维经理"</span>).<span class="func">exists</span>():
+            <span class="keyword">return</span> Circuit.objects.<span class="func">all</span>()
+
+        <span class="comment"># 普通用户：只看自己管理的站点的电路</span>
+        <span class="keyword">return</span> Circuit.objects.<span class="func">filter</span>(
+            site__in=user.managed_sites.<span class="func">all</span>()
+        )</pre>
+    </div>
+
+    <div class="analogy">
+      <div class="analogy-title">权限的两条防线</div>
+      <p><strong>第一条防线（get_queryset）</strong>：决定"用户能<strong>看到</strong>哪些数据"。直接从源头过滤，用户根本看不到无权数据。<br>
+      <strong>第二条防线（has_object_permission）</strong>：决定"用户能<strong>操作</strong>哪些数据"。即使用户用 ID 直接访问也会被拦下。<br><br>
+      两条防线缺一不可——光靠 get_queryset 用户可能直接 PUT 一个 ID 试图越权。</p>
+    </div>
+  </div>
+</section>
+
+<!-- =================== 用户注册接口 =================== -->
+<section class="section reveal">
+  <div class="section-label">Section 06</div>
+  <h2>用户注册 / 登录 / 修改密码 接口</h2>
+
+  <p>给前端 React 提供完整的认证 API。</p>
+
+  <div class="step-card">
+    <span class="step-num">6.1</span>
+    <h4>用户注册</h4>
+
+    <div class="code-block">
+      <div class="code-header">
+        <span class="code-dot r"></span><span class="code-dot y"></span><span class="code-dot g"></span>
+        <span>users/serializers.py</span>
+      </div>
+<pre><span class="keyword">from</span> rest_framework <span class="keyword">import</span> serializers
+<span class="keyword">from</span> django.contrib.auth <span class="keyword">import</span> get_user_model
+<span class="keyword">from</span> django.contrib.auth.password_validation <span class="keyword">import</span> validate_password
+
+User = <span class="func">get_user_model</span>()
+
+
+<span class="keyword">class</span> <span class="func">RegisterSerializer</span>(serializers.<span class="func">ModelSerializer</span>):
+    password = serializers.<span class="func">CharField</span>(
+        write_only=<span class="keyword">True</span>,    <span class="comment"># 不会出现在响应里</span>
+        required=<span class="keyword">True</span>,
+        validators=[<span class="highlight">validate_password</span>],   <span class="comment"># 用 Django 内置密码强度校验</span>
+    )
+    password_confirm = serializers.<span class="func">CharField</span>(
+        write_only=<span class="keyword">True</span>, required=<span class="keyword">True</span>
+    )
+
+    <span class="keyword">class</span> <span class="func">Meta</span>:
+        model = User
+        fields = [<span class="string">'username'</span>, <span class="string">'email'</span>, <span class="string">'employee_id'</span>,
+                  <span class="string">'password'</span>, <span class="string">'password_confirm'</span>]
+
+    <span class="keyword">def</span> <span class="func">validate</span>(self, attrs):
+        <span class="keyword">if</span> attrs[<span class="string">'password'</span>] != attrs[<span class="string">'password_confirm'</span>]:
+            <span class="keyword">raise</span> serializers.<span class="func">ValidationError</span>({<span class="string">'password_confirm'</span>: <span class="string">'两次密码不一致'</span>})
+        <span class="keyword">return</span> attrs
+
+    <span class="keyword">def</span> <span class="func">create</span>(self, validated_data):
+        <span class="comment"># 删掉确认字段</span>
+        validated_data.<span class="func">pop</span>(<span class="string">'password_confirm'</span>)
+        <span class="comment"># ⚠️ 用 create_user 而不是 create</span>
+        <span class="keyword">return</span> User.objects.<span class="func">create_user</span>(**validated_data)</pre>
+    </div>
+
+    <div class="code-block">
+      <div class="code-header">
+        <span class="code-dot r"></span><span class="code-dot y"></span><span class="code-dot g"></span>
+        <span>users/views.py</span>
+      </div>
+<pre><span class="keyword">from</span> rest_framework <span class="keyword">import</span> generics
+<span class="keyword">from</span> rest_framework.permissions <span class="keyword">import</span> AllowAny
+<span class="keyword">from</span> .serializers <span class="keyword">import</span> RegisterSerializer
+
+
+<span class="keyword">class</span> <span class="func">RegisterView</span>(generics.<span class="func">CreateAPIView</span>):
+    serializer_class = RegisterSerializer
+    permission_classes = [<span class="highlight">AllowAny</span>]    <span class="comment"># 注册不需要登录</span></pre>
+    </div>
+
+    <div class="code-block">
+      <div class="code-header">
+        <span class="code-dot r"></span><span class="code-dot y"></span><span class="code-dot g"></span>
+        <span>users/urls.py</span>
+      </div>
+<pre><span class="keyword">from</span> django.urls <span class="keyword">import</span> path
+<span class="keyword">from</span> .views <span class="keyword">import</span> RegisterView
+
+urlpatterns = [
+    <span class="func">path</span>(<span class="string">'register/'</span>, RegisterView.<span class="func">as_view</span>(), name=<span class="string">'register'</span>),
+]</pre>
+    </div>
+  </div>
+
+  <div class="step-card">
+    <span class="step-num">6.2</span>
+    <h4>修改密码</h4>
+
+    <div class="code-block">
+      <div class="code-header">
+        <span class="code-dot r"></span><span class="code-dot y"></span><span class="code-dot g"></span>
+        <span>users/views.py</span>
+      </div>
+<pre><span class="keyword">from</span> rest_framework.views <span class="keyword">import</span> APIView
+<span class="keyword">from</span> rest_framework.response <span class="keyword">import</span> Response
+<span class="keyword">from</span> rest_framework <span class="keyword">import</span> status
+<span class="keyword">from</span> rest_framework.permissions <span class="keyword">import</span> IsAuthenticated
+<span class="keyword">from</span> django.contrib.auth.password_validation <span class="keyword">import</span> validate_password
+<span class="keyword">from</span> django.core.exceptions <span class="keyword">import</span> ValidationError <span class="keyword">as</span> DjangoValidationError
+
+
+<span class="keyword">class</span> <span class="func">ChangePasswordView</span>(APIView):
+    permission_classes = [IsAuthenticated]    <span class="comment"># 必须登录</span>
+
+    <span class="keyword">def</span> <span class="func">post</span>(self, request):
+        user = request.user
+        old_password = request.data.<span class="func">get</span>(<span class="string">'old_password'</span>)
+        new_password = request.data.<span class="func">get</span>(<span class="string">'new_password'</span>)
+
+        <span class="comment"># 1. 验证旧密码</span>
+        <span class="keyword">if</span> <span class="keyword">not</span> user.<span class="func">check_password</span>(old_password):
+            <span class="keyword">return</span> <span class="func">Response</span>(
+                {<span class="string">'error'</span>: <span class="string">'旧密码错误'</span>},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        <span class="comment"># 2. 校验新密码强度</span>
+        <span class="keyword">try</span>:
+            <span class="func">validate_password</span>(new_password, user)
+        <span class="keyword">except</span> DjangoValidationError <span class="keyword">as</span> e:
+            <span class="keyword">return</span> <span class="func">Response</span>(
+                {<span class="string">'error'</span>: e.messages},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        <span class="comment"># 3. 设置新密码</span>
+        user.<span class="func">set_password</span>(new_password)
+        user.<span class="func">save</span>()
+
+        <span class="keyword">return</span> <span class="func">Response</span>({<span class="string">'message'</span>: <span class="string">'密码修改成功'</span>})</pre>
+    </div>
+  </div>
+
+  <div class="step-card">
+    <span class="step-num">6.3</span>
+    <h4>当前用户信息接口</h4>
+
+    <p>前端登录后通常马上要调一个"我是谁"的接口拿用户信息：</p>
+
+    <div class="code-block">
+      <div class="code-header">
+        <span class="code-dot r"></span><span class="code-dot y"></span><span class="code-dot g"></span>
+        <span>users/views.py</span>
+      </div>
+<pre><span class="keyword">from</span> rest_framework <span class="keyword">import</span> serializers
+
+
+<span class="keyword">class</span> <span class="func">UserMeSerializer</span>(serializers.ModelSerializer):
+    groups = serializers.<span class="func">SerializerMethodField</span>()
+    permissions = serializers.<span class="func">SerializerMethodField</span>()
+
+    <span class="keyword">class</span> <span class="func">Meta</span>:
+        model = User
+        fields = [<span class="string">'id'</span>, <span class="string">'username'</span>, <span class="string">'email'</span>, <span class="string">'employee_id'</span>,
+                  <span class="string">'department'</span>, <span class="string">'is_superuser'</span>, <span class="string">'groups'</span>, <span class="string">'permissions'</span>]
+
+    <span class="keyword">def</span> <span class="func">get_groups</span>(self, obj):
+        <span class="keyword">return</span> [g.name <span class="keyword">for</span> g <span class="keyword">in</span> obj.groups.<span class="func">all</span>()]
+
+    <span class="keyword">def</span> <span class="func">get_permissions</span>(self, obj):
+        <span class="keyword">return</span> <span class="func">list</span>(obj.<span class="func">get_all_permissions</span>())
+
+
+<span class="keyword">class</span> <span class="func">MeView</span>(APIView):
+    permission_classes = [IsAuthenticated]
+
+    <span class="keyword">def</span> <span class="func">get</span>(self, request):
+        <span class="comment"># request.user 是 DRF 自动从 JWT 拿到的</span>
+        serializer = <span class="func">UserMeSerializer</span>(request.user)
+        <span class="keyword">return</span> <span class="func">Response</span>(serializer.data)</pre>
+    </div>
+
+    <div class="code-block">
+      <div class="code-header">
+        <span class="code-dot r"></span><span class="code-dot y"></span><span class="code-dot g"></span>
+        <span>用 curl 测试</span>
+      </div>
+<pre><span class="prompt">$</span> curl http://127.0.0.1:8001/api/auth/me/ \
+       -H <span class="string">"Authorization: Bearer eyJ0eXAiOi..."</span>
+
+<span class="output">{
+    "id": 2,
+    "username": "ops_wang",
+    "email": "wang@company.com",
+    "employee_id": "EMP-001",
+    "department": "运维部",
+    "is_superuser": false,
+    "groups": ["运维同事"],
+    "permissions": ["circuits.view_circuit", "circuits.view_site"]
+}</span></pre>
+    </div>
+
+    <div class="analogy">
+      <div class="analogy-title">为什么前端需要这个接口</div>
+      <p>React 拿到用户的 groups 和 permissions 后，可以<strong>动态控制 UI</strong>：<br>
+      • 没有 <code>add_circuit</code> 权限 → 隐藏"新增电路"按钮<br>
+      • 不在"运维经理"组 → 不显示删除按钮<br>
+      • 显示用户名、部门、工号在顶部导航栏<br><br>
+      但记住：<strong>前端隐藏按钮只是 UI 优化，安全防线在后端</strong>——后端的权限校验才是真正的护栏。</p>
+    </div>
+  </div>
+</section>
+
+<!-- =================== 限流 =================== -->
+<section class="section reveal">
+  <div class="section-label">Section 07</div>
+  <h2>限流（Throttling）：防止 API 滥用</h2>
+
+  <p>认证不仅仅是"登录"——还要<strong>防止恶意行为</strong>，比如：</p>
+
+  <ul style="color:var(--text-secondary); padding-left:1.5rem; line-height:2; font-size:0.92rem;">
+    <li>登录接口被暴力撞库（一秒试 1000 个密码）</li>
+    <li>注册接口被刷（5 分钟注册 1 万个垃圾账号）</li>
+    <li>查询接口被恶意访问（每秒 1000 次拖垮数据库）</li>
+  </ul>
+
+  <p>DRF 内置了限流（Throttling）机制：</p>
+
+  <div class="step-card">
+    <span class="step-num">7.1</span>
+    <h4>开启全局限流</h4>
+
+    <div class="code-block">
+      <div class="code-header">
+        <span class="code-dot r"></span><span class="code-dot y"></span><span class="code-dot g"></span>
+        <span>config/settings.py</span>
+      </div>
+<pre>REST_FRAMEWORK = {
+    <span class="comment"># ... 之前的配置</span>
+
+    <span class="comment"># 限流类</span>
+    <span class="highlight"><span class="string">'DEFAULT_THROTTLE_CLASSES'</span>: [
+        <span class="string">'rest_framework.throttling.AnonRateThrottle'</span>,    <span class="comment"># 匿名用户</span>
+        <span class="string">'rest_framework.throttling.UserRateThrottle'</span>,    <span class="comment"># 登录用户</span>
+    ]</span>,
+
+    <span class="comment"># 限流规则</span>
+    <span class="highlight"><span class="string">'DEFAULT_THROTTLE_RATES'</span>: {
+        <span class="string">'anon'</span>: <span class="string">'30/minute'</span>,        <span class="comment"># 匿名用户：每分钟 30 次</span>
+        <span class="string">'user'</span>: <span class="string">'1000/hour'</span>,       <span class="comment"># 登录用户：每小时 1000 次</span>
+        <span class="string">'login'</span>: <span class="string">'5/minute'</span>,        <span class="comment"># 登录接口专用</span>
+    }</span>,
+}</pre>
+    </div>
+  </div>
+
+  <div class="step-card">
+    <span class="step-num">7.2</span>
+    <h4>给登录接口加严格限流</h4>
+
+    <div class="code-block">
+      <div class="code-header">
+        <span class="code-dot r"></span><span class="code-dot y"></span><span class="code-dot g"></span>
+        <span>users/throttles.py</span>
+      </div>
+<pre><span class="keyword">from</span> rest_framework.throttling <span class="keyword">import</span> AnonRateThrottle
+
+
+<span class="keyword">class</span> <span class="func">LoginRateThrottle</span>(AnonRateThrottle):
+    scope = <span class="string">'login'</span>    <span class="comment"># 用 settings 里的 'login' 规则：5/minute</span></pre>
+    </div>
+
+    <div class="code-block">
+      <div class="code-header">
+        <span class="code-dot r"></span><span class="code-dot y"></span><span class="code-dot g"></span>
+        <span>给登录视图挂上</span>
+      </div>
+<pre><span class="keyword">from</span> rest_framework_simplejwt.views <span class="keyword">import</span> TokenObtainPairView
+<span class="keyword">from</span> .throttles <span class="keyword">import</span> LoginRateThrottle
+
+
+<span class="keyword">class</span> <span class="func">RateLimitedLoginView</span>(TokenObtainPairView):
+    <span class="highlight">throttle_classes = [LoginRateThrottle]</span>
+
+
+<span class="comment"># urls.py</span>
+<span class="func">path</span>(<span class="string">'auth/login/'</span>, RateLimitedLoginView.<span class="func">as_view</span>()),</pre>
+    </div>
+
+    <p>现在同一个 IP 每分钟最多尝试登录 5 次——撞库直接被挡。超出后返回：</p>
+
+    <div class="code-block">
+      <div class="code-header">
+        <span class="code-dot r"></span><span class="code-dot y"></span><span class="code-dot g"></span>
+        <span>限流响应</span>
+      </div>
+<pre>HTTP <span class="error">429 Too Many Requests</span>
+{
+    <span class="string">"detail"</span>: <span class="string">"Request was throttled. Expected available in 47 seconds."</span>
+}</pre>
+    </div>
+
+    <div class="warning">
+      <div class="w-title">💡 限流的"键"是什么</div>
+      <p>DRF 的限流默认按<strong>用户身份</strong>计数：登录用户按 user.id 计数，匿名用户按 IP 计数。<br><br>
+      如果你的服务部署在反向代理（Nginx）后面，要确保 Django 拿到的是真实 IP 而不是 Nginx 的内网 IP——通过 <code>X-Forwarded-For</code> 头识别。这是上线前的必查项。</p>
+    </div>
+  </div>
+</section>
+
+<!-- =================== 安全清单 =================== -->
+<section class="section reveal">
+  <div class="section-label">Section 08</div>
+  <h2>上线前的安全清单</h2>
+
+  <p>这些是你的运维平台<strong>上线前必须检查</strong>的：</p>
+
+  <div class="data-table">
+    <table style="width:100%; font-size:0.88rem;">
+      <thead>
+        <tr style="background:var(--bg-card);">
+          <th style="padding:10px 14px; text-align:left; color:var(--text-primary); width:30%;">项目</th>
+          <th style="padding:10px 14px; text-align:left; color:var(--text-primary);">操作</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr style="background:var(--bg-secondary);">
+          <td style="padding:10px 14px;"><strong>关闭 DEBUG</strong></td>
+          <td style="padding:10px 14px; color:var(--text-secondary);">settings.py 里 <code>DEBUG = False</code>。DEBUG 开启时报错页会泄漏代码、配置、堆栈</td>
+        </tr>
+        <tr style="background:var(--bg-secondary);">
+          <td style="padding:10px 14px;"><strong>SECRET_KEY 不入库</strong></td>
+          <td style="padding:10px 14px; color:var(--text-secondary);">从环境变量读取，<strong>绝不</strong>提交到 Git</td>
+        </tr>
+        <tr style="background:var(--bg-secondary);">
+          <td style="padding:10px 14px;"><strong>ALLOWED_HOSTS</strong></td>
+          <td style="padding:10px 14px; color:var(--text-secondary);">DEBUG=False 后必须设置允许访问的域名</td>
+        </tr>
+        <tr style="background:var(--bg-secondary);">
+          <td style="padding:10px 14px;"><strong>HTTPS 强制</strong></td>
+          <td style="padding:10px 14px; color:var(--text-secondary);"><code>SECURE_SSL_REDIRECT = True</code> + <code>SESSION_COOKIE_SECURE = True</code></td>
+        </tr>
+        <tr style="background:var(--bg-secondary);">
+          <td style="padding:10px 14px;"><strong>密码策略</strong></td>
+          <td style="padding:10px 14px; color:var(--text-secondary);">保留默认 4 个 validators，可加强为大小写混合 + 特殊字符</td>
+        </tr>
+        <tr style="background:var(--bg-secondary);">
+          <td style="padding:10px 14px;"><strong>登录接口限流</strong></td>
+          <td style="padding:10px 14px; color:var(--text-secondary);">本章 Section 07 必做</td>
+        </tr>
+        <tr style="background:var(--bg-secondary);">
+          <td style="padding:10px 14px;"><strong>Token 短过期</strong></td>
+          <td style="padding:10px 14px; color:var(--text-secondary);">JWT access token 不要超过 15 分钟</td>
+        </tr>
+        <tr style="background:var(--bg-secondary);">
+          <td style="padding:10px 14px;"><strong>权限默认拒绝</strong></td>
+          <td style="padding:10px 14px; color:var(--text-secondary);"><code>DEFAULT_PERMISSION_CLASSES = [IsAuthenticated]</code> —— 默认不公开</td>
+        </tr>
+        <tr style="background:var(--bg-secondary);">
+          <td style="padding:10px 14px;"><strong>定期审查权限</strong></td>
+          <td style="padding:10px 14px; color:var(--text-secondary);">离职员工的账号要禁用 / 删除（<code>is_active=False</code>）</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-dot r"></span><span class="code-dot y"></span><span class="code-dot g"></span>
+      <span>Django 自带的安全检查</span>
+    </div>
+<pre><span class="prompt">(venv) $</span> python manage.py <span class="highlight">check --deploy</span>
+
+<span class="comment"># 它会扫描你的配置，列出所有上线前应该修复的安全问题</span>
+<span class="comment"># 比如：</span>
+<span class="comment">#   ?: (security.W004) You have not set a value for the SECURE_HSTS_SECONDS setting.</span>
+<span class="comment">#   ?: (security.W008) Your SECURE_SSL_REDIRECT setting is not set to True.</span>
+<span class="comment">#   ...</span></pre>
+  </div>
+</section>
+
+<!-- =================== 动手练习 =================== -->
+<section class="section reveal">
+  <div class="section-label">动手实践</div>
+  <h2>巩固练习</h2>
+
+  <div class="practice">
+    <div class="practice-badge">🧪 练习 1 · 必做</div>
+    <h4>建立角色权限矩阵</h4>
+    <ol>
+      <li>用 Admin 后台或 <code>init_groups</code> 命令创建 3 个组：运维经理 / 运维同事 / 财务同事</li>
+      <li>给每个组配置 Section 04 表格里的权限</li>
+      <li>创建 3 个测试用户分别属于这 3 个组</li>
+      <li>用 JWT 分别登录这 3 个用户，访问 <code>/api/circuits/</code>：
+        <ul>
+          <li>运维经理：能看、能改、不能删</li>
+          <li>运维同事：能看、不能改</li>
+          <li>财务同事：能看、不能改</li>
+        </ul>
+      </li>
+      <li>验证返回的状态码是不是 200 / 403 / 401</li>
+    </ol>
+  </div>
+
+  <div class="practice">
+    <div class="practice-badge">🧪 练习 2</div>
+    <h4>让 Circuit 接入 DjangoModelPermissions</h4>
+    <ol>
+      <li>在 CircuitViewSet 加 <code>permission_classes = [IsAuthenticated, DjangoModelPermissions]</code></li>
+      <li>用"运维同事"账号登录，尝试 POST 创建电路 → 应该 403</li>
+      <li>给"运维同事"组加上 <code>add_circuit</code> 权限</li>
+      <li>再次 POST → 应该 201</li>
+      <li>体会"权限调整零代码改动"的便利</li>
+    </ol>
+  </div>
+
+  <div class="practice">
+    <div class="practice-badge">🧪 练习 3 · 进阶</div>
+    <h4>实现对象级权限</h4>
+    <ol>
+      <li>给 User 加 <code>managed_sites</code> 字段（如本章 Section 03）</li>
+      <li>实现 <code>IsManagerOfSite</code> 权限类</li>
+      <li>给两个用户分配不同的 <code>managed_sites</code></li>
+      <li>用户 A 尝试 PATCH 用户 B 的站点的电路 → 应该 403</li>
+      <li>用户 A 尝试 PATCH 自己站点的电路 → 应该 200</li>
+      <li>检查用户 A 的 GET <code>/api/circuits/</code> 是否只返回自己站点的</li>
+    </ol>
+  </div>
+
+  <div class="practice">
+    <div class="practice-badge">🧪 练习 4</div>
+    <h4>给登录接口加限流</h4>
+    <ol>
+      <li>在 settings 里配置 <code>'login': '5/minute'</code></li>
+      <li>实现 <code>LoginRateThrottle</code> 类</li>
+      <li>把它挂到登录视图上</li>
+      <li>用同一个 IP 在 1 分钟内尝试 6 次错误登录</li>
+      <li>第 6 次应该返回 <code>429 Too Many Requests</code></li>
+    </ol>
+  </div>
+
+  <div class="practice">
+    <div class="practice-badge">🎯 思考题</div>
+    <h4>认证体系的设计权衡</h4>
+    <ol>
+      <li>你 v5.1.0 脚本是定时任务跑的，从 Zabbix 拉数据写入 Supabase。这个脚本"以谁的身份"操作数据库？需要 Django 的认证体系吗？（提示：服务账号 vs 用户账号）</li>
+      <li>你打算让 React 前端通过 JWT 登录后调用接口——如果用户在浏览器里登录后<strong>不操作</strong>，access token 5 分钟过期了怎么办？refresh 机制怎么设计？</li>
+      <li>"运维经理可以删除电路"这个权限——会不会有风险？你怎么设计"删除前的二次确认"？（提示：软删除 vs 硬删除、操作日志）</li>
+      <li>如果有同事的电脑被偷了（Token 在浏览器里没过期），你怎么<strong>立刻让所有 token 失效</strong>？（提示：JWT 是无状态的，需要黑名单机制 / 改 SECRET_KEY）</li>
+    </ol>
+  </div>
+</section>
+
+<!-- =================== 本章小结 =================== -->
+<section class="section reveal">
+  <div class="section-label">小结</div>
+  <h2>你现在掌握了什么</h2>
+
+  <ul style="list-style:none; padding:0; margin:1rem 0;">
+    <li style="background:var(--bg-card); border:1px solid var(--border); border-left:3px solid var(--accent-purple); padding:12px 16px; margin-bottom:10px; border-radius:8px;">✓ 认证 vs 鉴权的区别（401 vs 403）</li>
+    <li style="background:var(--bg-card); border:1px solid var(--border); border-left:3px solid var(--accent-purple); padding:12px 16px; margin-bottom:10px; border-radius:8px;">✓ Django User 模型的字段与常用 API（create_user / set_password / check_password）</li>
+    <li style="background:var(--bg-card); border:1px solid var(--border); border-left:3px solid var(--accent-purple); padding:12px 16px; margin-bottom:10px; border-radius:8px;">✓ 密码哈希原理（哈希 + Salt + 慢函数），以及为什么<strong>明文存密码是重罪</strong></li>
+    <li style="background:var(--bg-card); border:1px solid var(--border); border-left:3px solid var(--accent-purple); padding:12px 16px; margin-bottom:10px; border-radius:8px;">✓ 自定义 User 模型（继承 AbstractUser）+ <code>AUTH_USER_MODEL</code> 配置</li>
+    <li style="background:var(--bg-card); border:1px solid var(--border); border-left:3px solid var(--accent-purple); padding:12px 16px; margin-bottom:10px; border-radius:8px;">✓ Group + Permission 内置权限体系，每 Model 自动 4 个权限</li>
+    <li style="background:var(--bg-card); border:1px solid var(--border); border-left:3px solid var(--accent-purple); padding:12px 16px; margin-bottom:10px; border-radius:8px;">✓ 用代码批量初始化角色组（management command）</li>
+    <li style="background:var(--bg-card); border:1px solid var(--border); border-left:3px solid var(--accent-purple); padding:12px 16px; margin-bottom:10px; border-radius:8px;">✓ DRF 的 <code>DjangoModelPermissions</code>：自动按 HTTP 方法对应权限</li>
+    <li style="background:var(--bg-card); border:1px solid var(--border); border-left:3px solid var(--accent-purple); padding:12px 16px; margin-bottom:10px; border-radius:8px;">✓ 自定义 Permission 类：<code>has_permission</code> vs <code>has_object_permission</code></li>
+    <li style="background:var(--bg-card); border:1px solid var(--border); border-left:3px solid var(--accent-purple); padding:12px 16px; margin-bottom:10px; border-radius:8px;">✓ 权限两条防线：get_queryset 控制"看得到什么" + has_object_permission 控制"能改什么"</li>
+    <li style="background:var(--bg-card); border:1px solid var(--border); border-left:3px solid var(--accent-purple); padding:12px 16px; margin-bottom:10px; border-radius:8px;">✓ 注册 / 修改密码 / 当前用户信息接口的实现</li>
+    <li style="background:var(--bg-card); border:1px solid var(--border); border-left:3px solid var(--accent-purple); padding:12px 16px; margin-bottom:10px; border-radius:8px;">✓ 限流（Throttling）防止接口滥用</li>
+    <li style="background:var(--bg-card); border:1px solid var(--border); border-left:3px solid var(--accent-purple); padding:12px 16px; margin-bottom:10px; border-radius:8px;">✓ 上线前的安全清单</li>
+  </ul>
+
+  <div class="analogy">
+    <div class="analogy-title">阶段性盘点</div>
+    <p>到第 9 章为止，<strong>所有核心 Django 知识都讲完了</strong>：<br><br>
+    ✅ ch1 HTTP / ch2 环境 / ch3 路由 / ch4 视图模板 / ch5 ORM / ch6 Admin / ch7 表单验证 / ch8 DRF / ch9 认证权限<br><br>
+    你现在拥有了搭建一个<strong>企业级生产应用</strong>的全部技术栈：<br>
+    ✅ 前端 React 调用 ✅ 数据库 ORM 操作 ✅ Admin 后台管理 ✅ JSON API 接口 ✅ JWT 认证 ✅ 角色权限 ✅ 接口限流 ✅ 安全防护<br><br>
+    第 10 章是<strong>实战收官</strong>——把前 9 章的所有知识落地到你真正的<strong>带宽运维管理平台</strong>上。从架构设计到代码组织，从开发到部署，全部走一遍。</p>
+  </div>
+
+  <div class="analogy">
+    <div class="analogy-title">下一章预告：实战项目 — 带宽运维管理平台</div>
+    <p><strong>第 10 章</strong>把前 9 章的所有内容串起来：<br>
+    • 项目架构设计（Django + React + Supabase + Redis + Celery）<br>
+    • 完整的 Model 设计（对接你现有 9 张业务表）<br>
+    • API 端点全清单（基于你的 PRD v2.0）<br>
+    • 集成你的 v5.1.0 计算脚本（Celery 异步任务）<br>
+    • 部署架构（Nginx + Gunicorn + Systemd）<br>
+    • 监控、日志、错误追踪<br><br>
+    完成第 10 章后，你就拥有了<strong>把整个运维平台真正落地</strong>的完整方案。</p>
+  </div>
+</section>
+
+</main>
+
+<script>
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) entry.target.classList.add('visible');
+    });
+  }, { threshold: 0.1 });
+  document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+</script>
+
+</body>
+</html>
