@@ -1,0 +1,1041 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>第 1 章 · React 是什么？为什么需要它？</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Noto+Serif+SC:wght@400;600;900&family=Noto+Sans+SC:wght@300;400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0d1117;
+    --bg-soft: #161b22;
+    --bg-card: #1c2128;
+    --border: #30363d;
+    --text: #e6edf3;
+    --text-dim: #8b949e;
+    --accent: #61dafb;     /* React 经典蓝 */
+    --accent-2: #ffd166;   /* 强调黄 */
+    --accent-3: #ef476f;   /* 警示红 */
+    --accent-4: #06d6a0;   /* 成功绿 */
+    --code-bg: #0a0e14;
+    --serif: 'Noto Serif SC', serif;
+    --sans: 'Noto Sans SC', sans-serif;
+    --mono: 'JetBrains Mono', monospace;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    line-height: 1.8;
+    overflow-x: hidden;
+  }
+
+  /* ===== 网格背景纹理 ===== */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(97, 218, 251, 0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(97, 218, 251, 0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .container {
+    max-width: 980px;
+    margin: 0 auto;
+    padding: 60px 30px 100px;
+    position: relative;
+    z-index: 1;
+  }
+
+  /* ===== 顶部 Hero 区 ===== */
+  .hero {
+    padding: 80px 0 60px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 60px;
+    position: relative;
+  }
+
+  .chapter-tag {
+    display: inline-block;
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--accent);
+    letter-spacing: 0.3em;
+    margin-bottom: 24px;
+    padding: 6px 14px;
+    border: 1px solid var(--accent);
+    border-radius: 2px;
+  }
+
+  .hero h1 {
+    font-family: var(--serif);
+    font-weight: 900;
+    font-size: clamp(36px, 6vw, 64px);
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+    margin-bottom: 20px;
+  }
+
+  .hero h1 .accent {
+    background: linear-gradient(135deg, var(--accent), var(--accent-4));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .hero .subtitle {
+    font-size: 18px;
+    color: var(--text-dim);
+    max-width: 720px;
+  }
+
+  .meta-bar {
+    display: flex;
+    gap: 30px;
+    margin-top: 40px;
+    flex-wrap: wrap;
+    font-family: var(--mono);
+    font-size: 13px;
+    color: var(--text-dim);
+  }
+  .meta-bar span strong { color: var(--accent-2); }
+
+  /* ===== 章节标题 ===== */
+  h2 {
+    font-family: var(--serif);
+    font-size: 32px;
+    font-weight: 700;
+    margin: 70px 0 24px;
+    padding-bottom: 14px;
+    border-bottom: 2px solid var(--border);
+    position: relative;
+  }
+  h2::before {
+    content: '§';
+    color: var(--accent);
+    margin-right: 14px;
+    font-weight: 400;
+  }
+
+  h3 {
+    font-family: var(--serif);
+    font-size: 22px;
+    font-weight: 600;
+    margin: 36px 0 16px;
+    color: var(--accent-2);
+  }
+
+  h4 {
+    font-size: 17px;
+    font-weight: 600;
+    margin: 24px 0 12px;
+    color: var(--text);
+  }
+
+  p { margin-bottom: 16px; color: var(--text); }
+
+  /* ===== 正文中的强调 ===== */
+  strong { color: var(--accent-2); font-weight: 600; }
+  em { color: var(--accent); font-style: normal; font-family: var(--mono); font-size: 0.95em; }
+
+  /* ===== 列表 ===== */
+  ul, ol { margin: 16px 0 16px 24px; }
+  li { margin-bottom: 8px; }
+
+  /* ===== 专业术语卡片 ===== */
+  .term-card {
+    background: var(--bg-soft);
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--accent);
+    border-radius: 6px;
+    padding: 20px 24px;
+    margin: 24px 0;
+  }
+  .term-card .term-title {
+    font-family: var(--mono);
+    font-size: 14px;
+    color: var(--accent);
+    margin-bottom: 8px;
+    font-weight: 700;
+  }
+  .term-card .term-name {
+    font-family: var(--serif);
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--text);
+    margin-bottom: 10px;
+  }
+  .term-card .term-name .en {
+    font-family: var(--mono);
+    font-size: 14px;
+    color: var(--text-dim);
+    margin-left: 10px;
+    font-weight: 400;
+  }
+
+  /* ===== 代码块 ===== */
+  pre {
+    background: var(--code-bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 20px 24px;
+    overflow-x: auto;
+    margin: 20px 0;
+    font-family: var(--mono);
+    font-size: 14px;
+    line-height: 1.7;
+    position: relative;
+  }
+  pre::before {
+    content: attr(data-lang);
+    position: absolute;
+    top: 8px;
+    right: 14px;
+    font-size: 11px;
+    color: var(--text-dim);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+  code {
+    font-family: var(--mono);
+    font-size: 0.92em;
+    color: var(--accent);
+    background: rgba(97, 218, 251, 0.1);
+    padding: 2px 6px;
+    border-radius: 3px;
+  }
+  pre code {
+    background: none;
+    padding: 0;
+    color: var(--text);
+    font-size: 14px;
+  }
+
+  /* 代码语法高亮（手工） */
+  .tk-comment { color: #6a737d; font-style: italic; }
+  .tk-keyword { color: #ff7b72; }
+  .tk-string  { color: #a5d6ff; }
+  .tk-func    { color: #d2a8ff; }
+  .tk-tag     { color: #7ee787; }
+  .tk-attr    { color: #79c0ff; }
+  .tk-punct   { color: #c9d1d9; }
+
+  /* ===== 对比表格 ===== */
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 24px 0;
+    background: var(--bg-soft);
+    border-radius: 8px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+  }
+  th, td {
+    padding: 14px 20px;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+  }
+  th {
+    background: var(--bg-card);
+    font-weight: 600;
+    color: var(--accent-2);
+    font-family: var(--mono);
+    font-size: 13px;
+    letter-spacing: 0.05em;
+  }
+  tr:last-child td { border-bottom: none; }
+  td:first-child { color: var(--accent); font-family: var(--mono); font-size: 13px; }
+
+  /* ===== 信息提示框 ===== */
+  .callout {
+    padding: 18px 24px;
+    border-radius: 8px;
+    margin: 24px 0;
+    display: flex;
+    gap: 16px;
+    align-items: flex-start;
+  }
+  .callout-icon {
+    font-size: 24px;
+    flex-shrink: 0;
+    line-height: 1;
+  }
+  .callout-body { flex: 1; }
+  .callout-title {
+    font-weight: 700;
+    margin-bottom: 6px;
+  }
+  .callout.info {
+    background: rgba(97, 218, 251, 0.08);
+    border-left: 4px solid var(--accent);
+  }
+  .callout.info .callout-title { color: var(--accent); }
+
+  .callout.warn {
+    background: rgba(239, 71, 111, 0.08);
+    border-left: 4px solid var(--accent-3);
+  }
+  .callout.warn .callout-title { color: var(--accent-3); }
+
+  .callout.tip {
+    background: rgba(6, 214, 160, 0.08);
+    border-left: 4px solid var(--accent-4);
+  }
+  .callout.tip .callout-title { color: var(--accent-4); }
+
+  /* ===== SVG 图示容器 ===== */
+  .figure {
+    background: var(--bg-soft);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 30px 20px 20px;
+    margin: 30px 0;
+    text-align: center;
+  }
+  .figure svg { max-width: 100%; height: auto; }
+  .figure-caption {
+    margin-top: 16px;
+    font-size: 13px;
+    color: var(--text-dim);
+    font-style: italic;
+  }
+  .figure-caption strong {
+    color: var(--accent);
+    font-style: normal;
+  }
+
+  /* ===== 类比卡片（Python 对照） ===== */
+  .analogy {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    gap: 20px;
+    align-items: center;
+    margin: 30px 0;
+    background: linear-gradient(135deg, rgba(97, 218, 251, 0.05), rgba(255, 209, 102, 0.05));
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 24px;
+  }
+  .analogy-side {
+    background: var(--bg-card);
+    border-radius: 8px;
+    padding: 18px;
+  }
+  .analogy-side h5 {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--accent-2);
+    margin-bottom: 10px;
+    letter-spacing: 0.1em;
+  }
+  .analogy-side p {
+    font-size: 14px;
+    margin: 0;
+    color: var(--text-dim);
+  }
+  .analogy-arrow {
+    font-size: 28px;
+    color: var(--accent);
+  }
+
+  /* ===== 练习题区 ===== */
+  .exercise {
+    background: var(--bg-soft);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 24px 28px;
+    margin: 24px 0;
+  }
+  .exercise-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+  .exercise-number {
+    background: var(--accent);
+    color: var(--bg);
+    font-family: var(--mono);
+    font-weight: 700;
+    width: 32px;
+    height: 32px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    font-size: 14px;
+  }
+  .exercise-title {
+    font-weight: 600;
+    font-size: 16px;
+  }
+  .exercise-q { color: var(--text); margin: 12px 0; }
+  .exercise-options { margin: 12px 0 12px 24px; }
+  .exercise-options li { margin-bottom: 6px; color: var(--text-dim); }
+
+  details.answer {
+    margin-top: 16px;
+    background: var(--bg-card);
+    border: 1px dashed var(--border);
+    border-radius: 6px;
+    padding: 12px 18px;
+  }
+  details.answer summary {
+    cursor: pointer;
+    color: var(--accent-4);
+    font-weight: 600;
+    font-size: 14px;
+    user-select: none;
+  }
+  details.answer summary:hover { color: var(--accent); }
+  details.answer[open] summary { margin-bottom: 12px; }
+  details.answer .answer-body {
+    color: var(--text);
+    font-size: 14px;
+    line-height: 1.7;
+  }
+  details.answer .answer-body p { margin-bottom: 8px; }
+
+  /* ===== 章节小结 ===== */
+  .summary {
+    background: linear-gradient(135deg, rgba(97, 218, 251, 0.08), rgba(6, 214, 160, 0.08));
+    border: 1px solid var(--accent);
+    border-radius: 12px;
+    padding: 30px 32px;
+    margin: 50px 0 30px;
+  }
+  .summary h3 {
+    color: var(--accent);
+    margin-top: 0;
+    font-family: var(--serif);
+  }
+
+  /* ===== 底部导航 ===== */
+  .footer-nav {
+    margin-top: 60px;
+    padding-top: 30px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    color: var(--text-dim);
+    font-family: var(--mono);
+    font-size: 13px;
+  }
+
+  /* ===== 滚动条美化 ===== */
+  ::-webkit-scrollbar { width: 10px; height: 10px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 5px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--accent); }
+
+  /* ===== 响应式 ===== */
+  @media (max-width: 720px) {
+    .container { padding: 40px 18px 80px; }
+    .analogy { grid-template-columns: 1fr; }
+    .analogy-arrow { transform: rotate(90deg); }
+    .meta-bar { gap: 16px; font-size: 12px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+
+  <!-- ===================== HERO ===================== -->
+  <section class="hero">
+    <span class="chapter-tag">CHAPTER · 01</span>
+    <h1>React 是什么？<br><span class="accent">为什么需要它？</span></h1>
+    <p class="subtitle">
+      从一个 Python 后端工程师的视角，重新理解前端世界。我们不急着写代码，先把"为什么"想清楚。
+    </p>
+    <div class="meta-bar">
+      <span>📖 阅读时长：<strong>约 20 分钟</strong></span>
+      <span>🎯 难度：<strong>⭐</strong></span>
+      <span>📦 适合：<strong>零基础前端</strong></span>
+    </div>
+  </section>
+
+  <!-- ===================== 1. 引子 ===================== -->
+  <h2>1. 引子：为什么前端需要"框架"？</h2>
+
+  <p>
+    富江峰，作为网络工程师，你应该非常熟悉这个场景：当一台核心交换机的配置达到几千行时，<strong>手工管理</strong>就变得极其痛苦——改一个 VLAN 可能影响十几个端口，没有自动化工具，运维就是地狱。
+  </p>
+
+  <p>
+    前端的发展也经历了同样的阵痛。让我们先回顾一下前端的"上古时代"。
+  </p>
+
+  <h3>1.1 上古时代：原生 JavaScript 操作 DOM</h3>
+
+  <p>
+    假设我们要做一个最简单的"点赞计数器"，每次点击按钮，数字 +1。用最原始的方式写会是这样：
+  </p>
+
+<pre data-lang="HTML + JavaScript"><code><span class="tk-tag">&lt;!DOCTYPE html&gt;</span>
+<span class="tk-tag">&lt;html&gt;</span>
+<span class="tk-tag">&lt;body&gt;</span>
+  <span class="tk-tag">&lt;div</span> <span class="tk-attr">id</span>=<span class="tk-string">"count"</span><span class="tk-tag">&gt;</span>0<span class="tk-tag">&lt;/div&gt;</span>
+  <span class="tk-tag">&lt;button</span> <span class="tk-attr">id</span>=<span class="tk-string">"btn"</span><span class="tk-tag">&gt;</span>点赞<span class="tk-tag">&lt;/button&gt;</span>
+
+  <span class="tk-tag">&lt;script&gt;</span>
+    <span class="tk-comment">// 1. 初始化计数</span>
+    <span class="tk-keyword">let</span> count = 0;
+
+    <span class="tk-comment">// 2. 拿到 DOM 节点</span>
+    <span class="tk-keyword">const</span> countEl = document.<span class="tk-func">getElementById</span>(<span class="tk-string">'count'</span>);
+    <span class="tk-keyword">const</span> btnEl = document.<span class="tk-func">getElementById</span>(<span class="tk-string">'btn'</span>);
+
+    <span class="tk-comment">// 3. 监听点击事件</span>
+    btnEl.<span class="tk-func">addEventListener</span>(<span class="tk-string">'click'</span>, () =&gt; {
+      count++;
+      <span class="tk-comment">// 4. 手动更新页面</span>
+      countEl.innerText = count;
+    });
+  <span class="tk-tag">&lt;/script&gt;</span>
+<span class="tk-tag">&lt;/body&gt;</span>
+<span class="tk-tag">&lt;/html&gt;</span>
+</code></pre>
+
+  <p>
+    看起来挺简单。但当页面有 100 个组件、每个组件都有自己的状态、相互之间还要联动时，<strong>这种"手动找节点 → 手动改内容"的方式就会变成噩梦</strong>。
+  </p>
+
+  <div class="callout warn">
+    <div class="callout-icon">⚠️</div>
+    <div class="callout-body">
+      <div class="callout-title">真实痛点</div>
+      早期 jQuery 时代的项目，常常出现"改一个按钮的颜色，结果整个购物车崩了"的灵异事件。因为所有逻辑都耦合在一起，DOM 操作分散在几十个文件里。
+    </div>
+  </div>
+
+  <h3>1.2 命令式 vs 声明式</h3>
+
+  <p>
+    这里要引入两个核心概念，理解了它们，你就理解了 React 存在的根本原因。
+  </p>
+
+  <div class="term-card">
+    <div class="term-title">📘 专业术语</div>
+    <div class="term-name">命令式编程<span class="en">Imperative Programming</span></div>
+    <p>你需要一步一步告诉计算机<strong>怎么做</strong>。比如："找到 id 为 count 的元素 → 把它的文本改成 5"。</p>
+  </div>
+
+  <div class="term-card">
+    <div class="term-title">📘 专业术语</div>
+    <div class="term-name">声明式编程<span class="en">Declarative Programming</span></div>
+    <p>你只需要告诉计算机<strong>你想要什么结果</strong>。比如："界面上应该显示数字 5"。<strong>至于怎么把页面从 4 改成 5，框架自己搞定。</strong></p>
+  </div>
+
+  <p>
+    用一个生活化的类比：
+  </p>
+
+  <div class="analogy">
+    <div class="analogy-side">
+      <h5>命令式 · 手动开车</h5>
+      <p>踩离合 → 挂一档 → 松离合 → 加油门 → 看后视镜 → 打转向灯 → 换二档……每一个动作都要你亲自完成。</p>
+    </div>
+    <div class="analogy-arrow">⇄</div>
+    <div class="analogy-side">
+      <h5>声明式 · 自动驾驶</h5>
+      <p>你只说"去公司"。车自己规划路线、控制油门、避让行人。你只关心<strong>目的地</strong>，不关心过程。</p>
+    </div>
+  </div>
+
+  <p>
+    <strong>React 就是前端世界的"自动驾驶"</strong>。你只需要描述"在这个状态下，界面应该长什么样"，React 会自动帮你把页面更新到那个样子。
+  </p>
+
+  <!-- ===================== 2. React 是什么 ===================== -->
+  <h2>2. React 到底是什么？</h2>
+
+  <p>
+    React 是 Facebook（现 Meta）在 2013 年开源的一个 <strong>JavaScript 库</strong>，用于构建用户界面（User Interface, 简称 UI）。
+  </p>
+
+  <div class="term-card">
+    <div class="term-title">📘 专业术语</div>
+    <div class="term-name">库 vs 框架<span class="en">Library vs Framework</span></div>
+    <p>
+      <strong>库（Library）</strong>：你调用它，主动权在你。比如 Python 的 <em>requests</em>，你想发请求时才调用。<br>
+      <strong>框架（Framework）</strong>：它调用你，主动权在它。比如 <em>Django</em>，你写好 view 函数，是 Django 在合适的时机调用你的代码。<br><br>
+      React 严格意义上是"库"（只关注 UI 层），但因为生态完善，社区习惯叫它"框架"。
+    </p>
+  </div>
+
+  <h3>2.1 React 的三大核心特征</h3>
+
+  <div class="figure">
+    <svg viewBox="0 0 800 360" xmlns="http://www.w3.org/2000/svg">
+      <!-- 标题 -->
+      <text x="400" y="30" text-anchor="middle" fill="#e6edf3" font-family="Noto Serif SC" font-size="18" font-weight="700">React 三大核心理念</text>
+
+      <!-- 三个圆 -->
+      <!-- 组件化 -->
+      <circle cx="180" cy="200" r="95" fill="rgba(97,218,251,0.1)" stroke="#61dafb" stroke-width="2"/>
+      <text x="180" y="180" text-anchor="middle" fill="#61dafb" font-family="JetBrains Mono" font-size="14" font-weight="700">COMPONENT</text>
+      <text x="180" y="210" text-anchor="middle" fill="#e6edf3" font-family="Noto Serif SC" font-size="20" font-weight="700">组件化</text>
+      <text x="180" y="235" text-anchor="middle" fill="#8b949e" font-family="Noto Sans SC" font-size="12">UI = 拼装乐高</text>
+
+      <!-- 声明式 -->
+      <circle cx="400" cy="200" r="95" fill="rgba(255,209,102,0.1)" stroke="#ffd166" stroke-width="2"/>
+      <text x="400" y="180" text-anchor="middle" fill="#ffd166" font-family="JetBrains Mono" font-size="14" font-weight="700">DECLARATIVE</text>
+      <text x="400" y="210" text-anchor="middle" fill="#e6edf3" font-family="Noto Serif SC" font-size="20" font-weight="700">声明式</text>
+      <text x="400" y="235" text-anchor="middle" fill="#8b949e" font-family="Noto Sans SC" font-size="12">描述结果，不关心过程</text>
+
+      <!-- 单向数据流 -->
+      <circle cx="620" cy="200" r="95" fill="rgba(6,214,160,0.1)" stroke="#06d6a0" stroke-width="2"/>
+      <text x="620" y="180" text-anchor="middle" fill="#06d6a0" font-family="JetBrains Mono" font-size="14" font-weight="700">DATA FLOW</text>
+      <text x="620" y="210" text-anchor="middle" fill="#e6edf3" font-family="Noto Serif SC" font-size="20" font-weight="700">单向数据流</text>
+      <text x="620" y="235" text-anchor="middle" fill="#8b949e" font-family="Noto Sans SC" font-size="12">数据从父到子流动</text>
+
+      <!-- 连接线 -->
+      <line x1="275" y1="200" x2="305" y2="200" stroke="#30363d" stroke-width="1" stroke-dasharray="4 4"/>
+      <line x1="495" y1="200" x2="525" y2="200" stroke="#30363d" stroke-width="1" stroke-dasharray="4 4"/>
+
+      <!-- 底部说明 -->
+      <text x="400" y="330" text-anchor="middle" fill="#8b949e" font-family="Noto Sans SC" font-size="13" font-style="italic">三者协同，构成 React 的设计哲学</text>
+    </svg>
+    <div class="figure-caption">图 1-1 · <strong>React 的三大核心理念</strong>：组件化 + 声明式 + 单向数据流</div>
+  </div>
+
+  <h4>① 组件化（Component-Based）</h4>
+  <p>
+    把 UI 拆成一个个可复用的"积木"。比如一个网页可以拆成：导航栏组件 + 侧边栏组件 + 商品卡片组件 + 页脚组件。每个组件管自己的事，互不干扰。
+  </p>
+
+  <h4>② 声明式（Declarative）</h4>
+  <p>
+    你写 <em>"如果用户登录了，显示头像；否则显示登录按钮"</em>，React 自动处理"页面如何从登录状态切换到未登录状态"的细节。
+  </p>
+
+  <h4>③ 单向数据流（One-Way Data Flow）</h4>
+  <p>
+    数据只能从父组件流向子组件，子组件不能直接修改父组件的数据。这让数据变化可追溯，调试更容易——就像网络中的<strong>有向链路</strong>，故障定位比环网容易得多。
+  </p>
+
+  <!-- ===================== 3. 虚拟DOM ===================== -->
+  <h2>3. React 的"杀手锏"：虚拟 DOM</h2>
+
+  <p>
+    要理解 React 为什么快，必须先理解一个核心概念：<strong>虚拟 DOM（Virtual DOM）</strong>。
+  </p>
+
+  <div class="term-card">
+    <div class="term-title">📘 专业术语</div>
+    <div class="term-name">DOM<span class="en">Document Object Model · 文档对象模型</span></div>
+    <p>浏览器把 HTML 解析后，在内存中构建的<strong>树形结构对象</strong>。每一个 HTML 标签都是一个节点。JavaScript 就是通过操作这棵树来改变页面的。</p>
+  </div>
+
+  <div class="term-card">
+    <div class="term-title">📘 专业术语</div>
+    <div class="term-name">虚拟 DOM<span class="en">Virtual DOM</span></div>
+    <p>用 JavaScript 对象模拟出来的<strong>"轻量版 DOM 树"</strong>。它存在于内存中，操作它非常快（因为不涉及浏览器渲染）。</p>
+  </div>
+
+  <h3>3.1 为什么需要虚拟 DOM？</h3>
+
+  <p>
+    直接操作真实 DOM 很慢。每次修改 DOM，浏览器都要：
+  </p>
+
+  <ol>
+    <li>重新计算样式（Recalculate Style）</li>
+    <li>重新布局（Reflow / Layout）</li>
+    <li>重新绘制（Repaint）</li>
+    <li>合成图层（Composite）</li>
+  </ol>
+
+  <p>
+    这就像在生产环境的核心交换机上做配置变更——每次改动都有代价。如果能<strong>先在测试环境算清楚最优方案，再一次性下发到生产</strong>，是不是更划算？这正是虚拟 DOM 的思路。
+  </p>
+
+  <div class="figure">
+    <svg viewBox="0 0 800 420" xmlns="http://www.w3.org/2000/svg">
+      <text x="400" y="28" text-anchor="middle" fill="#e6edf3" font-family="Noto Serif SC" font-size="17" font-weight="700">虚拟 DOM 的工作流程</text>
+
+      <!-- Step 1 -->
+      <rect x="40" y="70" width="180" height="100" rx="8" fill="#1c2128" stroke="#61dafb" stroke-width="2"/>
+      <text x="130" y="98" text-anchor="middle" fill="#61dafb" font-family="JetBrains Mono" font-size="11" font-weight="700">STEP 1</text>
+      <text x="130" y="125" text-anchor="middle" fill="#e6edf3" font-family="Noto Sans SC" font-size="14" font-weight="600">状态变化</text>
+      <text x="130" y="148" text-anchor="middle" fill="#8b949e" font-family="Noto Sans SC" font-size="11">count: 0 → 1</text>
+
+      <!-- 箭头 1 -->
+      <path d="M 220 120 L 270 120" stroke="#30363d" stroke-width="2" fill="none" marker-end="url(#arr)"/>
+
+      <!-- Step 2 -->
+      <rect x="280" y="70" width="220" height="100" rx="8" fill="#1c2128" stroke="#ffd166" stroke-width="2"/>
+      <text x="390" y="98" text-anchor="middle" fill="#ffd166" font-family="JetBrains Mono" font-size="11" font-weight="700">STEP 2</text>
+      <text x="390" y="125" text-anchor="middle" fill="#e6edf3" font-family="Noto Sans SC" font-size="14" font-weight="600">生成新虚拟 DOM</text>
+      <text x="390" y="148" text-anchor="middle" fill="#8b949e" font-family="Noto Sans SC" font-size="11">在内存中构建 JS 对象</text>
+
+      <!-- 箭头 2 -->
+      <path d="M 500 120 L 550 120" stroke="#30363d" stroke-width="2" fill="none" marker-end="url(#arr)"/>
+
+      <!-- Step 3 -->
+      <rect x="560" y="70" width="200" height="100" rx="8" fill="#1c2128" stroke="#ef476f" stroke-width="2"/>
+      <text x="660" y="98" text-anchor="middle" fill="#ef476f" font-family="JetBrains Mono" font-size="11" font-weight="700">STEP 3</text>
+      <text x="660" y="125" text-anchor="middle" fill="#e6edf3" font-family="Noto Sans SC" font-size="14" font-weight="600">Diff 对比</text>
+      <text x="660" y="148" text-anchor="middle" fill="#8b949e" font-family="Noto Sans SC" font-size="11">找出新旧差异</text>
+
+      <!-- 箭头向下 -->
+      <path d="M 660 170 L 660 210 L 390 210 L 390 250" stroke="#30363d" stroke-width="2" fill="none" marker-end="url(#arr)"/>
+
+      <!-- Step 4 -->
+      <rect x="280" y="260" width="220" height="100" rx="8" fill="#1c2128" stroke="#06d6a0" stroke-width="2"/>
+      <text x="390" y="288" text-anchor="middle" fill="#06d6a0" font-family="JetBrains Mono" font-size="11" font-weight="700">STEP 4</text>
+      <text x="390" y="315" text-anchor="middle" fill="#e6edf3" font-family="Noto Sans SC" font-size="14" font-weight="600">批量更新真实 DOM</text>
+      <text x="390" y="338" text-anchor="middle" fill="#8b949e" font-family="Noto Sans SC" font-size="11">最小化操作，性能最优</text>
+
+      <!-- 底部说明 -->
+      <text x="400" y="395" text-anchor="middle" fill="#8b949e" font-family="Noto Sans SC" font-size="12" font-style="italic">核心思想：用内存对比代替浏览器操作，把开销从 O(n²) 降到 O(n)</text>
+
+      <!-- 箭头定义 -->
+      <defs>
+        <marker id="arr" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+          <polygon points="0 0, 10 3, 0 6" fill="#30363d"/>
+        </marker>
+      </defs>
+    </svg>
+    <div class="figure-caption">图 1-2 · <strong>虚拟 DOM 工作流程</strong>：从状态变化到真实 DOM 更新的四步</div>
+  </div>
+
+  <h3>3.2 虚拟 DOM 用代码长什么样？</h3>
+
+<pre data-lang="JavaScript"><code><span class="tk-comment">// 真实 DOM 中的一个按钮</span>
+<span class="tk-comment">// &lt;button class="like-btn"&gt;点赞 5&lt;/button&gt;</span>
+
+<span class="tk-comment">// 它对应的"虚拟 DOM"，本质就是一个 JS 对象</span>
+<span class="tk-keyword">const</span> virtualButton = {
+  type: <span class="tk-string">'button'</span>,           <span class="tk-comment">// 标签名</span>
+  props: {
+    className: <span class="tk-string">'like-btn'</span>, <span class="tk-comment">// 属性</span>
+    children: <span class="tk-string">'点赞 5'</span>     <span class="tk-comment">// 内容</span>
+  }
+};
+
+<span class="tk-comment">// React 通过对比新旧两个对象，找出最小差异，再去更新真实 DOM</span>
+</code></pre>
+
+  <div class="callout info">
+    <div class="callout-icon">💡</div>
+    <div class="callout-body">
+      <div class="callout-title">类比：Zabbix 的差量同步</div>
+      就像你做带宽监控时，不会每分钟把所有数据全量推送到 Supabase，而是只推送<strong>变化的部分</strong>——这就是 Diff 思想。React 的虚拟 DOM 也是这个原理。
+    </div>
+  </div>
+
+  <!-- ===================== 4. React vs Vue vs Angular ===================== -->
+  <h2>4. React 在前端生态中的位置</h2>
+
+  <p>
+    现代前端三大框架：<strong>React、Vue、Angular</strong>。简单对比一下：
+  </p>
+
+  <table>
+    <thead>
+      <tr>
+        <th>维度</th>
+        <th>React</th>
+        <th>Vue</th>
+        <th>Angular</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>出品方</td>
+        <td>Meta（Facebook）</td>
+        <td>尤雨溪（社区）</td>
+        <td>Google</td>
+      </tr>
+      <tr>
+        <td>定位</td>
+        <td>UI 库</td>
+        <td>渐进式框架</td>
+        <td>完整框架</td>
+      </tr>
+      <tr>
+        <td>学习曲线</td>
+        <td>中等</td>
+        <td>平缓</td>
+        <td>陡峭</td>
+      </tr>
+      <tr>
+        <td>语法</td>
+        <td>JSX (JS in HTML)</td>
+        <td>模板 (HTML + 指令)</td>
+        <td>模板 + TypeScript</td>
+      </tr>
+      <tr>
+        <td>就业市场</td>
+        <td>份额最大</td>
+        <td>国内活跃</td>
+        <td>大型企业项目</td>
+      </tr>
+      <tr>
+        <td>适合场景</td>
+        <td>大型项目、跨端</td>
+        <td>中小型项目、快速开发</td>
+        <td>企业级系统</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="callout tip">
+    <div class="callout-icon">🎯</div>
+    <div class="callout-body">
+      <div class="callout-title">为什么选 React？</div>
+      对你来说，选 React 有三个理由：<br>
+      ① <strong>就业市场最大</strong>，国内外都主流；<br>
+      ② <strong>生态最丰富</strong>，搭配 Django DRF 后端有大量成熟方案；<br>
+      ③ <strong>跨端能力强</strong>，学了 React 还能学 React Native 写 App。
+    </div>
+  </div>
+
+  <!-- ===================== 5. 后端工程师的角度 ===================== -->
+  <h2>5. 用后端思维理解 React</h2>
+
+  <p>
+    作为 Python/Django 工程师，你可以用下面的对照来快速建立直觉：
+  </p>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Django (后端)</th>
+        <th>React (前端)</th>
+        <th>核心相似点</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>View 函数</td>
+        <td>Component 组件</td>
+        <td>都是请求 → 输出的转换器</td>
+      </tr>
+      <tr>
+        <td>Template 模板</td>
+        <td>JSX 语法</td>
+        <td>都是描述"长什么样"</td>
+      </tr>
+      <tr>
+        <td>Model 数据库</td>
+        <td>State 状态</td>
+        <td>都存储应用数据</td>
+      </tr>
+      <tr>
+        <td>URL 路由</td>
+        <td>React Router</td>
+        <td>都根据地址决定渲染什么</td>
+      </tr>
+      <tr>
+        <td>Middleware 中间件</td>
+        <td>Hooks (副作用)</td>
+        <td>都在主流程之外做处理</td>
+      </tr>
+      <tr>
+        <td>Class-Based View</td>
+        <td>Class Component（旧）</td>
+        <td>都是面向对象的写法</td>
+      </tr>
+      <tr>
+        <td>Function-Based View</td>
+        <td>Function Component（新）</td>
+        <td>都是函数式写法（推荐）</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <p>
+    看到这张表，你应该已经感觉 React 不那么神秘了——<strong>本质上还是数据 → 视图的映射</strong>，只不过运行在浏览器而不是服务器。
+  </p>
+
+  <!-- ===================== 6. 一个完整的 React "Hello World" ===================== -->
+  <h2>6. 第一眼 React 代码</h2>
+
+  <p>
+    我们提前看一段代码，找点感觉。<strong>不要纠结看不懂的语法</strong>，后面章节会逐个讲解。
+  </p>
+
+<pre data-lang="React (JSX)"><code><span class="tk-comment">// 引入 React 核心库</span>
+<span class="tk-keyword">import</span> React, { <span class="tk-func">useState</span> } <span class="tk-keyword">from</span> <span class="tk-string">'react'</span>;
+
+<span class="tk-comment">// 定义一个名为 LikeButton 的组件（其实就是一个函数）</span>
+<span class="tk-keyword">function</span> <span class="tk-func">LikeButton</span>() {
+  <span class="tk-comment">// useState 是 Hook：声明一个名为 count 的状态，初始值 0</span>
+  <span class="tk-comment">// 返回值：[当前值, 修改它的函数]</span>
+  <span class="tk-keyword">const</span> [count, setCount] = <span class="tk-func">useState</span>(0);
+
+  <span class="tk-comment">// 返回 JSX：描述这个组件长什么样</span>
+  <span class="tk-keyword">return</span> (
+    <span class="tk-tag">&lt;div&gt;</span>
+      <span class="tk-tag">&lt;p&gt;</span>已有 {count} 人点赞<span class="tk-tag">&lt;/p&gt;</span>
+      <span class="tk-tag">&lt;button</span> <span class="tk-attr">onClick</span>={() =&gt; <span class="tk-func">setCount</span>(count + 1)}<span class="tk-tag">&gt;</span>
+        👍 点赞
+      <span class="tk-tag">&lt;/button&gt;</span>
+    <span class="tk-tag">&lt;/div&gt;</span>
+  );
+}
+
+<span class="tk-keyword">export default</span> LikeButton;
+</code></pre>
+
+  <p>
+    对比一下原生 JS 版本，你会发现：
+  </p>
+
+  <ul>
+    <li>✅ <strong>没有 <em>getElementById</em></strong>：不用手动找 DOM 节点</li>
+    <li>✅ <strong>没有 <em>innerText = ...</em></strong>：不用手动改页面</li>
+    <li>✅ <strong>UI 跟着数据走</strong>：<em>count</em> 一变，页面自动更新</li>
+    <li>✅ <strong>逻辑高度内聚</strong>：状态、视图、行为都在一个函数里</li>
+  </ul>
+
+  <p>
+    这就是声明式编程的威力。你只描述"应该是什么样"，剩下的 React 自己处理。
+  </p>
+
+  <!-- ===================== 章节小结 ===================== -->
+  <div class="summary">
+    <h3>📝 本章小结</h3>
+    <p>1. <strong>React 是 Meta 开源的 UI 库</strong>，用于构建用户界面。</p>
+    <p>2. <strong>声明式 vs 命令式</strong>：React 让你描述"想要什么"，而不是"怎么做"。</p>
+    <p>3. <strong>三大核心理念</strong>：组件化、声明式、单向数据流。</p>
+    <p>4. <strong>虚拟 DOM</strong>是性能关键——用 JS 对象做 Diff，最后一次性更新真实 DOM。</p>
+    <p>5. React 与 Django 在思想上高度相似：都是<strong>数据 → 视图</strong>的映射。</p>
+  </div>
+
+  <!-- ===================== 练习题 ===================== -->
+  <h2>7. 课后练习（带答案）</h2>
+
+  <!-- 练习 1 -->
+  <div class="exercise">
+    <div class="exercise-header">
+      <div class="exercise-number">1</div>
+      <div class="exercise-title">单选 · 概念理解</div>
+    </div>
+    <p class="exercise-q">下列哪种说法<strong>不属于</strong>声明式编程？</p>
+    <ul class="exercise-options">
+      <li>A. 我要做一份番茄炒蛋</li>
+      <li>B. 打开冰箱、拿出鸡蛋、敲碎、倒入碗中、加盐搅拌……</li>
+      <li>C. SELECT * FROM users WHERE age &gt; 18</li>
+      <li>D. 我要一杯加冰的拿铁</li>
+    </ul>
+    <details class="answer">
+      <summary>👉 查看答案与解析</summary>
+      <div class="answer-body">
+        <p><strong>答案：B</strong></p>
+        <p>B 选项详细描述了"怎么做"的每一步，是<strong>命令式</strong>。A、C、D 都是描述"想要什么结果"，是声明式。SQL 是经典的声明式语言。</p>
+      </div>
+    </details>
+  </div>
+
+  <!-- 练习 2 -->
+  <div class="exercise">
+    <div class="exercise-header">
+      <div class="exercise-number">2</div>
+      <div class="exercise-title">单选 · 虚拟 DOM</div>
+    </div>
+    <p class="exercise-q">关于虚拟 DOM，下列说法<strong>正确</strong>的是？</p>
+    <ul class="exercise-options">
+      <li>A. 虚拟 DOM 永远比真实 DOM 操作更快</li>
+      <li>B. 虚拟 DOM 是用 JavaScript 对象模拟 DOM 树</li>
+      <li>C. 虚拟 DOM 直接渲染在屏幕上</li>
+      <li>D. 虚拟 DOM 是 React 独创，其他框架都没有</li>
+    </ul>
+    <details class="answer">
+      <summary>👉 查看答案与解析</summary>
+      <div class="answer-body">
+        <p><strong>答案：B</strong></p>
+        <p>A 错：极端简单的场景下，直接操作真实 DOM 更快，虚拟 DOM 在<strong>大量更新</strong>时优势才明显。<br>
+        C 错：虚拟 DOM 只在内存里，最终还是要转换成真实 DOM 才能渲染。<br>
+        D 错：Vue 等框架也使用虚拟 DOM。</p>
+      </div>
+    </details>
+  </div>
+
+  <!-- 练习 3 -->
+  <div class="exercise">
+    <div class="exercise-header">
+      <div class="exercise-number">3</div>
+      <div class="exercise-title">多选 · React 核心理念</div>
+    </div>
+    <p class="exercise-q">下列哪些是 React 的核心理念？（多选）</p>
+    <ul class="exercise-options">
+      <li>A. 组件化</li>
+      <li>B. 双向数据绑定</li>
+      <li>C. 声明式</li>
+      <li>D. 单向数据流</li>
+      <li>E. 面向对象优先</li>
+    </ul>
+    <details class="answer">
+      <summary>👉 查看答案与解析</summary>
+      <div class="answer-body">
+        <p><strong>答案：A、C、D</strong></p>
+        <p>B 错：双向数据绑定是 Vue 和 Angular 的特性，React 推崇单向数据流。<br>
+        E 错：现代 React（16.8+ 之后）推崇<strong>函数式编程 + Hooks</strong>，不是面向对象。</p>
+      </div>
+    </details>
+  </div>
+
+  <!-- 练习 4 -->
+  <div class="exercise">
+    <div class="exercise-header">
+      <div class="exercise-number">4</div>
+      <div class="exercise-title">类比题 · 后端映射</div>
+    </div>
+    <p class="exercise-q">在 Django 中，<em>views.py</em> 里的 view 函数，最接近 React 中的哪个概念？</p>
+    <ul class="exercise-options">
+      <li>A. State（状态）</li>
+      <li>B. Component（组件）</li>
+      <li>C. Hook</li>
+      <li>D. Virtual DOM</li>
+    </ul>
+    <details class="answer">
+      <summary>👉 查看答案与解析</summary>
+      <div class="answer-body">
+        <p><strong>答案：B</strong></p>
+        <p>Django 的 view 函数和 React 组件都是<strong>"接收输入 → 返回 UI 描述"</strong>的转换器。Django 接收 request 返回 HTML；React 组件接收 props/state 返回 JSX。</p>
+      </div>
+    </details>
+  </div>
+
+  <!-- 练习 5 -->
+  <div class="exercise">
+    <div class="exercise-header">
+      <div class="exercise-number">5</div>
+      <div class="exercise-title">思考题 · 实际场景</div>
+    </div>
+    <p class="exercise-q">假设你的带宽运营平台有一个仪表盘，包含 100 个数据卡片。每分钟从后端拉取一次数据，但每次只有 3-5 张卡片的数据真的变了。如果用原生 JS，你会全量更新所有卡片；如果用 React，会发生什么？请简述。</p>
+    <details class="answer">
+      <summary>👉 查看答案与解析</summary>
+      <div class="answer-body">
+        <p><strong>答案要点：</strong></p>
+        <p>① React 会先在内存中<strong>构建新的虚拟 DOM</strong>（100 个卡片的最新版本）；<br>
+        ② 用 Diff 算法<strong>对比新旧虚拟 DOM</strong>，发现只有 3-5 张卡片真正发生变化；<br>
+        ③ 最终只更新这 3-5 个真实 DOM 节点，<strong>其他 95+ 张卡片不重新渲染</strong>，性能远高于全量更新。</p>
+        <p>这就像你的 Zabbix 数据同步策略——只同步变化部分，避免无效开销。</p>
+      </div>
+    </details>
+  </div>
+
+  <!-- ===================== 底部导航 ===================== -->
+  <div class="footer-nav">
+    <span>《React 学习手册》by Claude</span>
+    <span>NEXT → 第 2 章 · 开发环境搭建</span>
+  </div>
+
+</div>
+
+</body>
+</html>

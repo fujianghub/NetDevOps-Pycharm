@@ -1,0 +1,1499 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>第 2 章 · 开发环境搭建与第一个 React 应用</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Noto+Serif+SC:wght@400;600;900&family=Noto+Sans+SC:wght@300;400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0d1117;
+    --bg-soft: #161b22;
+    --bg-card: #1c2128;
+    --border: #30363d;
+    --text: #e6edf3;
+    --text-dim: #8b949e;
+    --accent: #61dafb;
+    --accent-2: #ffd166;
+    --accent-3: #ef476f;
+    --accent-4: #06d6a0;
+    --accent-5: #b08eff;  /* 紫色，用于 Vite */
+    --code-bg: #0a0e14;
+    --terminal-bg: #010409;
+    --serif: 'Noto Serif SC', serif;
+    --sans: 'Noto Sans SC', sans-serif;
+    --mono: 'JetBrains Mono', monospace;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    line-height: 1.8;
+    overflow-x: hidden;
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(97, 218, 251, 0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(97, 218, 251, 0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .container {
+    max-width: 980px;
+    margin: 0 auto;
+    padding: 60px 30px 100px;
+    position: relative;
+    z-index: 1;
+  }
+
+  /* HERO */
+  .hero {
+    padding: 80px 0 60px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 60px;
+  }
+  .chapter-tag {
+    display: inline-block;
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--accent);
+    letter-spacing: 0.3em;
+    margin-bottom: 24px;
+    padding: 6px 14px;
+    border: 1px solid var(--accent);
+    border-radius: 2px;
+  }
+  .hero h1 {
+    font-family: var(--serif);
+    font-weight: 900;
+    font-size: clamp(36px, 6vw, 64px);
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+    margin-bottom: 20px;
+  }
+  .hero h1 .accent {
+    background: linear-gradient(135deg, var(--accent), var(--accent-5));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .hero .subtitle {
+    font-size: 18px;
+    color: var(--text-dim);
+    max-width: 720px;
+  }
+  .meta-bar {
+    display: flex;
+    gap: 30px;
+    margin-top: 40px;
+    flex-wrap: wrap;
+    font-family: var(--mono);
+    font-size: 13px;
+    color: var(--text-dim);
+  }
+  .meta-bar span strong { color: var(--accent-2); }
+
+  /* 标题 */
+  h2 {
+    font-family: var(--serif);
+    font-size: 32px;
+    font-weight: 700;
+    margin: 70px 0 24px;
+    padding-bottom: 14px;
+    border-bottom: 2px solid var(--border);
+  }
+  h2::before {
+    content: '§';
+    color: var(--accent);
+    margin-right: 14px;
+    font-weight: 400;
+  }
+  h3 {
+    font-family: var(--serif);
+    font-size: 22px;
+    font-weight: 600;
+    margin: 36px 0 16px;
+    color: var(--accent-2);
+  }
+  h4 {
+    font-size: 17px;
+    font-weight: 600;
+    margin: 24px 0 12px;
+    color: var(--text);
+  }
+  p { margin-bottom: 16px; }
+  strong { color: var(--accent-2); font-weight: 600; }
+  em { color: var(--accent); font-style: normal; font-family: var(--mono); font-size: 0.95em; }
+  ul, ol { margin: 16px 0 16px 24px; }
+  li { margin-bottom: 8px; }
+
+  /* 术语卡片 */
+  .term-card {
+    background: var(--bg-soft);
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--accent);
+    border-radius: 6px;
+    padding: 20px 24px;
+    margin: 24px 0;
+  }
+  .term-card .term-title {
+    font-family: var(--mono);
+    font-size: 14px;
+    color: var(--accent);
+    margin-bottom: 8px;
+    font-weight: 700;
+  }
+  .term-card .term-name {
+    font-family: var(--serif);
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--text);
+    margin-bottom: 10px;
+  }
+  .term-card .term-name .en {
+    font-family: var(--mono);
+    font-size: 14px;
+    color: var(--text-dim);
+    margin-left: 10px;
+    font-weight: 400;
+  }
+
+  /* 代码块 */
+  pre {
+    background: var(--code-bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 20px 24px;
+    overflow-x: auto;
+    margin: 20px 0;
+    font-family: var(--mono);
+    font-size: 14px;
+    line-height: 1.7;
+    position: relative;
+  }
+  pre::before {
+    content: attr(data-lang);
+    position: absolute;
+    top: 8px;
+    right: 14px;
+    font-size: 11px;
+    color: var(--text-dim);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+  code {
+    font-family: var(--mono);
+    font-size: 0.92em;
+    color: var(--accent);
+    background: rgba(97, 218, 251, 0.1);
+    padding: 2px 6px;
+    border-radius: 3px;
+  }
+  pre code {
+    background: none;
+    padding: 0;
+    color: var(--text);
+    font-size: 14px;
+  }
+
+  /* 终端样式 */
+  .terminal {
+    background: var(--terminal-bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    margin: 20px 0;
+    overflow: hidden;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+  }
+  .terminal-header {
+    background: #161b22;
+    padding: 10px 16px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    border-bottom: 1px solid var(--border);
+  }
+  .terminal-dot {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+  }
+  .terminal-dot.r { background: #ff5f57; }
+  .terminal-dot.y { background: #febc2e; }
+  .terminal-dot.g { background: #28c840; }
+  .terminal-title {
+    margin-left: 12px;
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--text-dim);
+  }
+  .terminal-body {
+    padding: 18px 22px;
+    font-family: var(--mono);
+    font-size: 13px;
+    line-height: 1.8;
+    color: var(--text);
+    overflow-x: auto;
+  }
+  .terminal-body .prompt { color: var(--accent-4); }
+  .terminal-body .cmd { color: var(--accent); }
+  .terminal-body .out { color: var(--text-dim); }
+  .terminal-body .ok { color: var(--accent-4); }
+  .terminal-body .warn { color: var(--accent-2); }
+  .terminal-body .err { color: var(--accent-3); }
+  .terminal-body .comment { color: #6a737d; font-style: italic; }
+  .terminal-body .info { color: var(--accent-5); }
+
+  /* 语法高亮 */
+  .tk-comment { color: #6a737d; font-style: italic; }
+  .tk-keyword { color: #ff7b72; }
+  .tk-string  { color: #a5d6ff; }
+  .tk-func    { color: #d2a8ff; }
+  .tk-tag     { color: #7ee787; }
+  .tk-attr    { color: #79c0ff; }
+  .tk-punct   { color: #c9d1d9; }
+  .tk-num     { color: #79c0ff; }
+
+  /* 表格 */
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 24px 0;
+    background: var(--bg-soft);
+    border-radius: 8px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+  }
+  th, td {
+    padding: 14px 20px;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+    font-size: 14px;
+  }
+  th {
+    background: var(--bg-card);
+    font-weight: 600;
+    color: var(--accent-2);
+    font-family: var(--mono);
+    font-size: 13px;
+    letter-spacing: 0.05em;
+  }
+  tr:last-child td { border-bottom: none; }
+
+  /* 提示框 */
+  .callout {
+    padding: 18px 24px;
+    border-radius: 8px;
+    margin: 24px 0;
+    display: flex;
+    gap: 16px;
+    align-items: flex-start;
+  }
+  .callout-icon { font-size: 24px; flex-shrink: 0; line-height: 1; }
+  .callout-body { flex: 1; }
+  .callout-title { font-weight: 700; margin-bottom: 6px; }
+  .callout.info {
+    background: rgba(97, 218, 251, 0.08);
+    border-left: 4px solid var(--accent);
+  }
+  .callout.info .callout-title { color: var(--accent); }
+  .callout.warn {
+    background: rgba(239, 71, 111, 0.08);
+    border-left: 4px solid var(--accent-3);
+  }
+  .callout.warn .callout-title { color: var(--accent-3); }
+  .callout.tip {
+    background: rgba(6, 214, 160, 0.08);
+    border-left: 4px solid var(--accent-4);
+  }
+  .callout.tip .callout-title { color: var(--accent-4); }
+
+  /* SVG 图示 */
+  .figure {
+    background: var(--bg-soft);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 30px 20px 20px;
+    margin: 30px 0;
+    text-align: center;
+  }
+  .figure svg { max-width: 100%; height: auto; }
+  .figure-caption {
+    margin-top: 16px;
+    font-size: 13px;
+    color: var(--text-dim);
+    font-style: italic;
+  }
+  .figure-caption strong { color: var(--accent); font-style: normal; }
+
+  /* 步骤卡片 */
+  .step {
+    background: var(--bg-soft);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 24px 28px;
+    margin: 24px 0;
+    position: relative;
+    padding-left: 80px;
+  }
+  .step-num {
+    position: absolute;
+    left: 24px;
+    top: 24px;
+    width: 40px;
+    height: 40px;
+    background: linear-gradient(135deg, var(--accent), var(--accent-5));
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--mono);
+    font-weight: 700;
+    color: var(--bg);
+    font-size: 18px;
+  }
+  .step h4 { margin-top: 0; }
+
+  /* 类比卡片 */
+  .analogy {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    gap: 20px;
+    align-items: stretch;
+    margin: 30px 0;
+    background: linear-gradient(135deg, rgba(97, 218, 251, 0.05), rgba(176, 142, 255, 0.05));
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 24px;
+  }
+  .analogy-side {
+    background: var(--bg-card);
+    border-radius: 8px;
+    padding: 18px;
+  }
+  .analogy-side h5 {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--accent-2);
+    margin-bottom: 10px;
+    letter-spacing: 0.1em;
+  }
+  .analogy-side p {
+    font-size: 13px;
+    margin: 0 0 8px 0;
+    color: var(--text-dim);
+  }
+  .analogy-side p:last-child { margin-bottom: 0; }
+  .analogy-arrow {
+    display: flex;
+    align-items: center;
+    font-size: 28px;
+    color: var(--accent);
+  }
+
+  /* 文件树 */
+  .tree {
+    background: var(--code-bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 20px 24px;
+    font-family: var(--mono);
+    font-size: 13px;
+    line-height: 2;
+    margin: 20px 0;
+    color: var(--text);
+  }
+  .tree .folder { color: var(--accent); }
+  .tree .file { color: var(--text); }
+  .tree .conf { color: var(--accent-2); }
+  .tree .com { color: var(--text-dim); }
+  .tree .imp { color: var(--accent-3); }
+
+  /* 练习题 */
+  .exercise {
+    background: var(--bg-soft);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 24px 28px;
+    margin: 24px 0;
+  }
+  .exercise-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+  .exercise-number {
+    background: var(--accent);
+    color: var(--bg);
+    font-family: var(--mono);
+    font-weight: 700;
+    width: 32px;
+    height: 32px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    font-size: 14px;
+  }
+  .exercise-title { font-weight: 600; font-size: 16px; }
+  .exercise-q { margin: 12px 0; }
+  .exercise-options { margin: 12px 0 12px 24px; }
+  .exercise-options li { margin-bottom: 6px; color: var(--text-dim); }
+
+  details.answer {
+    margin-top: 16px;
+    background: var(--bg-card);
+    border: 1px dashed var(--border);
+    border-radius: 6px;
+    padding: 12px 18px;
+  }
+  details.answer summary {
+    cursor: pointer;
+    color: var(--accent-4);
+    font-weight: 600;
+    font-size: 14px;
+    user-select: none;
+  }
+  details.answer summary:hover { color: var(--accent); }
+  details.answer[open] summary { margin-bottom: 12px; }
+  details.answer .answer-body { font-size: 14px; line-height: 1.7; }
+  details.answer .answer-body p { margin-bottom: 8px; }
+
+  /* 章节小结 */
+  .summary {
+    background: linear-gradient(135deg, rgba(97, 218, 251, 0.08), rgba(176, 142, 255, 0.08));
+    border: 1px solid var(--accent);
+    border-radius: 12px;
+    padding: 30px 32px;
+    margin: 50px 0 30px;
+  }
+  .summary h3 {
+    color: var(--accent);
+    margin-top: 0;
+    font-family: var(--serif);
+  }
+
+  /* 版本徽章 */
+  .badge-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin: 20px 0;
+  }
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 14px;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    font-family: var(--mono);
+    font-size: 13px;
+  }
+  .badge-key { color: var(--text-dim); }
+  .badge-val { color: var(--accent-4); font-weight: 700; }
+
+  /* 底部导航 */
+  .footer-nav {
+    margin-top: 60px;
+    padding-top: 30px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    color: var(--text-dim);
+    font-family: var(--mono);
+    font-size: 13px;
+  }
+
+  ::-webkit-scrollbar { width: 10px; height: 10px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 5px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--accent); }
+
+  @media (max-width: 720px) {
+    .container { padding: 40px 18px 80px; }
+    .analogy { grid-template-columns: 1fr; }
+    .analogy-arrow { transform: rotate(90deg); justify-content: center; }
+    .step { padding-left: 28px; padding-top: 76px; }
+    .step-num { left: 24px; top: 20px; }
+    .meta-bar { gap: 16px; font-size: 12px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+
+  <!-- ===================== HERO ===================== -->
+  <section class="hero">
+    <span class="chapter-tag">CHAPTER · 02</span>
+    <h1>开发环境搭建<br><span class="accent">与第一个 React 应用</span></h1>
+    <p class="subtitle">
+      从安装 Node.js 到运行起 React 开发服务器，全流程拆解。我们用最现代的工具链：Node 24 + React 19 + Vite 8。
+    </p>
+    <div class="meta-bar">
+      <span>📖 阅读时长：<strong>约 30 分钟</strong></span>
+      <span>🎯 难度：<strong>⭐</strong></span>
+      <span>🛠 实践：<strong>动手为主</strong></span>
+    </div>
+
+    <div class="badge-row">
+      <span class="badge"><span class="badge-key">Node.js</span><span class="badge-val">24.15.0 LTS</span></span>
+      <span class="badge"><span class="badge-key">React</span><span class="badge-val">19.2.5</span></span>
+      <span class="badge"><span class="badge-key">Vite</span><span class="badge-val">8.0.10</span></span>
+      <span class="badge"><span class="badge-key">npm</span><span class="badge-val">11.x</span></span>
+      <span class="badge"><span class="badge-key">IDE</span><span class="badge-val">Cursor</span></span>
+    </div>
+  </section>
+
+  <!-- ===================== 1. Node.js 是什么 ===================== -->
+  <h2>1. Node.js：JavaScript 的"Python 解释器"</h2>
+
+  <p>
+    富江峰，你已经习惯了 Python 的运行方式：写完 <em>.py</em> 文件，用 <em>python xxx.py</em> 命令运行，对吧？而 JavaScript 原本只能在浏览器里跑——直到 Node.js 出现，<strong>JavaScript 才能像 Python 一样在命令行运行</strong>。
+  </p>
+
+  <div class="term-card">
+    <div class="term-title">📘 专业术语</div>
+    <div class="term-name">Node.js<span class="en">JavaScript Runtime · 基于 V8 引擎</span></div>
+    <p>
+      Node.js 是一个让 JavaScript 脱离浏览器、在操作系统上运行的<strong>运行时环境</strong>。它内置了 Chrome 浏览器的 V8 引擎，所以 JS 代码跑得飞快。<br><br>
+      <strong>对比理解</strong>：你用 Python 写 Django，需要先装 Python；学 React 写前端，需要先装 Node.js。
+    </p>
+  </div>
+
+  <h3>1.1 为什么 React 开发需要 Node.js？</h3>
+
+  <p>
+    一个常见误解：<em>"React 是给浏览器用的，为什么开发时要装 Node？"</em>
+  </p>
+
+  <p>
+    答案是——<strong>开发时和运行时是两回事</strong>。看这张图：
+  </p>
+
+  <div class="figure">
+    <svg viewBox="0 0 800 320" xmlns="http://www.w3.org/2000/svg">
+      <text x="400" y="28" text-anchor="middle" fill="#e6edf3" font-family="Noto Serif SC" font-size="18" font-weight="700">Node.js 在 React 开发流程中的角色</text>
+
+      <!-- 开发阶段（左半） -->
+      <rect x="40" y="60" width="340" height="220" rx="10" fill="rgba(97,218,251,0.05)" stroke="#61dafb" stroke-width="2" stroke-dasharray="6 4"/>
+      <text x="210" y="85" text-anchor="middle" fill="#61dafb" font-family="JetBrains Mono" font-size="12" font-weight="700">开发阶段（你的电脑）</text>
+
+      <!-- Node.js -->
+      <rect x="70" y="105" width="280" height="50" rx="6" fill="#1c2128" stroke="#06d6a0" stroke-width="1.5"/>
+      <text x="210" y="128" text-anchor="middle" fill="#06d6a0" font-family="JetBrains Mono" font-size="12" font-weight="700">Node.js (V8 引擎)</text>
+      <text x="210" y="145" text-anchor="middle" fill="#8b949e" font-family="Noto Sans SC" font-size="11">运行所有开发工具</text>
+
+      <!-- 工具列表 -->
+      <rect x="70" y="170" width="80" height="36" rx="4" fill="#1c2128" stroke="#30363d"/>
+      <text x="110" y="192" text-anchor="middle" fill="#ffd166" font-family="JetBrains Mono" font-size="11">Vite</text>
+
+      <rect x="160" y="170" width="80" height="36" rx="4" fill="#1c2128" stroke="#30363d"/>
+      <text x="200" y="192" text-anchor="middle" fill="#ffd166" font-family="JetBrains Mono" font-size="11">npm</text>
+
+      <rect x="250" y="170" width="100" height="36" rx="4" fill="#1c2128" stroke="#30363d"/>
+      <text x="300" y="192" text-anchor="middle" fill="#ffd166" font-family="JetBrains Mono" font-size="11">Babel/SWC</text>
+
+      <rect x="70" y="216" width="280" height="36" rx="4" fill="#1c2128" stroke="#30363d"/>
+      <text x="210" y="238" text-anchor="middle" fill="#8b949e" font-family="Noto Sans SC" font-size="11">编译 JSX → JS、打包、热更新、本地服务器</text>
+
+      <!-- 箭头 -->
+      <path d="M 380 170 L 420 170" stroke="#30363d" stroke-width="2" fill="none" marker-end="url(#arr2)"/>
+      <text x="400" y="160" text-anchor="middle" fill="#8b949e" font-family="JetBrains Mono" font-size="10">部署</text>
+
+      <!-- 生产阶段（右半） -->
+      <rect x="420" y="60" width="340" height="220" rx="10" fill="rgba(255,209,102,0.05)" stroke="#ffd166" stroke-width="2"/>
+      <text x="590" y="85" text-anchor="middle" fill="#ffd166" font-family="JetBrains Mono" font-size="12" font-weight="700">生产阶段（用户浏览器）</text>
+
+      <rect x="450" y="105" width="280" height="50" rx="6" fill="#1c2128" stroke="#61dafb" stroke-width="1.5"/>
+      <text x="590" y="128" text-anchor="middle" fill="#61dafb" font-family="JetBrains Mono" font-size="12" font-weight="700">浏览器</text>
+      <text x="590" y="145" text-anchor="middle" fill="#8b949e" font-family="Noto Sans SC" font-size="11">Chrome / Firefox / Edge</text>
+
+      <rect x="450" y="170" width="280" height="36" rx="4" fill="#1c2128" stroke="#30363d"/>
+      <text x="590" y="192" text-anchor="middle" fill="#7ee787" font-family="JetBrains Mono" font-size="11">index.html + bundle.js</text>
+
+      <rect x="450" y="216" width="280" height="36" rx="4" fill="#1c2128" stroke="#30363d"/>
+      <text x="590" y="238" text-anchor="middle" fill="#8b949e" font-family="Noto Sans SC" font-size="11">已经是纯 HTML/CSS/JS，<tspan fill="#ef476f">不需要 Node</tspan></text>
+
+      <text x="400" y="305" text-anchor="middle" fill="#8b949e" font-family="Noto Sans SC" font-size="12" font-style="italic">Node.js 是开发期的"瑞士军刀"，用户访问网站时不需要它</text>
+
+      <defs>
+        <marker id="arr2" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+          <polygon points="0 0, 10 3, 0 6" fill="#30363d"/>
+        </marker>
+      </defs>
+    </svg>
+    <div class="figure-caption">图 2-1 · <strong>Node.js 的真正用途</strong>：开发工具的运行平台，不是网站的运行平台</div>
+  </div>
+
+  <p>
+    所以你可以把 Node.js 理解成：<strong>"前端开发的脚手架引擎"</strong>。Vite、Webpack、ESLint、Prettier 这些工具都是 Node 程序，安装它们前必须先装 Node。
+  </p>
+
+  <h3>1.2 npm：JavaScript 的 pip</h3>
+
+  <div class="term-card">
+    <div class="term-title">📘 专业术语</div>
+    <div class="term-name">npm<span class="en">Node Package Manager</span></div>
+    <p>
+      Node.js 自带的<strong>包管理器</strong>。你可以用它从全球最大的包仓库 <em>npmjs.com</em>（已有几百万个包）下载第三方库。<br><br>
+      Node.js 安装时会<strong>自动带上 npm</strong>，无需单独安装。
+    </p>
+  </div>
+
+  <div class="analogy">
+    <div class="analogy-side">
+      <h5>PYTHON 世界</h5>
+      <p><strong>Python</strong> = 解释器</p>
+      <p><strong>pip</strong> = 包管理器</p>
+      <p><strong>requirements.txt</strong> = 依赖清单</p>
+      <p><strong>PyPI</strong> = 包仓库</p>
+      <p><strong>venv/conda</strong> = 虚拟环境</p>
+    </div>
+    <div class="analogy-arrow">⇄</div>
+    <div class="analogy-side">
+      <h5>NODE.JS 世界</h5>
+      <p><strong>Node.js</strong> = 运行时</p>
+      <p><strong>npm</strong> = 包管理器</p>
+      <p><strong>package.json</strong> = 依赖清单</p>
+      <p><strong>npmjs.com</strong> = 包仓库</p>
+      <p><strong>node_modules</strong> = 项目隔离的依赖</p>
+    </div>
+  </div>
+
+  <p>
+    一个微妙的差别：Python 默认<strong>全局安装</strong>包，所以你需要 <em>venv</em> 来隔离；npm 默认<strong>项目本地安装</strong>到 <em>node_modules</em> 目录，每个项目天然隔离，<strong>不需要虚拟环境</strong>。
+  </p>
+
+  <!-- ===================== 2. 安装 Node.js ===================== -->
+  <h2>2. 安装 Node.js（推荐 LTS 版）</h2>
+
+  <h3>2.1 选择哪个版本？</h3>
+
+  <p>Node.js 有两个版本线，必须选对：</p>
+
+  <table>
+    <thead>
+      <tr>
+        <th>版本类型</th>
+        <th>说明</th>
+        <th>推荐</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>LTS</strong>（Long-Term Support）</td>
+        <td>长期支持版，30 个月维护期，稳定可靠</td>
+        <td>✅ 学习/生产都用这个</td>
+      </tr>
+      <tr>
+        <td><strong>Current</strong></td>
+        <td>最新功能版，6 个月后停止支持</td>
+        <td>❌ 不推荐新手</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="callout info">
+    <div class="callout-icon">📌</div>
+    <div class="callout-body">
+      <div class="callout-title">2026 年最新 LTS 版本</div>
+      <strong>Node.js 24.15.0 LTS（代号 Krypton）</strong>，活跃支持期至 2028 年 4 月 30 日。这是当前所有新项目的首选。<br>
+      老项目还可以用 Node 22 LTS（Jod），支持到 2027 年 4 月。
+    </div>
+  </div>
+
+  <h3>2.2 安装方式（三选一）</h3>
+
+  <div class="step">
+    <div class="step-num">A</div>
+    <h4>方式一：官网安装包（最简单，新手推荐）</h4>
+    <p>
+      访问 <em>nodejs.org</em>，首页大按钮就是 LTS 版下载。Windows 下双击 <em>.msi</em>，macOS 下双击 <em>.pkg</em>，一路 Next 即可。
+    </p>
+    <p>
+      安装完成后，打开<strong>新的</strong>命令行（重要：必须新开一个窗口才能识别新装的命令）：
+    </p>
+    <div class="terminal">
+      <div class="terminal-header">
+        <span class="terminal-dot r"></span>
+        <span class="terminal-dot y"></span>
+        <span class="terminal-dot g"></span>
+        <span class="terminal-title">terminal · 验证安装</span>
+      </div>
+      <div class="terminal-body">
+<span class="comment"># 检查 Node 版本</span><br>
+<span class="prompt">$</span> <span class="cmd">node -v</span><br>
+<span class="ok">v24.15.0</span><br>
+<br>
+<span class="comment"># 检查 npm 版本</span><br>
+<span class="prompt">$</span> <span class="cmd">npm -v</span><br>
+<span class="ok">11.12.1</span><br>
+<br>
+<span class="comment"># 跑一段 JS 试试（像 python 命令一样进入交互模式）</span><br>
+<span class="prompt">$</span> <span class="cmd">node</span><br>
+<span class="info">Welcome to Node.js v24.15.0.</span><br>
+<span class="prompt">&gt;</span> <span class="cmd">1 + 2</span><br>
+<span class="ok">3</span><br>
+<span class="prompt">&gt;</span> <span class="cmd">.exit</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="step">
+    <div class="step-num">B</div>
+    <h4>方式二：用 nvm 管理多版本（推荐进阶用户）</h4>
+    <p>
+      <strong>nvm</strong>（Node Version Manager）类似 Python 的 <em>pyenv</em>，可以在一台机器上装多个 Node 版本随时切换。当你接手一个老项目要求 Node 18 时就方便了。
+    </p>
+    <div class="terminal">
+      <div class="terminal-header">
+        <span class="terminal-dot r"></span>
+        <span class="terminal-dot y"></span>
+        <span class="terminal-dot g"></span>
+        <span class="terminal-title">terminal · 用 nvm 安装</span>
+      </div>
+      <div class="terminal-body">
+<span class="comment"># macOS / Linux 安装 nvm</span><br>
+<span class="prompt">$</span> <span class="cmd">curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.0/install.sh | bash</span><br>
+<br>
+<span class="comment"># Windows 用 nvm-windows: github.com/coreybutler/nvm-windows</span><br>
+<br>
+<span class="comment"># 安装最新 LTS</span><br>
+<span class="prompt">$</span> <span class="cmd">nvm install --lts</span><br>
+<span class="out">Installing latest LTS version (v24.15.0)...</span><br>
+<span class="ok">✓ Installed v24.15.0</span><br>
+<br>
+<span class="comment"># 切换版本</span><br>
+<span class="prompt">$</span> <span class="cmd">nvm use 24</span><br>
+<span class="ok">Now using node v24.15.0</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="step">
+    <div class="step-num">C</div>
+    <h4>方式三：包管理器（macOS/Linux 用户）</h4>
+    <div class="terminal">
+      <div class="terminal-header">
+        <span class="terminal-dot r"></span>
+        <span class="terminal-dot y"></span>
+        <span class="terminal-dot g"></span>
+        <span class="terminal-title">terminal · 系统包管理器</span>
+      </div>
+      <div class="terminal-body">
+<span class="comment"># macOS (使用 Homebrew)</span><br>
+<span class="prompt">$</span> <span class="cmd">brew install node@24</span><br>
+<br>
+<span class="comment"># Ubuntu / Debian</span><br>
+<span class="prompt">$</span> <span class="cmd">curl -fsSL https://deb.nodesource.com/setup_24.x | sudo -E bash -</span><br>
+<span class="prompt">$</span> <span class="cmd">sudo apt-get install -y nodejs</span><br>
+<br>
+<span class="comment"># CentOS / RHEL</span><br>
+<span class="prompt">$</span> <span class="cmd">curl -fsSL https://rpm.nodesource.com/setup_24.x | sudo bash -</span><br>
+<span class="prompt">$</span> <span class="cmd">sudo yum install -y nodejs</span>
+      </div>
+    </div>
+  </div>
+
+  <h3>2.3 配置国内镜像（可选但强烈推荐）</h3>
+
+  <p>
+    npmjs.com 服务器在国外，国内安装包经常很慢甚至超时。建议配置淘宝镜像：
+  </p>
+
+  <div class="terminal">
+    <div class="terminal-header">
+      <span class="terminal-dot r"></span>
+      <span class="terminal-dot y"></span>
+      <span class="terminal-dot g"></span>
+      <span class="terminal-title">terminal · 配置 npm 镜像</span>
+    </div>
+    <div class="terminal-body">
+<span class="comment"># 设置淘宝镜像（注意：地址已从 npm.taobao.org 迁移到 npmmirror.com）</span><br>
+<span class="prompt">$</span> <span class="cmd">npm config set registry https://registry.npmmirror.com</span><br>
+<br>
+<span class="comment"># 验证配置</span><br>
+<span class="prompt">$</span> <span class="cmd">npm config get registry</span><br>
+<span class="ok">https://registry.npmmirror.com/</span><br>
+<br>
+<span class="comment"># 想恢复官方源</span><br>
+<span class="prompt">$</span> <span class="cmd">npm config set registry https://registry.npmjs.org</span>
+    </div>
+  </div>
+
+  <!-- ===================== 3. Vite ===================== -->
+  <h2>3. Vite：现代前端的"开发神器"</h2>
+
+  <p>
+    创建 React 项目有几种主流方式，我们直接用最现代的：<strong>Vite</strong>。
+  </p>
+
+  <div class="term-card">
+    <div class="term-title">📘 专业术语</div>
+    <div class="term-name">Vite<span class="en">/viːt/ · 法语意为"快"</span></div>
+    <p>
+      Vite 由 Vue 作者尤雨溪开发，是一款<strong>构建工具（Build Tool）</strong>。它做两件事：<br>
+      ① 提供一个超快的<strong>开发服务器</strong>（带热更新）；<br>
+      ② 提供 <strong>build 命令</strong>把代码打包成可部署的静态文件。<br><br>
+      Vite 8 已经全面采用 Rust 写的 <strong>Rolldown</strong> 打包器，构建速度比传统工具快 10-30 倍。
+    </p>
+  </div>
+
+  <h3>3.1 为什么不用 Create React App？</h3>
+
+  <p>
+    你可能在网上看到一些教程用 <em>create-react-app</em>（简称 CRA）。<strong>不要再用了</strong>——这个工具已经被 React 官方废弃。原因：
+  </p>
+
+  <table>
+    <thead>
+      <tr>
+        <th>对比项</th>
+        <th>Create React App</th>
+        <th>Vite</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>启动速度</td>
+        <td>10-30 秒</td>
+        <td>&lt; 1 秒 ⚡</td>
+      </tr>
+      <tr>
+        <td>热更新</td>
+        <td>慢（5-10 秒）</td>
+        <td>瞬时（&lt; 100ms）</td>
+      </tr>
+      <tr>
+        <td>底层引擎</td>
+        <td>Webpack（旧）</td>
+        <td>Rolldown（Rust）</td>
+      </tr>
+      <tr>
+        <td>官方维护</td>
+        <td>已废弃 ❌</td>
+        <td>主流推荐 ✅</td>
+      </tr>
+      <tr>
+        <td>配置灵活度</td>
+        <td>需要 eject</td>
+        <td>开箱即用</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h3>3.2 Vite 的核心原理（简单了解）</h3>
+
+  <p>
+    Vite 的快主要来自一个理念：<strong>开发期不打包</strong>。
+  </p>
+
+  <p>
+    传统工具（如 Webpack）启动时要把整个项目的几千个文件打包成一个大文件，启动慢；Vite 利用浏览器原生支持的 <strong>ES Modules</strong>，按需加载——你访问哪个页面才编译哪个文件。
+  </p>
+
+  <div class="figure">
+    <svg viewBox="0 0 800 280" xmlns="http://www.w3.org/2000/svg">
+      <text x="400" y="28" text-anchor="middle" fill="#e6edf3" font-family="Noto Serif SC" font-size="17" font-weight="700">Webpack vs Vite 启动方式对比</text>
+
+      <!-- Webpack -->
+      <rect x="40" y="60" width="340" height="200" rx="10" fill="rgba(239,71,111,0.05)" stroke="#ef476f" stroke-width="2"/>
+      <text x="210" y="85" text-anchor="middle" fill="#ef476f" font-family="JetBrains Mono" font-size="13" font-weight="700">Webpack（传统）</text>
+
+      <!-- 多个文件方块 -->
+      <g>
+        <rect x="65" y="105" width="38" height="28" rx="3" fill="#1c2128" stroke="#30363d"/>
+        <rect x="110" y="105" width="38" height="28" rx="3" fill="#1c2128" stroke="#30363d"/>
+        <rect x="155" y="105" width="38" height="28" rx="3" fill="#1c2128" stroke="#30363d"/>
+        <rect x="200" y="105" width="38" height="28" rx="3" fill="#1c2128" stroke="#30363d"/>
+        <rect x="245" y="105" width="38" height="28" rx="3" fill="#1c2128" stroke="#30363d"/>
+        <rect x="290" y="105" width="38" height="28" rx="3" fill="#1c2128" stroke="#30363d"/>
+        <rect x="335" y="105" width="38" height="28" rx="3" fill="#1c2128" stroke="#30363d"/>
+        <rect x="65" y="138" width="38" height="28" rx="3" fill="#1c2128" stroke="#30363d"/>
+        <rect x="110" y="138" width="38" height="28" rx="3" fill="#1c2128" stroke="#30363d"/>
+        <rect x="155" y="138" width="38" height="28" rx="3" fill="#1c2128" stroke="#30363d"/>
+        <rect x="200" y="138" width="38" height="28" rx="3" fill="#1c2128" stroke="#30363d"/>
+        <rect x="245" y="138" width="38" height="28" rx="3" fill="#1c2128" stroke="#30363d"/>
+      </g>
+
+      <!-- 大箭头 -->
+      <path d="M 200 175 L 200 195" stroke="#ef476f" stroke-width="2.5" fill="none" marker-end="url(#arr3)"/>
+
+      <!-- 大 bundle -->
+      <rect x="80" y="200" width="280" height="36" rx="4" fill="rgba(239,71,111,0.15)" stroke="#ef476f" stroke-width="1.5"/>
+      <text x="220" y="223" text-anchor="middle" fill="#ef476f" font-family="JetBrains Mono" font-size="11" font-weight="700">先全部打包成 1 个大文件 → 慢</text>
+
+      <!-- Vite -->
+      <rect x="420" y="60" width="340" height="200" rx="10" fill="rgba(176,142,255,0.05)" stroke="#b08eff" stroke-width="2"/>
+      <text x="590" y="85" text-anchor="middle" fill="#b08eff" font-family="JetBrains Mono" font-size="13" font-weight="700">Vite（现代）</text>
+
+      <g>
+        <rect x="445" y="105" width="38" height="28" rx="3" fill="#1c2128" stroke="#30363d"/>
+        <rect x="490" y="105" width="38" height="28" rx="3" fill="#1c2128" stroke="#b08eff" stroke-width="1.5"/>
+        <rect x="535" y="105" width="38" height="28" rx="3" fill="#1c2128" stroke="#30363d"/>
+        <rect x="580" y="105" width="38" height="28" rx="3" fill="#1c2128" stroke="#30363d"/>
+        <rect x="625" y="105" width="38" height="28" rx="3" fill="#1c2128" stroke="#30363d"/>
+        <rect x="670" y="105" width="38" height="28" rx="3" fill="#1c2128" stroke="#30363d"/>
+        <rect x="715" y="105" width="38" height="28" rx="3" fill="#1c2128" stroke="#30363d"/>
+        <rect x="445" y="138" width="38" height="28" rx="3" fill="#1c2128" stroke="#30363d"/>
+        <rect x="490" y="138" width="38" height="28" rx="3" fill="#1c2128" stroke="#30363d"/>
+        <rect x="535" y="138" width="38" height="28" rx="3" fill="#1c2128" stroke="#b08eff" stroke-width="1.5"/>
+        <rect x="580" y="138" width="38" height="28" rx="3" fill="#1c2128" stroke="#30363d"/>
+        <rect x="625" y="138" width="38" height="28" rx="3" fill="#1c2128" stroke="#30363d"/>
+      </g>
+
+      <!-- 浏览器请求 -->
+      <path d="M 510 134 L 510 195" stroke="#b08eff" stroke-width="2" fill="none" marker-end="url(#arr4)"/>
+      <path d="M 553 167 L 553 195" stroke="#b08eff" stroke-width="2" fill="none" marker-end="url(#arr4)"/>
+
+      <rect x="460" y="200" width="280" height="36" rx="4" fill="rgba(176,142,255,0.15)" stroke="#b08eff" stroke-width="1.5"/>
+      <text x="600" y="223" text-anchor="middle" fill="#b08eff" font-family="JetBrains Mono" font-size="11" font-weight="700">浏览器需要哪个就编译哪个 → 极快</text>
+
+      <defs>
+        <marker id="arr3" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+          <polygon points="0 0, 10 3, 0 6" fill="#ef476f"/>
+        </marker>
+        <marker id="arr4" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+          <polygon points="0 0, 10 3, 0 6" fill="#b08eff"/>
+        </marker>
+      </defs>
+    </svg>
+    <div class="figure-caption">图 2-2 · <strong>启动方式对比</strong>：Webpack 全量打包 vs Vite 按需编译</div>
+  </div>
+
+  <!-- ===================== 4. 创建第一个项目 ===================== -->
+  <h2>4. 创建并运行你的第一个 React 项目</h2>
+
+  <p>
+    现在所有准备工作做完了。我们正式动手创建项目。
+  </p>
+
+  <h3>4.1 用 Vite 脚手架生成项目</h3>
+
+  <div class="terminal">
+    <div class="terminal-header">
+      <span class="terminal-dot r"></span>
+      <span class="terminal-dot y"></span>
+      <span class="terminal-dot g"></span>
+      <span class="terminal-title">terminal · 创建项目</span>
+    </div>
+    <div class="terminal-body">
+<span class="comment"># 切到你想创建项目的目录（比如桌面或 D:\projects）</span><br>
+<span class="prompt">$</span> <span class="cmd">cd D:\projects</span><br>
+<br>
+<span class="comment"># 用 npm create 命令调用 Vite 脚手架</span><br>
+<span class="comment"># 这里 my-first-react 是项目名，可以改成你想要的名字</span><br>
+<span class="prompt">$</span> <span class="cmd">npm create vite@latest my-first-react</span><br>
+<br>
+<span class="info">? Select a framework: » - Use arrow-keys. Return to submit.</span><br>
+<span class="info">    Vanilla</span><br>
+<span class="info">    Vue</span><br>
+<span class="info">  ❯ <span class="ok">React</span></span>            <span class="comment">← 用方向键选 React，回车</span><br>
+<span class="info">    Preact</span><br>
+<span class="info">    ...</span><br>
+<br>
+<span class="info">? Select a variant: »</span><br>
+<span class="info">  ❯ <span class="ok">JavaScript</span></span>       <span class="comment">← 新手选这个，TypeScript 后面再学</span><br>
+<span class="info">    TypeScript</span><br>
+<span class="info">    JavaScript + SWC</span><br>
+<br>
+<span class="ok">✔ Project scaffolded.</span><br>
+<br>
+<span class="info">Next steps:</span><br>
+<span class="info">  cd my-first-react</span><br>
+<span class="info">  npm install</span><br>
+<span class="info">  npm run dev</span>
+    </div>
+  </div>
+
+  <h3>4.2 安装依赖并启动</h3>
+
+  <div class="terminal">
+    <div class="terminal-header">
+      <span class="terminal-dot r"></span>
+      <span class="terminal-dot y"></span>
+      <span class="terminal-dot g"></span>
+      <span class="terminal-title">terminal · 启动开发服务器</span>
+    </div>
+    <div class="terminal-body">
+<span class="comment"># 进入项目目录</span><br>
+<span class="prompt">$</span> <span class="cmd">cd my-first-react</span><br>
+<br>
+<span class="comment"># 安装项目依赖（类似 pip install -r requirements.txt）</span><br>
+<span class="comment"># 第一次会比较慢，会下载约 200MB 的依赖到 node_modules</span><br>
+<span class="prompt">$</span> <span class="cmd">npm install</span><br>
+<span class="out">added 234 packages in 8s</span><br>
+<br>
+<span class="comment"># 启动开发服务器</span><br>
+<span class="prompt">$</span> <span class="cmd">npm run dev</span><br>
+<br>
+<span class="info">  VITE v8.0.10  ready in 287 ms</span><br>
+<br>
+<span class="info">  ➜  Local:   <span class="ok">http://localhost:5173/</span></span><br>
+<span class="info">  ➜  Network: use --host to expose</span><br>
+<span class="info">  ➜  press h + enter to show help</span>
+    </div>
+  </div>
+
+  <p>
+    打开浏览器访问 <em>http://localhost:5173</em>，你应该看到一个旋转的 React Logo 和"Vite + React"的欢迎页面。<strong>恭喜，你的第一个 React 应用跑起来了！</strong>
+  </p>
+
+  <div class="callout tip">
+    <div class="callout-icon">🎉</div>
+    <div class="callout-body">
+      <div class="callout-title">体验热更新</div>
+      不要关闭终端。打开 <em>src/App.jsx</em>，把里面的"Vite + React"改成"我的 React 应用"，按 Ctrl+S 保存。看浏览器——<strong>页面瞬间更新，不用刷新</strong>。这就是热更新（HMR）的魔法。
+    </div>
+  </div>
+
+  <!-- ===================== 5. 项目结构详解 ===================== -->
+  <h2>5. 项目结构详解</h2>
+
+  <p>
+    打开 Cursor，<em>File → Open Folder</em>，选择刚才创建的 <em>my-first-react</em> 目录。你会看到这样的结构：
+  </p>
+
+  <div class="tree">
+<span class="folder">my-first-react/</span><br>
+├── <span class="folder">node_modules/</span>           <span class="com"># 所有第三方依赖（不要碰，不要传 git）</span><br>
+├── <span class="folder">public/</span>                 <span class="com"># 静态资源目录（图标、不需要处理的文件）</span><br>
+│   └── <span class="file">vite.svg</span><br>
+├── <span class="folder">src/</span>                    <span class="com"># 【核心】你的源代码都放这里</span><br>
+│   ├── <span class="folder">assets/</span>             <span class="com"># 图片、样式等资源</span><br>
+│   │   └── <span class="file">react.svg</span><br>
+│   ├── <span class="file">App.css</span>              <span class="com"># App 组件的样式</span><br>
+│   ├── <span class="imp">App.jsx</span>              <span class="com"># 【重要】根组件</span><br>
+│   ├── <span class="file">index.css</span>            <span class="com"># 全局样式</span><br>
+│   └── <span class="imp">main.jsx</span>             <span class="com"># 【重要】程序入口</span><br>
+├── <span class="conf">.gitignore</span>              <span class="com"># Git 忽略清单（已配好 node_modules）</span><br>
+├── <span class="conf">eslint.config.js</span>        <span class="com"># 代码检查配置</span><br>
+├── <span class="file">index.html</span>              <span class="com"># HTML 入口（注意：在根目录！）</span><br>
+├── <span class="conf">package.json</span>            <span class="com"># 【重要】项目元数据 + 依赖清单</span><br>
+├── <span class="conf">package-lock.json</span>       <span class="com"># 依赖版本锁定（自动生成，别动）</span><br>
+└── <span class="conf">vite.config.js</span>          <span class="com"># Vite 配置文件</span>
+  </div>
+
+  <h3>5.1 重点文件解析</h3>
+
+  <h4>📄 package.json（项目身份证）</h4>
+
+<pre data-lang="JSON"><code>{
+  <span class="tk-string">"name"</span>: <span class="tk-string">"my-first-react"</span>,
+  <span class="tk-string">"private"</span>: <span class="tk-keyword">true</span>,
+  <span class="tk-string">"version"</span>: <span class="tk-string">"0.0.0"</span>,
+  <span class="tk-string">"type"</span>: <span class="tk-string">"module"</span>,           <span class="tk-comment">// 使用 ES Modules（现代标准）</span>
+  <span class="tk-string">"scripts"</span>: {                  <span class="tk-comment">// 自定义命令，用 npm run xxx 执行</span>
+    <span class="tk-string">"dev"</span>: <span class="tk-string">"vite"</span>,             <span class="tk-comment">// 启动开发服务器</span>
+    <span class="tk-string">"build"</span>: <span class="tk-string">"vite build"</span>,     <span class="tk-comment">// 打包生产版本</span>
+    <span class="tk-string">"lint"</span>: <span class="tk-string">"eslint ."</span>,        <span class="tk-comment">// 代码检查</span>
+    <span class="tk-string">"preview"</span>: <span class="tk-string">"vite preview"</span>   <span class="tk-comment">// 预览打包后的版本</span>
+  },
+  <span class="tk-string">"dependencies"</span>: {              <span class="tk-comment">// 生产依赖（运行时需要）</span>
+    <span class="tk-string">"react"</span>: <span class="tk-string">"^19.2.0"</span>,
+    <span class="tk-string">"react-dom"</span>: <span class="tk-string">"^19.2.0"</span>
+  },
+  <span class="tk-string">"devDependencies"</span>: {           <span class="tk-comment">// 开发依赖（仅开发期需要）</span>
+    <span class="tk-string">"@vitejs/plugin-react"</span>: <span class="tk-string">"^6.0.0"</span>,
+    <span class="tk-string">"vite"</span>: <span class="tk-string">"^8.0.0"</span>,
+    <span class="tk-string">"eslint"</span>: <span class="tk-string">"^9.0.0"</span>
+  }
+}
+</code></pre>
+
+  <div class="callout info">
+    <div class="callout-icon">💡</div>
+    <div class="callout-body">
+      <div class="callout-title">Django 类比</div>
+      <em>package.json</em> 类似 Django 项目里的 <em>requirements.txt</em> + <em>setup.py</em> 的结合体。它不仅记录依赖，还定义了"快捷命令"——这点比 Python 更方便。
+    </div>
+  </div>
+
+  <h4>📄 index.html（页面入口）</h4>
+
+<pre data-lang="HTML"><code><span class="tk-tag">&lt;!doctype html&gt;</span>
+<span class="tk-tag">&lt;html</span> <span class="tk-attr">lang</span>=<span class="tk-string">"en"</span><span class="tk-tag">&gt;</span>
+  <span class="tk-tag">&lt;head&gt;</span>
+    <span class="tk-tag">&lt;meta</span> <span class="tk-attr">charset</span>=<span class="tk-string">"UTF-8"</span> <span class="tk-tag">/&gt;</span>
+    <span class="tk-tag">&lt;link</span> <span class="tk-attr">rel</span>=<span class="tk-string">"icon"</span> <span class="tk-attr">href</span>=<span class="tk-string">"/vite.svg"</span> <span class="tk-tag">/&gt;</span>
+    <span class="tk-tag">&lt;title&gt;</span>Vite + React<span class="tk-tag">&lt;/title&gt;</span>
+  <span class="tk-tag">&lt;/head&gt;</span>
+  <span class="tk-tag">&lt;body&gt;</span>
+    <span class="tk-comment">&lt;!-- 整个 React 应用都会"挂载"到这个空 div 里 --&gt;</span>
+    <span class="tk-tag">&lt;div</span> <span class="tk-attr">id</span>=<span class="tk-string">"root"</span><span class="tk-tag">&gt;&lt;/div&gt;</span>
+
+    <span class="tk-comment">&lt;!-- 加载入口 JS --&gt;</span>
+    <span class="tk-tag">&lt;script</span> <span class="tk-attr">type</span>=<span class="tk-string">"module"</span> <span class="tk-attr">src</span>=<span class="tk-string">"/src/main.jsx"</span><span class="tk-tag">&gt;&lt;/script&gt;</span>
+  <span class="tk-tag">&lt;/body&gt;</span>
+<span class="tk-tag">&lt;/html&gt;</span>
+</code></pre>
+
+  <p>
+    <strong>记住一个核心概念</strong>：整个 React 应用其实只是一个 HTML 页面（即"单页应用"，SPA）。所有页面切换、内容变化都是 JS 在 <em>id="root"</em> 这个 div 里"画"出来的。
+  </p>
+
+  <h4>📄 src/main.jsx（程序入口）</h4>
+
+<pre data-lang="JSX"><code><span class="tk-comment">// 引入样式（注意：JS 里可以 import CSS！）</span>
+<span class="tk-keyword">import</span> <span class="tk-string">'./index.css'</span>;
+
+<span class="tk-comment">// 引入 React 核心</span>
+<span class="tk-keyword">import</span> { StrictMode } <span class="tk-keyword">from</span> <span class="tk-string">'react'</span>;
+<span class="tk-keyword">import</span> { createRoot } <span class="tk-keyword">from</span> <span class="tk-string">'react-dom/client'</span>;
+
+<span class="tk-comment">// 引入根组件</span>
+<span class="tk-keyword">import</span> App <span class="tk-keyword">from</span> <span class="tk-string">'./App.jsx'</span>;
+
+<span class="tk-comment">// 找到 index.html 里的 #root 元素</span>
+<span class="tk-comment">// 在它身上"挂载" App 组件</span>
+<span class="tk-func">createRoot</span>(document.<span class="tk-func">getElementById</span>(<span class="tk-string">'root'</span>))<span class="tk-punct">.</span><span class="tk-func">render</span>(
+  <span class="tk-tag">&lt;StrictMode&gt;</span>
+    <span class="tk-tag">&lt;App</span> <span class="tk-tag">/&gt;</span>
+  <span class="tk-tag">&lt;/StrictMode&gt;</span>,
+);
+</code></pre>
+
+  <div class="term-card">
+    <div class="term-title">📘 专业术语</div>
+    <div class="term-name">挂载<span class="en">Mount</span></div>
+    <p>
+      把 React 组件"塞进"真实 DOM 节点的过程。<em>createRoot(...).render(...)</em> 就是在做挂载：告诉 React"请在 #root 这个位置渲染 App 组件"。<br><br>
+      你可以理解成 Django 里的 URL 路由——<em>path('', App)</em> 把根路径绑定到 App 视图。
+    </p>
+  </div>
+
+  <h4>📄 src/App.jsx（根组件）</h4>
+
+<pre data-lang="JSX"><code><span class="tk-keyword">import</span> { useState } <span class="tk-keyword">from</span> <span class="tk-string">'react'</span>;
+<span class="tk-keyword">import</span> reactLogo <span class="tk-keyword">from</span> <span class="tk-string">'./assets/react.svg'</span>;
+<span class="tk-keyword">import</span> viteLogo <span class="tk-keyword">from</span> <span class="tk-string">'/vite.svg'</span>;
+<span class="tk-keyword">import</span> <span class="tk-string">'./App.css'</span>;
+
+<span class="tk-keyword">function</span> <span class="tk-func">App</span>() {
+  <span class="tk-comment">// 声明一个状态 count，初始值 0</span>
+  <span class="tk-keyword">const</span> [count, setCount] = <span class="tk-func">useState</span>(0);
+
+  <span class="tk-comment">// 返回页面长什么样</span>
+  <span class="tk-keyword">return</span> (
+    <span class="tk-tag">&lt;&gt;</span>
+      <span class="tk-tag">&lt;div&gt;</span>
+        <span class="tk-tag">&lt;a</span> <span class="tk-attr">href</span>=<span class="tk-string">"https://vite.dev"</span> <span class="tk-attr">target</span>=<span class="tk-string">"_blank"</span><span class="tk-tag">&gt;</span>
+          <span class="tk-tag">&lt;img</span> <span class="tk-attr">src</span>={viteLogo} <span class="tk-attr">alt</span>=<span class="tk-string">"Vite logo"</span> <span class="tk-tag">/&gt;</span>
+        <span class="tk-tag">&lt;/a&gt;</span>
+      <span class="tk-tag">&lt;/div&gt;</span>
+      <span class="tk-tag">&lt;h1&gt;</span>Vite + React<span class="tk-tag">&lt;/h1&gt;</span>
+      <span class="tk-tag">&lt;div</span> <span class="tk-attr">className</span>=<span class="tk-string">"card"</span><span class="tk-tag">&gt;</span>
+        <span class="tk-comment">{/* 注意：JSX 里写注释要用大括号 */}</span>
+        <span class="tk-tag">&lt;button</span> <span class="tk-attr">onClick</span>={() =&gt; <span class="tk-func">setCount</span>((c) =&gt; c + 1)}<span class="tk-tag">&gt;</span>
+          count is {count}
+        <span class="tk-tag">&lt;/button&gt;</span>
+      <span class="tk-tag">&lt;/div&gt;</span>
+    <span class="tk-tag">&lt;/&gt;</span>
+  );
+}
+
+<span class="tk-keyword">export default</span> App;
+</code></pre>
+
+  <p>
+    这就是上一章提到的"声明式"风格——你描述<strong>UI 长什么样</strong>，React 处理细节。具体的 JSX 语法我们下一章详讲。
+  </p>
+
+  <!-- ===================== 6. Cursor 配置 ===================== -->
+  <h2>6. Cursor IDE 配置（可选但推荐）</h2>
+
+  <p>
+    你已经在用 Cursor 了，这部分我推荐几个能极大提升开发体验的插件和设置。
+  </p>
+
+  <h3>6.1 必装插件</h3>
+
+  <table>
+    <thead>
+      <tr>
+        <th>插件名</th>
+        <th>作用</th>
+        <th>等级</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>ES7+ React/Redux/React-Native snippets</strong></td>
+        <td>输入 <em>rfc</em> 自动生成函数组件模板</td>
+        <td>⭐⭐⭐⭐⭐ 必装</td>
+      </tr>
+      <tr>
+        <td><strong>Prettier - Code formatter</strong></td>
+        <td>自动格式化代码，告别手动对齐</td>
+        <td>⭐⭐⭐⭐⭐ 必装</td>
+      </tr>
+      <tr>
+        <td><strong>ESLint</strong></td>
+        <td>实时检查代码错误（项目已自带配置）</td>
+        <td>⭐⭐⭐⭐⭐ 必装</td>
+      </tr>
+      <tr>
+        <td><strong>Auto Rename Tag</strong></td>
+        <td>修改一边的标签，另一边自动跟着改</td>
+        <td>⭐⭐⭐⭐ 推荐</td>
+      </tr>
+      <tr>
+        <td><strong>vscode-icons</strong></td>
+        <td>给文件加上彩色图标，目录树更清晰</td>
+        <td>⭐⭐⭐ 锦上添花</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h3>6.2 关键设置（开启保存自动格式化）</h3>
+
+  <p>
+    Cursor → 按 <em>Ctrl + ,</em> 打开设置，搜 <em>format on save</em>，勾上即可。从此告别手动 Ctrl+Shift+F。
+  </p>
+
+  <p>
+    或者直接在项目根目录创建 <em>.vscode/settings.json</em>：
+  </p>
+
+<pre data-lang="JSON"><code>{
+  <span class="tk-string">"editor.formatOnSave"</span>: <span class="tk-keyword">true</span>,
+  <span class="tk-string">"editor.defaultFormatter"</span>: <span class="tk-string">"esbenp.prettier-vscode"</span>,
+  <span class="tk-string">"editor.codeActionsOnSave"</span>: {
+    <span class="tk-string">"source.fixAll.eslint"</span>: <span class="tk-string">"explicit"</span>
+  }
+}
+</code></pre>
+
+  <!-- ===================== 7. 常用 npm 命令速查 ===================== -->
+  <h2>7. 常用 npm 命令速查</h2>
+
+  <table>
+    <thead>
+      <tr>
+        <th>命令</th>
+        <th>作用</th>
+        <th>类比 Python</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><em>npm install</em></td>
+        <td>安装 package.json 中所有依赖</td>
+        <td><em>pip install -r requirements.txt</em></td>
+      </tr>
+      <tr>
+        <td><em>npm install &lt;包名&gt;</em></td>
+        <td>安装指定包并加到 dependencies</td>
+        <td><em>pip install &lt;包名&gt;</em></td>
+      </tr>
+      <tr>
+        <td><em>npm install -D &lt;包名&gt;</em></td>
+        <td>安装到 devDependencies（仅开发用）</td>
+        <td>无直接对应</td>
+      </tr>
+      <tr>
+        <td><em>npm uninstall &lt;包名&gt;</em></td>
+        <td>卸载包</td>
+        <td><em>pip uninstall &lt;包名&gt;</em></td>
+      </tr>
+      <tr>
+        <td><em>npm run dev</em></td>
+        <td>启动开发服务器（实际执行 package.json 里的 scripts.dev）</td>
+        <td><em>python manage.py runserver</em></td>
+      </tr>
+      <tr>
+        <td><em>npm run build</em></td>
+        <td>打包生产版本到 dist/ 目录</td>
+        <td><em>python manage.py collectstatic</em></td>
+      </tr>
+      <tr>
+        <td><em>npm outdated</em></td>
+        <td>检查哪些包有新版本</td>
+        <td><em>pip list --outdated</em></td>
+      </tr>
+      <tr>
+        <td><em>npm update</em></td>
+        <td>更新所有包到 package.json 允许范围内的最新版</td>
+        <td><em>pip install -U &lt;包&gt;</em></td>
+      </tr>
+    </tbody>
+  </table>
+
+  <!-- ===================== 章节小结 ===================== -->
+  <div class="summary">
+    <h3>📝 本章小结</h3>
+    <p>1. <strong>Node.js</strong> 是 JS 运行时，相当于 Python 解释器，是前端开发工具的运行平台。</p>
+    <p>2. 推荐版本：<strong>Node 24 LTS + React 19.2 + Vite 8</strong>。</p>
+    <p>3. <strong>Vite</strong> 已成为 React 项目脚手架的事实标准，CRA 已废弃。</p>
+    <p>4. 项目核心文件：<em>package.json</em>（依赖+脚本）、<em>main.jsx</em>（入口）、<em>App.jsx</em>（根组件）、<em>index.html</em>（HTML 模板）。</p>
+    <p>5. <em>npm run dev</em> 启动开发，<em>npm run build</em> 打包发布。</p>
+    <p>6. Cursor 装上 Prettier + ESLint，开启保存自动格式化。</p>
+  </div>
+
+  <!-- ===================== 练习题 ===================== -->
+  <h2>8. 课后练习（带答案）</h2>
+
+  <div class="exercise">
+    <div class="exercise-header">
+      <div class="exercise-number">1</div>
+      <div class="exercise-title">单选 · 概念理解</div>
+    </div>
+    <p class="exercise-q">下列关于 Node.js 的说法<strong>正确</strong>的是？</p>
+    <ul class="exercise-options">
+      <li>A. Node.js 是浏览器内置的 JavaScript 引擎</li>
+      <li>B. Node.js 让 JavaScript 可以脱离浏览器在操作系统上运行</li>
+      <li>C. 用户访问 React 网站时，必须在自己电脑上装 Node.js</li>
+      <li>D. Node.js 是一种新的编程语言</li>
+    </ul>
+    <details class="answer">
+      <summary>👉 查看答案与解析</summary>
+      <div class="answer-body">
+        <p><strong>答案：B</strong></p>
+        <p>A 错：浏览器自带的是 V8（在 Chrome 里）等引擎，Node.js 是<strong>把 V8 拿出来在操作系统上单独运行</strong>的产物。<br>
+        C 错：Node 只在<strong>开发期</strong>需要，最终打包出的是普通 HTML/CSS/JS，用户浏览器直接运行。<br>
+        D 错：Node.js 是<strong>运行时</strong>，不是编程语言。语言依然是 JavaScript。</p>
+      </div>
+    </details>
+  </div>
+
+  <div class="exercise">
+    <div class="exercise-header">
+      <div class="exercise-number">2</div>
+      <div class="exercise-title">单选 · 工具对应</div>
+    </div>
+    <p class="exercise-q">在 Node.js 生态中，<em>package.json</em> 最接近 Python 中的哪个文件？</p>
+    <ul class="exercise-options">
+      <li>A. <em>__init__.py</em></li>
+      <li>B. <em>requirements.txt</em></li>
+      <li>C. <em>settings.py</em></li>
+      <li>D. <em>manage.py</em></li>
+    </ul>
+    <details class="answer">
+      <summary>👉 查看答案与解析</summary>
+      <div class="answer-body">
+        <p><strong>答案：B</strong></p>
+        <p><em>package.json</em> 主要功能就是记录项目依赖，与 Python 的 <em>requirements.txt</em> 最接近。不过 <em>package.json</em> 还包含 scripts 等更多内容，功能更全。</p>
+      </div>
+    </details>
+  </div>
+
+  <div class="exercise">
+    <div class="exercise-header">
+      <div class="exercise-number">3</div>
+      <div class="exercise-title">多选 · Vite 优势</div>
+    </div>
+    <p class="exercise-q">下列哪些是 Vite 相对于 Create React App 的优势？（多选）</p>
+    <ul class="exercise-options">
+      <li>A. 启动速度更快</li>
+      <li>B. 热更新更快</li>
+      <li>C. Vite 是 React 官方出品</li>
+      <li>D. CRA 已经被官方废弃</li>
+      <li>E. Vite 不需要 Node.js</li>
+    </ul>
+    <details class="answer">
+      <summary>👉 查看答案与解析</summary>
+      <div class="answer-body">
+        <p><strong>答案：A、B、D</strong></p>
+        <p>C 错：Vite 由尤雨溪（Vue 作者）开发，但 React 官方已经在文档中推荐 Vite。<br>
+        E 错：Vite 本身就是用 Node.js 写的工具，必须装 Node 才能用。</p>
+      </div>
+    </details>
+  </div>
+
+  <div class="exercise">
+    <div class="exercise-header">
+      <div class="exercise-number">4</div>
+      <div class="exercise-title">单选 · 命令理解</div>
+    </div>
+    <p class="exercise-q">执行 <em>npm run dev</em> 时，npm 实际做了什么？</p>
+    <ul class="exercise-options">
+      <li>A. 安装一个名为 dev 的包</li>
+      <li>B. 进入开发模式，让 npm 行为变得更宽松</li>
+      <li>C. 执行 <em>package.json</em> 中 <em>scripts.dev</em> 字段定义的命令</li>
+      <li>D. 启动 Node 解释器的交互模式</li>
+    </ul>
+    <details class="answer">
+      <summary>👉 查看答案与解析</summary>
+      <div class="answer-body">
+        <p><strong>答案：C</strong></p>
+        <p><em>npm run xxx</em> 是 npm 内置功能，用来执行 <em>package.json</em> 中 <em>scripts</em> 对象里定义的快捷命令。Vite 项目中 <em>scripts.dev</em> 通常就是 <em>"vite"</em>，所以 <em>npm run dev</em> 实际执行的是 <em>vite</em> 命令。</p>
+      </div>
+    </details>
+  </div>
+
+  <div class="exercise">
+    <div class="exercise-header">
+      <div class="exercise-number">5</div>
+      <div class="exercise-title">实操题 · 动手挑战</div>
+    </div>
+    <p class="exercise-q">请在你的电脑上完成以下任务（不需要写答案，只为练习）：</p>
+    <ol style="margin-left: 20px;">
+      <li>创建一个名为 <em>bandwidth-frontend</em> 的 Vite + React 项目</li>
+      <li>启动开发服务器</li>
+      <li>修改 <em>App.jsx</em>，把页面标题改成"带宽运营管理平台"</li>
+      <li>把按钮文字从 <em>count is X</em> 改成 <em>已点击 X 次</em></li>
+      <li>观察修改时浏览器是否自动刷新（无需手动 F5）</li>
+    </ol>
+    <details class="answer">
+      <summary>👉 查看参考步骤</summary>
+      <div class="answer-body">
+<pre style="margin: 10px 0; font-size: 12px;"><code><span class="tk-comment"># 1. 创建项目</span>
+npm create vite@latest bandwidth-frontend
+<span class="tk-comment"># 选择 React → JavaScript</span>
+
+<span class="tk-comment"># 2. 安装依赖并启动</span>
+cd bandwidth-frontend
+npm install
+npm run dev
+
+<span class="tk-comment"># 3-4. 修改 src/App.jsx：</span>
+<span class="tk-comment">#   把 &lt;h1&gt;Vite + React&lt;/h1&gt;</span>
+<span class="tk-comment">#   改成 &lt;h1&gt;带宽运营管理平台&lt;/h1&gt;</span>
+<span class="tk-comment">#</span>
+<span class="tk-comment">#   把 count is {count}</span>
+<span class="tk-comment">#   改成 已点击 {count} 次</span></code></pre>
+        <p>保存文件后浏览器应该自动刷新——这就是 Vite 的 HMR（Hot Module Replacement，热模块替换）功能。</p>
+      </div>
+    </details>
+  </div>
+
+  <div class="exercise">
+    <div class="exercise-header">
+      <div class="exercise-number">6</div>
+      <div class="exercise-title">思考题 · 故障排查</div>
+    </div>
+    <p class="exercise-q">同事说他执行 <em>npm install</em> 后报错"<em>EACCES: permission denied</em>"，作为他的"网络运维同事"，你怎么帮他排查？说出 2 个可能原因。</p>
+    <details class="answer">
+      <summary>👉 查看答案与解析</summary>
+      <div class="answer-body">
+        <p><strong>常见原因：</strong></p>
+        <p>① <strong>权限问题</strong>：项目目录的拥有者不是当前用户。比如 macOS/Linux 下用 sudo 创建的项目，普通用户无写入权限。解决：<em>sudo chown -R $(whoami) ./node_modules</em>。</p>
+        <p>② <strong>端口/磁盘锁</strong>：有杀毒软件或同步工具（OneDrive、坚果云）锁住了 <em>node_modules</em> 中的某些文件。解决：把项目移出同步目录，或暂时关闭同步。</p>
+        <p>③ <strong>全局安装路径权限不足</strong>：用了 <em>npm install -g</em> 但没有管理员权限。解决：用 nvm 管理 Node，或更改 npm 全局路径（<em>npm config set prefix ~/.npm-global</em>）。</p>
+      </div>
+    </details>
+  </div>
+
+  <!-- ===================== 底部导航 ===================== -->
+  <div class="footer-nav">
+    <span>← 第 1 章 · React 是什么？</span>
+    <span>NEXT → 第 3 章 · JSX 语法详解</span>
+  </div>
+
+</div>
+
+</body>
+</html>
