@@ -1,0 +1,1804 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>第 7 章 · 组件通信与状态管理</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Noto+Serif+SC:wght@400;600;900&family=Noto+Sans+SC:wght@300;400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0d1117;
+    --bg-soft: #161b22;
+    --bg-card: #1c2128;
+    --border: #30363d;
+    --text: #e6edf3;
+    --text-dim: #8b949e;
+    --accent: #61dafb;
+    --accent-2: #ffd166;
+    --accent-3: #ef476f;
+    --accent-4: #06d6a0;
+    --accent-5: #b08eff;
+    --code-bg: #0a0e14;
+    --serif: 'Noto Serif SC', serif;
+    --sans: 'Noto Sans SC', sans-serif;
+    --mono: 'JetBrains Mono', monospace;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    line-height: 1.8;
+    overflow-x: hidden;
+  }
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(97, 218, 251, 0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(97, 218, 251, 0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+  .container {
+    max-width: 980px;
+    margin: 0 auto;
+    padding: 60px 30px 100px;
+    position: relative;
+    z-index: 1;
+  }
+
+  .hero {
+    padding: 80px 0 60px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 60px;
+  }
+  .chapter-tag {
+    display: inline-block;
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--accent);
+    letter-spacing: 0.3em;
+    margin-bottom: 24px;
+    padding: 6px 14px;
+    border: 1px solid var(--accent);
+    border-radius: 2px;
+  }
+  .hero h1 {
+    font-family: var(--serif);
+    font-weight: 900;
+    font-size: clamp(36px, 6vw, 64px);
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+    margin-bottom: 20px;
+  }
+  .hero h1 .accent {
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .hero .subtitle {
+    font-size: 18px;
+    color: var(--text-dim);
+    max-width: 720px;
+  }
+  .meta-bar {
+    display: flex;
+    gap: 30px;
+    margin-top: 40px;
+    flex-wrap: wrap;
+    font-family: var(--mono);
+    font-size: 13px;
+    color: var(--text-dim);
+  }
+  .meta-bar span strong { color: var(--accent-2); }
+
+  h2 {
+    font-family: var(--serif);
+    font-size: 32px;
+    font-weight: 700;
+    margin: 70px 0 24px;
+    padding-bottom: 14px;
+    border-bottom: 2px solid var(--border);
+  }
+  h2::before {
+    content: '§';
+    color: var(--accent);
+    margin-right: 14px;
+    font-weight: 400;
+  }
+  h3 {
+    font-family: var(--serif);
+    font-size: 22px;
+    font-weight: 600;
+    margin: 36px 0 16px;
+    color: var(--accent-2);
+  }
+  h4 {
+    font-size: 17px;
+    font-weight: 600;
+    margin: 24px 0 12px;
+    color: var(--text);
+  }
+  p { margin-bottom: 16px; }
+  strong { color: var(--accent-2); font-weight: 600; }
+  em { color: var(--accent); font-style: normal; font-family: var(--mono); font-size: 0.95em; }
+  ul, ol { margin: 16px 0 16px 24px; }
+  li { margin-bottom: 8px; }
+
+  .term-card {
+    background: var(--bg-soft);
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--accent);
+    border-radius: 6px;
+    padding: 20px 24px;
+    margin: 24px 0;
+  }
+  .term-card .term-title {
+    font-family: var(--mono);
+    font-size: 14px;
+    color: var(--accent);
+    margin-bottom: 8px;
+    font-weight: 700;
+  }
+  .term-card .term-name {
+    font-family: var(--serif);
+    font-size: 20px;
+    font-weight: 700;
+    margin-bottom: 10px;
+  }
+  .term-card .term-name .en {
+    font-family: var(--mono);
+    font-size: 14px;
+    color: var(--text-dim);
+    margin-left: 10px;
+    font-weight: 400;
+  }
+
+  pre {
+    background: var(--code-bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 20px 24px;
+    overflow-x: auto;
+    margin: 20px 0;
+    font-family: var(--mono);
+    font-size: 14px;
+    line-height: 1.7;
+    position: relative;
+  }
+  pre::before {
+    content: attr(data-lang);
+    position: absolute;
+    top: 8px;
+    right: 14px;
+    font-size: 11px;
+    color: var(--text-dim);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+  pre[data-file]::after {
+    content: attr(data-file);
+    position: absolute;
+    top: 8px;
+    left: 14px;
+    font-size: 11px;
+    color: var(--accent-4);
+    letter-spacing: 0.05em;
+    font-family: var(--mono);
+  }
+  pre[data-file] { padding-top: 32px; }
+  code {
+    font-family: var(--mono);
+    font-size: 0.92em;
+    color: var(--accent);
+    background: rgba(97, 218, 251, 0.1);
+    padding: 2px 6px;
+    border-radius: 3px;
+  }
+  pre code {
+    background: none;
+    padding: 0;
+    color: var(--text);
+    font-size: 14px;
+  }
+
+  .tk-comment { color: #6a737d; font-style: italic; }
+  .tk-keyword { color: #ff7b72; }
+  .tk-string  { color: #a5d6ff; }
+  .tk-func    { color: #d2a8ff; }
+  .tk-tag     { color: #7ee787; }
+  .tk-attr    { color: #79c0ff; }
+  .tk-punct   { color: #c9d1d9; }
+  .tk-num     { color: #79c0ff; }
+
+  .compare {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin: 24px 0;
+  }
+  .compare > div {
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    overflow: hidden;
+  }
+  .compare .bad { border-color: var(--accent-3); }
+  .compare .good { border-color: var(--accent-4); }
+  .compare .label {
+    padding: 10px 16px;
+    font-family: var(--mono);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+  }
+  .compare .bad .label {
+    background: rgba(239,71,111,0.15);
+    color: var(--accent-3);
+  }
+  .compare .good .label {
+    background: rgba(6,214,160,0.15);
+    color: var(--accent-4);
+  }
+  .compare pre {
+    margin: 0;
+    border: none;
+    border-radius: 0;
+    background: var(--code-bg);
+  }
+  .compare pre::before, .compare pre::after { display: none; }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 24px 0;
+    background: var(--bg-soft);
+    border-radius: 8px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+  }
+  th, td {
+    padding: 14px 20px;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+    font-size: 14px;
+  }
+  th {
+    background: var(--bg-card);
+    color: var(--accent-2);
+    font-family: var(--mono);
+    font-size: 13px;
+    letter-spacing: 0.05em;
+  }
+  tr:last-child td { border-bottom: none; }
+  td:first-child {
+    color: var(--accent);
+    font-family: var(--mono);
+    font-size: 13px;
+  }
+
+  .callout {
+    padding: 18px 24px;
+    border-radius: 8px;
+    margin: 24px 0;
+    display: flex;
+    gap: 16px;
+    align-items: flex-start;
+  }
+  .callout-icon { font-size: 24px; flex-shrink: 0; line-height: 1; }
+  .callout-body { flex: 1; }
+  .callout-title { font-weight: 700; margin-bottom: 6px; }
+  .callout.info {
+    background: rgba(97, 218, 251, 0.08);
+    border-left: 4px solid var(--accent);
+  }
+  .callout.info .callout-title { color: var(--accent); }
+  .callout.warn {
+    background: rgba(239, 71, 111, 0.08);
+    border-left: 4px solid var(--accent-3);
+  }
+  .callout.warn .callout-title { color: var(--accent-3); }
+  .callout.tip {
+    background: rgba(6, 214, 160, 0.08);
+    border-left: 4px solid var(--accent-4);
+  }
+  .callout.tip .callout-title { color: var(--accent-4); }
+  .callout.proj {
+    background: rgba(176, 142, 255, 0.08);
+    border-left: 4px solid var(--accent-5);
+  }
+  .callout.proj .callout-title { color: var(--accent-5); }
+
+  .figure {
+    background: var(--bg-soft);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 30px 20px 20px;
+    margin: 30px 0;
+    text-align: center;
+  }
+  .figure svg { max-width: 100%; height: auto; }
+  .figure-caption {
+    margin-top: 16px;
+    font-size: 13px;
+    color: var(--text-dim);
+    font-style: italic;
+  }
+  .figure-caption strong { color: var(--accent); font-style: normal; }
+
+  /* 实时预览 */
+  .preview {
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    margin: 16px 0;
+    overflow: hidden;
+  }
+  .preview-bar {
+    background: #f0f0f0;
+    padding: 8px 14px;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: #666;
+    border-bottom: 1px solid #ddd;
+  }
+  .preview-bar::before { content: '🌐 '; }
+  .preview-body {
+    padding: 24px;
+    color: #222;
+    font-family: var(--sans);
+  }
+  .preview-body h1, .preview-body h2, .preview-body h3, .preview-body h4 {
+    color: #222;
+    margin: 0 0 12px 0;
+    border: none;
+    padding: 0;
+    font-family: var(--sans);
+  }
+  .preview-body h1::before, .preview-body h2::before { content: ''; margin: 0; }
+  .preview-body p { color: #444; margin: 6px 0; }
+  .preview-body button {
+    padding: 6px 12px;
+    background: #61dafb;
+    color: #000;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 13px;
+    margin: 4px 4px 4px 0;
+    font-family: var(--sans);
+  }
+  .preview-body button.danger { background: #ef476f; color: white; }
+  .preview-body button.secondary { background: #e0e0e0; color: #333; }
+  .preview-body input, .preview-body select {
+    padding: 6px 10px;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+    font-size: 13px;
+    margin: 4px 4px 4px 0;
+    font-family: var(--sans);
+  }
+  .preview-body .circuit-card {
+    border: 1px solid #ddd;
+    border-radius: 6px;
+    padding: 14px;
+    margin: 10px 0;
+    background: #fafafa;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .preview-body .circuit-card .info p { margin: 2px 0; font-size: 13px; }
+  .preview-body .circuit-card .actions { display: flex; gap: 6px; }
+  .preview-body .badge {
+    display: inline-block;
+    padding: 2px 10px;
+    border-radius: 12px;
+    font-size: 12px;
+    font-weight: 600;
+    margin-left: 8px;
+  }
+  .preview-body .badge.normal { background: #d4f5e2; color: #06713c; }
+  .preview-body .badge.warning { background: #fff4cc; color: #8a6500; }
+  .preview-body .badge.critical { background: #fcd5dd; color: #b8002b; }
+  .preview-body strong { color: #222; }
+  .preview-body .modal-overlay {
+    background: rgba(0,0,0,0.05);
+    padding: 16px;
+    border-radius: 8px;
+    border: 2px dashed #aaa;
+  }
+  .preview-body .modal-box {
+    background: white;
+    padding: 20px;
+    border-radius: 8px;
+    border: 1px solid #ddd;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+    max-width: 380px;
+    margin: 0 auto;
+  }
+  .preview-body .topbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: #2c3e50;
+    color: white;
+    padding: 10px 16px;
+    border-radius: 6px;
+    margin-bottom: 12px;
+  }
+  .preview-body .topbar .user-info { font-size: 13px; }
+
+  .summary {
+    background: linear-gradient(135deg, rgba(97, 218, 251, 0.08), rgba(255, 209, 102, 0.08));
+    border: 1px solid var(--accent);
+    border-radius: 12px;
+    padding: 30px 32px;
+    margin: 50px 0 30px;
+  }
+  .summary h3 {
+    color: var(--accent);
+    margin-top: 0;
+    font-family: var(--serif);
+  }
+
+  .footer-nav {
+    margin-top: 60px;
+    padding-top: 30px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    color: var(--text-dim);
+    font-family: var(--mono);
+    font-size: 13px;
+  }
+
+  /* 决策树 */
+  .decision {
+    background: var(--bg-soft);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 24px;
+    margin: 30px 0;
+  }
+  .decision-tier {
+    display: flex;
+    gap: 16px;
+    margin-bottom: 12px;
+    align-items: stretch;
+  }
+  .decision-q {
+    flex: 1;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 18px;
+  }
+  .decision-q-label {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--accent);
+    margin-bottom: 6px;
+  }
+  .decision-q p { margin: 0; font-size: 14px; }
+  .decision-arrow {
+    display: flex;
+    align-items: center;
+    color: var(--text-dim);
+    font-size: 20px;
+  }
+  .decision-result {
+    flex: 1;
+    border-radius: 8px;
+    padding: 14px 18px;
+    background: var(--bg-card);
+    border: 1px solid var(--accent-4);
+  }
+  .decision-result.lift { border-color: var(--accent); }
+  .decision-result.context { border-color: var(--accent-2); }
+  .decision-result.global { border-color: var(--accent-5); }
+  .decision-result-label {
+    font-family: var(--mono);
+    font-size: 11px;
+    margin-bottom: 6px;
+    font-weight: 700;
+  }
+  .decision-result.lift .decision-result-label { color: var(--accent); }
+  .decision-result.context .decision-result-label { color: var(--accent-2); }
+  .decision-result.global .decision-result-label { color: var(--accent-5); }
+  .decision-result p { margin: 0; font-size: 14px; }
+
+  /* TOC */
+  .toc {
+    background: var(--bg-soft);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 20px 28px;
+    margin: 30px 0;
+  }
+  .toc h4 {
+    font-family: var(--mono);
+    color: var(--accent);
+    font-size: 12px;
+    letter-spacing: 0.2em;
+    margin-bottom: 12px;
+  }
+  .toc ol {
+    margin: 0 0 0 20px;
+    column-count: 2;
+    column-gap: 30px;
+  }
+  .toc ol li {
+    color: var(--text-dim);
+    font-size: 14px;
+    margin-bottom: 6px;
+    break-inside: avoid;
+  }
+
+  ::-webkit-scrollbar { width: 10px; height: 10px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 5px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--accent); }
+
+  @media (max-width: 720px) {
+    .container { padding: 40px 18px 80px; }
+    .compare { grid-template-columns: 1fr; }
+    .toc ol { column-count: 1; }
+    .meta-bar { gap: 16px; font-size: 12px; }
+    .decision-tier { flex-direction: column; }
+    .decision-arrow { transform: rotate(90deg); justify-content: center; }
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+
+  <!-- ===================== HERO ===================== -->
+  <section class="hero">
+    <span class="chapter-tag">CHAPTER · 07</span>
+    <h1>组件通信<br><span class="accent">与状态管理</span></h1>
+    <p class="subtitle">
+      组件之间如何"对话"？数据放在哪里最合理？本章彻底解决组件协作的核心问题，并给出真实项目级的状态管理方案。
+    </p>
+    <div class="meta-bar">
+      <span>📖 阅读时长：<strong>约 50 分钟</strong></span>
+      <span>🎯 难度：<strong>⭐⭐⭐</strong></span>
+      <span>🏗 实战：<strong>电路 CRUD + 全局通知</strong></span>
+    </div>
+  </section>
+
+  <div class="toc">
+    <h4>📋 本章导航</h4>
+    <ol>
+      <li>组件通信的全景图</li>
+      <li>父子通信：双向数据流模式</li>
+      <li>子父通信：回调函数模式</li>
+      <li>兄弟通信：状态提升</li>
+      <li>跨层级通信：Context 实战</li>
+      <li>useReducer：复杂状态的利器</li>
+      <li>状态管理库：Zustand 入门</li>
+      <li>方案选择决策树</li>
+      <li>实战：电路 CRUD + 全局通知</li>
+    </ol>
+  </div>
+
+  <!-- ===================== 1. 通信全景 ===================== -->
+  <h2>1. 组件通信的全景图</h2>
+
+  <p>
+    React 组件之间的关系，类似你网络拓扑里的设备——有的是"上下级"（父子），有的是"对等"（兄弟），还有的"跨多跳"（跨层级）。不同关系需要不同的通信方式。
+  </p>
+
+  <div class="figure">
+    <svg viewBox="0 0 800 380" xmlns="http://www.w3.org/2000/svg">
+      <text x="400" y="28" text-anchor="middle" fill="#e6edf3" font-family="Noto Serif SC" font-size="17" font-weight="700">5 种组件通信场景</text>
+
+      <!-- 父组件 -->
+      <rect x="320" y="60" width="160" height="44" rx="6" fill="rgba(97,218,251,0.1)" stroke="#61dafb" stroke-width="2"/>
+      <text x="400" y="88" text-anchor="middle" fill="#61dafb" font-family="JetBrains Mono" font-size="12" font-weight="700">App (父)</text>
+
+      <!-- 子组件 1 -->
+      <rect x="80" y="180" width="160" height="44" rx="6" fill="rgba(255,209,102,0.1)" stroke="#ffd166" stroke-width="2"/>
+      <text x="160" y="208" text-anchor="middle" fill="#ffd166" font-family="JetBrains Mono" font-size="12" font-weight="700">SearchBox</text>
+
+      <!-- 子组件 2 -->
+      <rect x="320" y="180" width="160" height="44" rx="6" fill="rgba(255,209,102,0.1)" stroke="#ffd166" stroke-width="2"/>
+      <text x="400" y="208" text-anchor="middle" fill="#ffd166" font-family="JetBrains Mono" font-size="12" font-weight="700">CircuitList</text>
+
+      <!-- 子组件 3 -->
+      <rect x="560" y="180" width="160" height="44" rx="6" fill="rgba(255,209,102,0.1)" stroke="#ffd166" stroke-width="2"/>
+      <text x="640" y="208" text-anchor="middle" fill="#ffd166" font-family="JetBrains Mono" font-size="12" font-weight="700">UserBadge</text>
+
+      <!-- 孙组件 -->
+      <rect x="320" y="290" width="160" height="44" rx="6" fill="rgba(6,214,160,0.1)" stroke="#06d6a0" stroke-width="2"/>
+      <text x="400" y="318" text-anchor="middle" fill="#06d6a0" font-family="JetBrains Mono" font-size="12" font-weight="700">CircuitCard</text>
+
+      <!-- 父→子 ① -->
+      <path d="M 380 105 L 200 175" stroke="#61dafb" stroke-width="2" fill="none" marker-end="url(#a7b)"/>
+      <text x="240" y="135" fill="#61dafb" font-family="JetBrains Mono" font-size="10">① props</text>
+
+      <path d="M 400 105 L 400 175" stroke="#61dafb" stroke-width="2" fill="none" marker-end="url(#a7b)"/>
+
+      <!-- 子→父 ② -->
+      <path d="M 200 175 L 380 105" stroke="#ef476f" stroke-width="2" fill="none" stroke-dasharray="4 3" marker-end="url(#a7r)"/>
+      <text x="280" y="155" fill="#ef476f" font-family="JetBrains Mono" font-size="10">② callback</text>
+
+      <!-- 兄弟 ③ -->
+      <path d="M 240 200 L 320 200" stroke="#ffd166" stroke-width="2" fill="none" stroke-dasharray="4 3"/>
+      <text x="280" y="195" text-anchor="middle" fill="#ffd166" font-family="JetBrains Mono" font-size="10">③ 提升</text>
+
+      <!-- 父→孙 ④ Context -->
+      <path d="M 480 95 Q 720 200 720 270 Q 720 320 500 320" stroke="#b08eff" stroke-width="2" fill="none" stroke-dasharray="4 3" marker-end="url(#a7p)"/>
+      <text x="730" y="200" text-anchor="middle" fill="#b08eff" font-family="JetBrains Mono" font-size="10">④ Context</text>
+
+      <!-- 父→子→孙 ⑤ -->
+      <path d="M 400 222 L 400 285" stroke="#61dafb" stroke-width="2" fill="none" marker-end="url(#a7b)"/>
+      <text x="430" y="260" fill="#61dafb" font-family="JetBrains Mono" font-size="10">props</text>
+
+      <!-- 全局状态 ⑤ -->
+      <rect x="40" y="60" width="180" height="44" rx="6" fill="rgba(176,142,255,0.1)" stroke="#b08eff" stroke-width="2" stroke-dasharray="4 3"/>
+      <text x="130" y="80" text-anchor="middle" fill="#b08eff" font-family="JetBrains Mono" font-size="11" font-weight="700">⑤ 全局 Store</text>
+      <text x="130" y="98" text-anchor="middle" fill="#8b949e" font-family="Noto Sans SC" font-size="10">(Zustand / Redux)</text>
+
+      <path d="M 220 75 L 100 75 Q 60 75 60 200 Q 60 320 320 320" stroke="#b08eff" stroke-width="1.5" fill="none" stroke-dasharray="3 3"/>
+
+      <defs>
+        <marker id="a7b" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+          <polygon points="0 0, 10 3, 0 6" fill="#61dafb"/>
+        </marker>
+        <marker id="a7r" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+          <polygon points="0 0, 10 3, 0 6" fill="#ef476f"/>
+        </marker>
+        <marker id="a7p" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+          <polygon points="0 0, 10 3, 0 6" fill="#b08eff"/>
+        </marker>
+      </defs>
+    </svg>
+    <div class="figure-caption">图 7-1 · <strong>组件通信全景</strong>：5 种典型场景及对应方案</div>
+  </div>
+
+  <table>
+    <thead>
+      <tr>
+        <th>场景</th>
+        <th>方案</th>
+        <th>难度</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>① 父 → 子</td>
+        <td>props（已学）</td>
+        <td>⭐</td>
+      </tr>
+      <tr>
+        <td>② 子 → 父</td>
+        <td>回调函数 prop（本章）</td>
+        <td>⭐⭐</td>
+      </tr>
+      <tr>
+        <td>③ 兄弟 ↔ 兄弟</td>
+        <td>状态提升（已学）</td>
+        <td>⭐⭐</td>
+      </tr>
+      <tr>
+        <td>④ 跨多层级</td>
+        <td>Context（已学）+ useReducer（本章）</td>
+        <td>⭐⭐⭐</td>
+      </tr>
+      <tr>
+        <td>⑤ 任意组件</td>
+        <td>全局 Store（Zustand 等，本章）</td>
+        <td>⭐⭐⭐⭐</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <!-- ===================== 2. 父子通信 ===================== -->
+  <h2>2. 父子通信：双向数据流模式</h2>
+
+  <p>
+    第 4 章我们学了 props 是父→子的单向流动。但实际项目中，子组件经常需要"<strong>告诉父组件发生了什么</strong>"——比如"用户点击了删除按钮"。
+  </p>
+
+  <h3>2.1 核心模式：父传函数，子调用</h3>
+
+  <div class="term-card">
+    <div class="term-title">📘 专业术语</div>
+    <div class="term-name">回调函数 Prop<span class="en">Callback Prop</span></div>
+    <p>
+      父组件把自己的某个函数当作 prop 传给子组件，子组件在合适时机调用这个函数（可传参数）。<br><br>
+      <strong>本质</strong>：数据依然是单向流动——父组件持有状态，子组件触发"事件"，父组件根据事件更新状态。这是 React 的标准模式。
+    </p>
+  </div>
+
+  <h3>2.2 命名约定</h3>
+
+  <p>
+    React 社区有通用的命名约定，让代码意图一眼就懂：
+  </p>
+
+  <table>
+    <thead>
+      <tr>
+        <th>父组件中的函数名</th>
+        <th>传给子组件的 prop 名</th>
+        <th>含义</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>handleDelete</td>
+        <td>onDelete</td>
+        <td>删除事件触发时调用</td>
+      </tr>
+      <tr>
+        <td>handleEdit</td>
+        <td>onEdit</td>
+        <td>编辑事件</td>
+      </tr>
+      <tr>
+        <td>handleSearch</td>
+        <td>onSearch</td>
+        <td>搜索事件</td>
+      </tr>
+      <tr>
+        <td>handleSubmit</td>
+        <td>onSubmit</td>
+        <td>提交事件</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <p>
+    <strong>规律</strong>：父组件内部用 <em>handleXxx</em> 命名（处理什么），传出去时用 <em>onXxx</em>（什么时候调用）。
+  </p>
+
+  <h3>2.3 实战：电路删除</h3>
+
+<pre data-lang="JSX" data-file="父组件 App.jsx"><code><span class="tk-keyword">function</span> <span class="tk-func">App</span>() {
+  <span class="tk-keyword">const</span> [circuits, setCircuits] = <span class="tk-func">useState</span>([
+    { id: <span class="tk-num">1</span>, name: <span class="tk-string">'BJ-SH-001'</span>, bandwidth: <span class="tk-num">1000</span>, used: <span class="tk-num">450</span> },
+    { id: <span class="tk-num">2</span>, name: <span class="tk-string">'BJ-GZ-002'</span>, bandwidth: <span class="tk-num">2000</span>, used: <span class="tk-num">1620</span> },
+  ]);
+
+  <span class="tk-comment">// 父组件持有"如何删除"的逻辑</span>
+  <span class="tk-keyword">const</span> <span class="tk-func">handleDelete</span> = (id) =&gt; {
+    <span class="tk-comment">// 不可变更新：filter 返回新数组</span>
+    <span class="tk-func">setCircuits</span>((prev) =&gt; prev.<span class="tk-func">filter</span>((c) =&gt; c.id !== id));
+  };
+
+  <span class="tk-keyword">return</span> (
+    <span class="tk-tag">&lt;ul&gt;</span>
+      {circuits.<span class="tk-func">map</span>((c) =&gt; (
+        <span class="tk-tag">&lt;CircuitCard</span>
+          <span class="tk-attr">key</span>={c.id}
+          <span class="tk-attr">circuit</span>={c}
+          <span class="tk-attr">onDelete</span>={handleDelete}  <span class="tk-comment">{/* 把函数当作 prop 传下去 */}</span>
+        <span class="tk-tag">/&gt;</span>
+      ))}
+    <span class="tk-tag">&lt;/ul&gt;</span>
+  );
+}
+</code></pre>
+
+<pre data-lang="JSX" data-file="子组件 CircuitCard.jsx"><code><span class="tk-keyword">function</span> <span class="tk-func">CircuitCard</span>({ circuit, onDelete }) {
+  <span class="tk-keyword">return</span> (
+    <span class="tk-tag">&lt;div</span> <span class="tk-attr">className</span>=<span class="tk-string">"circuit-card"</span><span class="tk-tag">&gt;</span>
+      <span class="tk-tag">&lt;strong&gt;</span>{circuit.name}<span class="tk-tag">&lt;/strong&gt;</span>
+
+      <span class="tk-comment">{/* 子组件不知道"如何删除"，只负责"通知父组件" */}</span>
+      <span class="tk-tag">&lt;button</span> <span class="tk-attr">onClick</span>={() =&gt; <span class="tk-func">onDelete</span>(circuit.id)}<span class="tk-tag">&gt;</span>
+        删除
+      <span class="tk-tag">&lt;/button&gt;</span>
+    <span class="tk-tag">&lt;/div&gt;</span>
+  );
+}
+</code></pre>
+
+  <div class="callout info">
+    <div class="callout-icon">🐍</div>
+    <div class="callout-body">
+      <div class="callout-title">Django 类比</div>
+      回调函数 prop 类似 Django 的<strong>信号（Signal）机制</strong>：模型的 <em>post_save</em> 信号触发时，预先注册的 receiver 函数被调用。React 这里更显式——直接传函数引用。
+    </div>
+  </div>
+
+  <h3>2.4 多个子组件共享同一回调</h3>
+
+  <p>
+    如果有多种交互（删除、编辑、查看），传多个回调即可：
+  </p>
+
+<pre data-lang="JSX"><code><span class="tk-keyword">function</span> <span class="tk-func">App</span>() {
+  <span class="tk-keyword">const</span> [circuits, setCircuits] = <span class="tk-func">useState</span>([...]);
+
+  <span class="tk-keyword">const</span> <span class="tk-func">handleDelete</span> = (id) =&gt; { <span class="tk-comment">/* ... */</span> };
+  <span class="tk-keyword">const</span> <span class="tk-func">handleEdit</span> = (circuit) =&gt; { <span class="tk-comment">/* ... */</span> };
+  <span class="tk-keyword">const</span> <span class="tk-func">handleView</span> = (id) =&gt; { <span class="tk-comment">/* ... */</span> };
+
+  <span class="tk-keyword">return</span> circuits.<span class="tk-func">map</span>((c) =&gt; (
+    <span class="tk-tag">&lt;CircuitCard</span>
+      <span class="tk-attr">key</span>={c.id}
+      <span class="tk-attr">circuit</span>={c}
+      <span class="tk-attr">onDelete</span>={handleDelete}
+      <span class="tk-attr">onEdit</span>={handleEdit}
+      <span class="tk-attr">onView</span>={handleView}
+    <span class="tk-tag">/&gt;</span>
+  ));
+}
+</code></pre>
+
+  <!-- ===================== 3. 兄弟通信 ===================== -->
+  <h2>3. 兄弟通信：状态提升回顾</h2>
+
+  <p>
+    第 5 章已经讲过状态提升。这里补充一个<strong>更复杂的真实场景</strong>：表单组件输入电路名 → 列表组件实时筛选。
+  </p>
+
+  <h3>3.1 完整模式</h3>
+
+<pre data-lang="JSX" data-file="父组件 App.jsx"><code><span class="tk-keyword">function</span> <span class="tk-func">App</span>() {
+  <span class="tk-comment">// 状态提升到共同父组件</span>
+  <span class="tk-keyword">const</span> [keyword, setKeyword] = <span class="tk-func">useState</span>(<span class="tk-string">''</span>);
+  <span class="tk-keyword">const</span> [circuits, setCircuits] = <span class="tk-func">useState</span>([...]);
+
+  <span class="tk-keyword">return</span> (
+    <span class="tk-tag">&lt;div&gt;</span>
+      <span class="tk-comment">{/* 兄弟 1：写入 */}</span>
+      <span class="tk-tag">&lt;SearchBox</span> <span class="tk-attr">value</span>={keyword} <span class="tk-attr">onChange</span>={setKeyword} <span class="tk-tag">/&gt;</span>
+
+      <span class="tk-comment">{/* 兄弟 2：读取 */}</span>
+      <span class="tk-tag">&lt;CircuitList</span> <span class="tk-attr">circuits</span>={circuits} <span class="tk-attr">filter</span>={keyword} <span class="tk-tag">/&gt;</span>
+    <span class="tk-tag">&lt;/div&gt;</span>
+  );
+}
+</code></pre>
+
+<pre data-lang="JSX" data-file="兄弟 1: SearchBox.jsx"><code><span class="tk-keyword">function</span> <span class="tk-func">SearchBox</span>({ value, onChange }) {
+  <span class="tk-keyword">return</span> (
+    <span class="tk-tag">&lt;input</span>
+      <span class="tk-attr">value</span>={value}
+      <span class="tk-attr">onChange</span>={(e) =&gt; <span class="tk-func">onChange</span>(e.target.value)}
+      <span class="tk-attr">placeholder</span>=<span class="tk-string">"搜索电路..."</span>
+    <span class="tk-tag">/&gt;</span>
+  );
+}
+</code></pre>
+
+<pre data-lang="JSX" data-file="兄弟 2: CircuitList.jsx"><code><span class="tk-keyword">function</span> <span class="tk-func">CircuitList</span>({ circuits, filter }) {
+  <span class="tk-keyword">const</span> filtered = circuits.<span class="tk-func">filter</span>(
+    (c) =&gt; c.name.<span class="tk-func">includes</span>(filter)
+  );
+  <span class="tk-keyword">return</span> filtered.<span class="tk-func">map</span>((c) =&gt; <span class="tk-tag">&lt;CircuitCard</span> <span class="tk-attr">key</span>={c.id} <span class="tk-attr">circuit</span>={c} <span class="tk-tag">/&gt;</span>);
+}
+</code></pre>
+
+  <div class="callout warn">
+    <div class="callout-icon">⚠️</div>
+    <div class="callout-body">
+      <div class="callout-title">状态提升的代价</div>
+      把状态提升到父组件后，<strong>父组件每次 keyword 变化都会重新渲染所有子组件</strong>（包括 CircuitList 中的 50 个 CircuitCard）。<br><br>
+      性能问题在小列表不明显，但列表大时需要 <em>React.memo</em> 优化。第 7.6 节会讲。
+    </div>
+  </div>
+
+  <!-- ===================== 4. 跨层级 Context 实战 ===================== -->
+  <h2>4. 跨层级通信：Context 实战</h2>
+
+  <p>
+    第 6 章我们学了 useContext 的基本用法。本节深入<strong>真实项目的最佳实践</strong>。
+  </p>
+
+  <h3>4.1 反例：错误的 Context 用法</h3>
+
+  <p>
+    新手常犯的错——什么数据都往 Context 里塞：
+  </p>
+
+  <div class="compare">
+    <div class="bad">
+      <div class="label">❌ 错误：Context 太大太杂</div>
+<pre><code><span class="tk-comment">// 把整个应用的数据都塞进一个 Context</span>
+<span class="tk-tag">&lt;AppContext.Provider</span> <span class="tk-attr">value</span>={{
+  user,
+  circuits,
+  sites,
+  alerts,
+  settings,
+  theme,
+  language,
+  ...
+}}<span class="tk-tag">&gt;</span></code></pre>
+    </div>
+    <div class="good">
+      <div class="label">✅ 正确：按职责拆分多个 Context</div>
+<pre><code><span class="tk-comment">// 每个领域一个 Context</span>
+<span class="tk-tag">&lt;UserContext.Provider</span> <span class="tk-attr">value</span>={user}<span class="tk-tag">&gt;</span>
+  <span class="tk-tag">&lt;ThemeContext.Provider</span> <span class="tk-attr">value</span>={theme}<span class="tk-tag">&gt;</span>
+    <span class="tk-tag">&lt;NotificationContext.Provider</span>
+      <span class="tk-attr">value</span>={notifications}<span class="tk-tag">&gt;</span>
+      ...
+    <span class="tk-tag">&lt;/NotificationContext.Provider&gt;</span>
+  <span class="tk-tag">&lt;/ThemeContext.Provider&gt;</span>
+<span class="tk-tag">&lt;/UserContext.Provider&gt;</span></code></pre>
+    </div>
+  </div>
+
+  <p>
+    <strong>原因</strong>：Context 任何字段变化都会让<strong>所有消费组件重新渲染</strong>。把无关数据塞一起，性能必然下降。
+  </p>
+
+  <h3>4.2 最佳实践：自定义 Provider 组件</h3>
+
+  <p>
+    把"创建 + 提供 + 自定义 Hook"封装在一起，外部使用极其简洁：
+  </p>
+
+<pre data-lang="JSX" data-file="src/context/UserContext.jsx"><code><span class="tk-keyword">import</span> { createContext, useContext, useState } <span class="tk-keyword">from</span> <span class="tk-string">'react'</span>;
+
+<span class="tk-comment">// ① 创建 Context（不导出，避免外部直接用）</span>
+<span class="tk-keyword">const</span> UserContext = <span class="tk-func">createContext</span>(<span class="tk-keyword">null</span>);
+
+<span class="tk-comment">// ② 自定义 Provider 组件</span>
+<span class="tk-keyword">export function</span> <span class="tk-func">UserProvider</span>({ children }) {
+  <span class="tk-keyword">const</span> [user, setUser] = <span class="tk-func">useState</span>({
+    name: <span class="tk-string">'富江峰'</span>,
+    role: <span class="tk-string">'admin'</span>,
+  });
+
+  <span class="tk-keyword">const</span> <span class="tk-func">login</span> = (userData) =&gt; <span class="tk-func">setUser</span>(userData);
+  <span class="tk-keyword">const</span> <span class="tk-func">logout</span> = () =&gt; <span class="tk-func">setUser</span>(<span class="tk-keyword">null</span>);
+
+  <span class="tk-comment">// 把 user + 操作函数一起暴露</span>
+  <span class="tk-keyword">const</span> value = { user, login, logout };
+
+  <span class="tk-keyword">return</span> (
+    <span class="tk-tag">&lt;UserContext.Provider</span> <span class="tk-attr">value</span>={value}<span class="tk-tag">&gt;</span>
+      {children}
+    <span class="tk-tag">&lt;/UserContext.Provider&gt;</span>
+  );
+}
+
+<span class="tk-comment">// ③ 自定义 Hook，封装 useContext + 安全检查</span>
+<span class="tk-keyword">export function</span> <span class="tk-func">useUser</span>() {
+  <span class="tk-keyword">const</span> ctx = <span class="tk-func">useContext</span>(UserContext);
+  <span class="tk-keyword">if</span> (!ctx) {
+    <span class="tk-keyword">throw new</span> <span class="tk-func">Error</span>(<span class="tk-string">'useUser 必须在 UserProvider 内使用'</span>);
+  }
+  <span class="tk-keyword">return</span> ctx;
+}
+</code></pre>
+
+  <h3>4.3 使用极其简洁</h3>
+
+<pre data-lang="JSX" data-file="src/main.jsx"><code><span class="tk-keyword">import</span> { UserProvider } <span class="tk-keyword">from</span> <span class="tk-string">'./context/UserContext'</span>;
+
+<span class="tk-func">createRoot</span>(document.<span class="tk-func">getElementById</span>(<span class="tk-string">'root'</span>)).<span class="tk-func">render</span>(
+  <span class="tk-tag">&lt;UserProvider&gt;</span>
+    <span class="tk-tag">&lt;App</span> <span class="tk-tag">/&gt;</span>
+  <span class="tk-tag">&lt;/UserProvider&gt;</span>
+);
+</code></pre>
+
+<pre data-lang="JSX" data-file="任意子组件 Header.jsx"><code><span class="tk-keyword">import</span> { useUser } <span class="tk-keyword">from</span> <span class="tk-string">'../context/UserContext'</span>;
+
+<span class="tk-keyword">function</span> <span class="tk-func">Header</span>() {
+  <span class="tk-keyword">const</span> { user, logout } = <span class="tk-func">useUser</span>();  <span class="tk-comment">// 一行解构</span>
+
+  <span class="tk-keyword">return</span> (
+    <span class="tk-tag">&lt;div</span> <span class="tk-attr">className</span>=<span class="tk-string">"topbar"</span><span class="tk-tag">&gt;</span>
+      <span class="tk-tag">&lt;span&gt;</span>带宽运营管理平台<span class="tk-tag">&lt;/span&gt;</span>
+      <span class="tk-tag">&lt;span&gt;</span>
+        👤 {user?.name} ({user?.role})
+        <span class="tk-tag">&lt;button</span> <span class="tk-attr">onClick</span>={logout}<span class="tk-tag">&gt;</span>退出<span class="tk-tag">&lt;/button&gt;</span>
+      <span class="tk-tag">&lt;/span&gt;</span>
+    <span class="tk-tag">&lt;/div&gt;</span>
+  );
+}
+</code></pre>
+
+  <p>渲染效果：</p>
+
+  <div class="preview">
+    <div class="preview-bar">localhost:5173</div>
+    <div class="preview-body">
+      <div class="topbar">
+        <span><strong style="color: white;">带宽运营管理平台</strong></span>
+        <span class="user-info">👤 富江峰 (admin) <button class="secondary" style="margin-left: 8px;">退出</button></span>
+      </div>
+      <p>页面内容...</p>
+    </div>
+  </div>
+
+  <!-- ===================== 5. useReducer ===================== -->
+  <h2>5. useReducer：复杂状态的利器</h2>
+
+  <p>
+    当组件里的 state 越来越多、更新逻辑越来越复杂时，useState 会变得难以维护。
+  </p>
+
+  <h3>5.1 useState 的瓶颈</h3>
+
+<pre data-lang="JSX"><code><span class="tk-keyword">function</span> <span class="tk-func">CircuitForm</span>() {
+  <span class="tk-comment">// ❌ 一堆 useState 让代码难以阅读</span>
+  <span class="tk-keyword">const</span> [name, setName] = <span class="tk-func">useState</span>(<span class="tk-string">''</span>);
+  <span class="tk-keyword">const</span> [bandwidth, setBandwidth] = <span class="tk-func">useState</span>(<span class="tk-num">0</span>);
+  <span class="tk-keyword">const</span> [type, setType] = <span class="tk-func">useState</span>(<span class="tk-string">'MSTP'</span>);
+  <span class="tk-keyword">const</span> [region, setRegion] = <span class="tk-func">useState</span>(<span class="tk-string">''</span>);
+  <span class="tk-keyword">const</span> [isSubmitting, setIsSubmitting] = <span class="tk-func">useState</span>(<span class="tk-keyword">false</span>);
+  <span class="tk-keyword">const</span> [error, setError] = <span class="tk-func">useState</span>(<span class="tk-keyword">null</span>);
+  <span class="tk-keyword">const</span> [validationErrors, setValidationErrors] = <span class="tk-func">useState</span>({});
+
+  <span class="tk-comment">// 一个表单提交逻辑要操作 7 个 setter，混乱！</span>
+}
+</code></pre>
+
+  <h3>5.2 useReducer 来救场</h3>
+
+  <div class="term-card">
+    <div class="term-title">📘 专业术语</div>
+    <div class="term-name">useReducer<span class="en">Reducer Hook</span></div>
+    <p>
+      把 state 变化逻辑<strong>集中</strong>到一个 reducer 函数里。组件只需要<strong>派发 action</strong>（描述发生了什么），具体怎么改 state 由 reducer 决定。<br><br>
+      <strong>类比 Django</strong>：reducer 像一个 <em>view</em> 函数，根据请求类型决定如何处理数据。
+    </p>
+  </div>
+
+  <h3>5.3 标准模式</h3>
+
+<pre data-lang="JSX"><code><span class="tk-keyword">import</span> { useReducer } <span class="tk-keyword">from</span> <span class="tk-string">'react'</span>;
+
+<span class="tk-comment">// ① 初始 state</span>
+<span class="tk-keyword">const</span> initialState = {
+  name: <span class="tk-string">''</span>,
+  bandwidth: <span class="tk-num">0</span>,
+  type: <span class="tk-string">'MSTP'</span>,
+  region: <span class="tk-string">''</span>,
+  isSubmitting: <span class="tk-keyword">false</span>,
+  error: <span class="tk-keyword">null</span>,
+};
+
+<span class="tk-comment">// ② reducer：根据 action 类型返回新 state</span>
+<span class="tk-keyword">function</span> <span class="tk-func">circuitReducer</span>(state, action) {
+  <span class="tk-keyword">switch</span> (action.type) {
+    <span class="tk-keyword">case</span> <span class="tk-string">'SET_FIELD'</span>:
+      <span class="tk-keyword">return</span> { ...state, [action.field]: action.value };
+
+    <span class="tk-keyword">case</span> <span class="tk-string">'SUBMIT_START'</span>:
+      <span class="tk-keyword">return</span> { ...state, isSubmitting: <span class="tk-keyword">true</span>, error: <span class="tk-keyword">null</span> };
+
+    <span class="tk-keyword">case</span> <span class="tk-string">'SUBMIT_SUCCESS'</span>:
+      <span class="tk-keyword">return</span> initialState;  <span class="tk-comment">// 重置表单</span>
+
+    <span class="tk-keyword">case</span> <span class="tk-string">'SUBMIT_ERROR'</span>:
+      <span class="tk-keyword">return</span> { ...state, isSubmitting: <span class="tk-keyword">false</span>, error: action.error };
+
+    <span class="tk-keyword">default</span>:
+      <span class="tk-keyword">return</span> state;
+  }
+}
+
+<span class="tk-keyword">function</span> <span class="tk-func">CircuitForm</span>() {
+  <span class="tk-comment">// ③ 使用 useReducer</span>
+  <span class="tk-keyword">const</span> [state, dispatch] = <span class="tk-func">useReducer</span>(circuitReducer, initialState);
+
+  <span class="tk-comment">// 修改字段</span>
+  <span class="tk-keyword">const</span> <span class="tk-func">handleChange</span> = (field) =&gt; (e) =&gt; {
+    <span class="tk-func">dispatch</span>({ type: <span class="tk-string">'SET_FIELD'</span>, field, value: e.target.value });
+  };
+
+  <span class="tk-comment">// 提交</span>
+  <span class="tk-keyword">const</span> <span class="tk-func">handleSubmit</span> = <span class="tk-keyword">async</span> (e) =&gt; {
+    e.<span class="tk-func">preventDefault</span>();
+    <span class="tk-func">dispatch</span>({ type: <span class="tk-string">'SUBMIT_START'</span> });
+    <span class="tk-keyword">try</span> {
+      <span class="tk-keyword">await</span> <span class="tk-func">fetch</span>(<span class="tk-string">'/api/circuits/'</span>, {
+        method: <span class="tk-string">'POST'</span>,
+        headers: { <span class="tk-string">'Content-Type'</span>: <span class="tk-string">'application/json'</span> },
+        body: <span class="tk-func">JSON.stringify</span>(state),
+      });
+      <span class="tk-func">dispatch</span>({ type: <span class="tk-string">'SUBMIT_SUCCESS'</span> });
+    } <span class="tk-keyword">catch</span> (err) {
+      <span class="tk-func">dispatch</span>({ type: <span class="tk-string">'SUBMIT_ERROR'</span>, error: err.message });
+    }
+  };
+
+  <span class="tk-keyword">return</span> (
+    <span class="tk-tag">&lt;form</span> <span class="tk-attr">onSubmit</span>={handleSubmit}<span class="tk-tag">&gt;</span>
+      <span class="tk-tag">&lt;input</span> <span class="tk-attr">value</span>={state.name} <span class="tk-attr">onChange</span>={<span class="tk-func">handleChange</span>(<span class="tk-string">'name'</span>)} <span class="tk-tag">/&gt;</span>
+      <span class="tk-tag">&lt;input</span> <span class="tk-attr">value</span>={state.bandwidth} <span class="tk-attr">onChange</span>={<span class="tk-func">handleChange</span>(<span class="tk-string">'bandwidth'</span>)} <span class="tk-tag">/&gt;</span>
+      <span class="tk-tag">&lt;button</span> <span class="tk-attr">disabled</span>={state.isSubmitting}<span class="tk-tag">&gt;</span>
+        {state.isSubmitting ? <span class="tk-string">'提交中...'</span> : <span class="tk-string">'保存'</span>}
+      <span class="tk-tag">&lt;/button&gt;</span>
+      {state.error &amp;&amp; <span class="tk-tag">&lt;p&gt;</span>错误：{state.error}<span class="tk-tag">&lt;/p&gt;</span>}
+    <span class="tk-tag">&lt;/form&gt;</span>
+  );
+}
+</code></pre>
+
+  <h3>5.4 useState vs useReducer 对比</h3>
+
+  <table>
+    <thead>
+      <tr>
+        <th>对比项</th>
+        <th>useState</th>
+        <th>useReducer</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>适用场景</td>
+        <td>简单独立的状态</td>
+        <td>复杂关联的多个状态</td>
+      </tr>
+      <tr>
+        <td>更新方式</td>
+        <td>调 setter 函数</td>
+        <td>派发 action</td>
+      </tr>
+      <tr>
+        <td>逻辑位置</td>
+        <td>分散在组件各处</td>
+        <td>集中在 reducer 函数</td>
+      </tr>
+      <tr>
+        <td>调试</td>
+        <td>需要打多处 console.log</td>
+        <td>在 reducer 一处即可看清所有变化</td>
+      </tr>
+      <tr>
+        <td>测试</td>
+        <td>需要渲染组件</td>
+        <td>reducer 是纯函数，独立测试</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="callout tip">
+    <div class="callout-icon">🎯</div>
+    <div class="callout-body">
+      <div class="callout-title">何时用 useReducer？</div>
+      • 一个组件内有 5+ 个相关 state<br>
+      • state 之间有依赖关系（一个变了另一个也要变）<br>
+      • 多个不同的"事件"会修改同一组 state<br>
+      • 要把更新逻辑分享给多个组件（配合 Context）
+    </div>
+  </div>
+
+  <!-- ===================== 6. Zustand ===================== -->
+  <h2>6. 状态管理库：Zustand 入门</h2>
+
+  <p>
+    当应用规模继续增长，<strong>Context + useReducer 也开始力不从心</strong>——比如告警通知需要在任何地方触发，电路列表要在多个页面共享数据。
+  </p>
+
+  <h3>6.1 为什么不用 Redux？</h3>
+
+  <p>
+    Redux 是经典选择，但配置繁琐（reducer + action + dispatcher + store + connect 一大堆样板代码）。<strong>2026 年的现代 React 项目，更推荐 Zustand</strong>。
+  </p>
+
+  <table>
+    <thead>
+      <tr>
+        <th>特性</th>
+        <th>Redux Toolkit</th>
+        <th>Zustand</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>体积</td>
+        <td>~13 KB</td>
+        <td>~1 KB ⚡</td>
+      </tr>
+      <tr>
+        <td>样板代码</td>
+        <td>多</td>
+        <td>极少</td>
+      </tr>
+      <tr>
+        <td>是否需要 Provider</td>
+        <td>需要</td>
+        <td>不需要</td>
+      </tr>
+      <tr>
+        <td>学习曲线</td>
+        <td>陡峭</td>
+        <td>平缓 ⭐</td>
+      </tr>
+      <tr>
+        <td>异步处理</td>
+        <td>需要 thunk/saga</td>
+        <td>原生支持</td>
+      </tr>
+      <tr>
+        <td>TypeScript 支持</td>
+        <td>好</td>
+        <td>极好</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h3>6.2 安装</h3>
+
+<pre data-lang="bash"><code>npm install zustand
+</code></pre>
+
+  <h3>6.3 创建 Store</h3>
+
+<pre data-lang="JSX" data-file="src/store/circuitStore.js"><code><span class="tk-keyword">import</span> { create } <span class="tk-keyword">from</span> <span class="tk-string">'zustand'</span>;
+
+<span class="tk-comment">// 一个文件搞定全局状态</span>
+<span class="tk-keyword">export const</span> useCircuitStore = <span class="tk-func">create</span>((set, get) =&gt; ({
+  <span class="tk-comment">// 状态</span>
+  circuits: [],
+  loading: <span class="tk-keyword">false</span>,
+  error: <span class="tk-keyword">null</span>,
+
+  <span class="tk-comment">// Actions（直接定义在 store 里）</span>
+  <span class="tk-func">fetchCircuits</span>: <span class="tk-keyword">async</span> () =&gt; {
+    <span class="tk-func">set</span>({ loading: <span class="tk-keyword">true</span>, error: <span class="tk-keyword">null</span> });
+    <span class="tk-keyword">try</span> {
+      <span class="tk-keyword">const</span> res = <span class="tk-keyword">await</span> <span class="tk-func">fetch</span>(<span class="tk-string">'/api/circuits/'</span>);
+      <span class="tk-keyword">const</span> data = <span class="tk-keyword">await</span> res.<span class="tk-func">json</span>();
+      <span class="tk-func">set</span>({ circuits: data, loading: <span class="tk-keyword">false</span> });
+    } <span class="tk-keyword">catch</span> (e) {
+      <span class="tk-func">set</span>({ error: e.message, loading: <span class="tk-keyword">false</span> });
+    }
+  },
+
+  <span class="tk-func">deleteCircuit</span>: <span class="tk-keyword">async</span> (id) =&gt; {
+    <span class="tk-keyword">await</span> <span class="tk-func">fetch</span>(<span class="tk-string">`/api/circuits/</span>${id}<span class="tk-string">/`</span>, { method: <span class="tk-string">'DELETE'</span> });
+    <span class="tk-comment">// 从本地状态中移除</span>
+    <span class="tk-func">set</span>((state) =&gt; ({
+      circuits: state.circuits.<span class="tk-func">filter</span>((c) =&gt; c.id !== id),
+    }));
+  },
+
+  <span class="tk-func">addCircuit</span>: (newCircuit) =&gt; {
+    <span class="tk-func">set</span>((state) =&gt; ({
+      circuits: [...state.circuits, newCircuit],
+    }));
+  },
+}));
+</code></pre>
+
+  <h3>6.4 在组件中使用</h3>
+
+  <p>
+    <strong>不需要 Provider</strong>——任何组件直接 <em>import</em> 即可使用：
+  </p>
+
+<pre data-lang="JSX" data-file="src/components/CircuitList.jsx"><code><span class="tk-keyword">import</span> { useEffect } <span class="tk-keyword">from</span> <span class="tk-string">'react'</span>;
+<span class="tk-keyword">import</span> { useCircuitStore } <span class="tk-keyword">from</span> <span class="tk-string">'../store/circuitStore'</span>;
+
+<span class="tk-keyword">function</span> <span class="tk-func">CircuitList</span>() {
+  <span class="tk-comment">// 选择需要的部分（避免不相关字段变化导致重渲染）</span>
+  <span class="tk-keyword">const</span> circuits = <span class="tk-func">useCircuitStore</span>((s) =&gt; s.circuits);
+  <span class="tk-keyword">const</span> loading = <span class="tk-func">useCircuitStore</span>((s) =&gt; s.loading);
+  <span class="tk-keyword">const</span> fetchCircuits = <span class="tk-func">useCircuitStore</span>((s) =&gt; s.fetchCircuits);
+  <span class="tk-keyword">const</span> deleteCircuit = <span class="tk-func">useCircuitStore</span>((s) =&gt; s.deleteCircuit);
+
+  <span class="tk-func">useEffect</span>(() =&gt; {
+    <span class="tk-func">fetchCircuits</span>();
+  }, []);
+
+  <span class="tk-keyword">if</span> (loading) <span class="tk-keyword">return</span> <span class="tk-tag">&lt;p&gt;</span>加载中...<span class="tk-tag">&lt;/p&gt;</span>;
+
+  <span class="tk-keyword">return</span> (
+    <span class="tk-tag">&lt;ul&gt;</span>
+      {circuits.<span class="tk-func">map</span>((c) =&gt; (
+        <span class="tk-tag">&lt;li</span> <span class="tk-attr">key</span>={c.id}<span class="tk-tag">&gt;</span>
+          {c.name}
+          <span class="tk-tag">&lt;button</span> <span class="tk-attr">onClick</span>={() =&gt; <span class="tk-func">deleteCircuit</span>(c.id)}<span class="tk-tag">&gt;</span>
+            删除
+          <span class="tk-tag">&lt;/button&gt;</span>
+        <span class="tk-tag">&lt;/li&gt;</span>
+      ))}
+    <span class="tk-tag">&lt;/ul&gt;</span>
+  );
+}
+</code></pre>
+
+  <p>
+    在<strong>另一个完全不相关的组件</strong>也能直接读写同一份数据：
+  </p>
+
+<pre data-lang="JSX" data-file="src/components/StatsBar.jsx"><code><span class="tk-keyword">import</span> { useCircuitStore } <span class="tk-keyword">from</span> <span class="tk-string">'../store/circuitStore'</span>;
+
+<span class="tk-keyword">function</span> <span class="tk-func">StatsBar</span>() {
+  <span class="tk-comment">// 用选择器派生数据</span>
+  <span class="tk-keyword">const</span> total = <span class="tk-func">useCircuitStore</span>((s) =&gt; s.circuits.length);
+  <span class="tk-keyword">const</span> alerts = <span class="tk-func">useCircuitStore</span>((s) =&gt;
+    s.circuits.<span class="tk-func">filter</span>((c) =&gt; c.used / c.bandwidth &gt;= <span class="tk-num">0.75</span>).length
+  );
+
+  <span class="tk-keyword">return</span> (
+    <span class="tk-tag">&lt;div&gt;</span>
+      电路总数: {total}｜告警: {alerts}
+    <span class="tk-tag">&lt;/div&gt;</span>
+  );
+}
+</code></pre>
+
+  <h3>6.5 Zustand 的优雅之处</h3>
+
+  <div class="callout tip">
+    <div class="callout-icon">✨</div>
+    <div class="callout-body">
+      <div class="callout-title">为什么这么受欢迎？</div>
+      ① <strong>无需 Provider</strong>：随用随取，不污染组件树<br>
+      ② <strong>选择器精确订阅</strong>：只订阅用到的字段，性能好<br>
+      ③ <strong>异步原生支持</strong>：直接在 action 里写 async，不需要 thunk<br>
+      ④ <strong>TypeScript 友好</strong>：自动推导类型<br>
+      ⑤ <strong>API 极简</strong>：核心只有 <em>create</em> 一个函数
+    </div>
+  </div>
+
+  <!-- ===================== 7. 决策树 ===================== -->
+  <h2>7. 状态管理方案选择决策树</h2>
+
+  <p>
+    给你一棵清晰的决策树——遇到任何状态需求都知道怎么选：
+  </p>
+
+  <div class="decision">
+    <div class="decision-tier">
+      <div class="decision-q">
+        <div class="decision-q-label">Q1</div>
+        <p>状态只在<strong>当前组件</strong>使用？</p>
+      </div>
+      <div class="decision-arrow">→</div>
+      <div class="decision-result lift">
+        <div class="decision-result-label">USE THIS</div>
+        <p><strong>useState</strong><br>简单状态首选</p>
+      </div>
+    </div>
+
+    <div class="decision-tier">
+      <div class="decision-q">
+        <div class="decision-q-label">Q2</div>
+        <p>状态被<strong>父子或兄弟</strong>组件共享？</p>
+      </div>
+      <div class="decision-arrow">→</div>
+      <div class="decision-result lift">
+        <div class="decision-result-label">USE THIS</div>
+        <p><strong>状态提升 + Props/Callback</strong><br>简单直接，调试容易</p>
+      </div>
+    </div>
+
+    <div class="decision-tier">
+      <div class="decision-q">
+        <div class="decision-q-label">Q3</div>
+        <p>状态<strong>逻辑复杂</strong>（5+ 字段，多种操作）？</p>
+      </div>
+      <div class="decision-arrow">→</div>
+      <div class="decision-result lift">
+        <div class="decision-result-label">USE THIS</div>
+        <p><strong>useReducer</strong><br>把变更逻辑集中管理</p>
+      </div>
+    </div>
+
+    <div class="decision-tier">
+      <div class="decision-q">
+        <div class="decision-q-label">Q4</div>
+        <p>状态被<strong>跨多层级</strong>共享，但只在某个子树内？</p>
+      </div>
+      <div class="decision-arrow">→</div>
+      <div class="decision-result context">
+        <div class="decision-result-label">USE THIS</div>
+        <p><strong>Context + useReducer</strong><br>用户/主题/局部领域</p>
+      </div>
+    </div>
+
+    <div class="decision-tier">
+      <div class="decision-q">
+        <div class="decision-q-label">Q5</div>
+        <p>状态需要<strong>真正的全局</strong>共享，跨整个应用？</p>
+      </div>
+      <div class="decision-arrow">→</div>
+      <div class="decision-result global">
+        <div class="decision-result-label">USE THIS</div>
+        <p><strong>Zustand</strong><br>电路数据、通知中心、用户会话</p>
+      </div>
+    </div>
+
+    <div class="decision-tier">
+      <div class="decision-q">
+        <div class="decision-q-label">Q6</div>
+        <p>状态是<strong>"服务器数据"</strong>（缓存、重试、失效）？</p>
+      </div>
+      <div class="decision-arrow">→</div>
+      <div class="decision-result global">
+        <div class="decision-result-label">USE THIS</div>
+        <p><strong>TanStack Query</strong><br>第 9 章详讲</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== 8. 实战 ===================== -->
+  <h2>8. 实战：电路 CRUD + 全局通知</h2>
+
+  <div class="callout proj">
+    <div class="callout-icon">🎯</div>
+    <div class="callout-body">
+      <div class="callout-title">完整需求</div>
+      集成本章所有知识，给你的带宽平台搭一个完整的电路管理：<br>
+      ① 用 Zustand 管理 <em>circuits</em> 列表（全局可读写）<br>
+      ② 用 Context 管理"全局通知"（任何组件都能弹出消息）<br>
+      ③ 子组件 <em>CircuitCard</em> 通过回调通知父组件删除/编辑<br>
+      ④ 编辑时弹出 Modal，提交后通知列表刷新<br>
+      ⑤ 任何操作完成后弹出 Toast 通知
+    </div>
+  </div>
+
+  <h3>8.1 全局通知 Context</h3>
+
+<pre data-lang="JSX" data-file="src/context/NotificationContext.jsx"><code><span class="tk-keyword">import</span> { createContext, useContext, useState, useCallback } <span class="tk-keyword">from</span> <span class="tk-string">'react'</span>;
+
+<span class="tk-keyword">const</span> NotificationContext = <span class="tk-func">createContext</span>(<span class="tk-keyword">null</span>);
+
+<span class="tk-keyword">export function</span> <span class="tk-func">NotificationProvider</span>({ children }) {
+  <span class="tk-keyword">const</span> [notifications, setNotifications] = <span class="tk-func">useState</span>([]);
+
+  <span class="tk-keyword">const</span> notify = <span class="tk-func">useCallback</span>((message, type = <span class="tk-string">'info'</span>) =&gt; {
+    <span class="tk-keyword">const</span> id = <span class="tk-func">Date.now</span>();
+    <span class="tk-func">setNotifications</span>((prev) =&gt; [...prev, { id, message, type }]);
+    <span class="tk-comment">// 3 秒后自动移除</span>
+    <span class="tk-func">setTimeout</span>(() =&gt; {
+      <span class="tk-func">setNotifications</span>((prev) =&gt; prev.<span class="tk-func">filter</span>((n) =&gt; n.id !== id));
+    }, <span class="tk-num">3000</span>);
+  }, []);
+
+  <span class="tk-keyword">return</span> (
+    <span class="tk-tag">&lt;NotificationContext.Provider</span> <span class="tk-attr">value</span>={{ notify }}<span class="tk-tag">&gt;</span>
+      {children}
+      <span class="tk-comment">{/* 全局 Toast 容器 */}</span>
+      <span class="tk-tag">&lt;div</span> <span class="tk-attr">className</span>=<span class="tk-string">"toast-container"</span><span class="tk-tag">&gt;</span>
+        {notifications.<span class="tk-func">map</span>((n) =&gt; (
+          <span class="tk-tag">&lt;div</span> <span class="tk-attr">key</span>={n.id} <span class="tk-attr">className</span>={<span class="tk-string">`toast </span>${n.type}<span class="tk-string">`</span>}<span class="tk-tag">&gt;</span>
+            {n.message}
+          <span class="tk-tag">&lt;/div&gt;</span>
+        ))}
+      <span class="tk-tag">&lt;/div&gt;</span>
+    <span class="tk-tag">&lt;/NotificationContext.Provider&gt;</span>
+  );
+}
+
+<span class="tk-keyword">export function</span> <span class="tk-func">useNotify</span>() {
+  <span class="tk-keyword">return</span> <span class="tk-func">useContext</span>(NotificationContext).notify;
+}
+</code></pre>
+
+  <h3>8.2 Zustand 电路 Store</h3>
+
+<pre data-lang="JSX" data-file="src/store/circuitStore.js"><code><span class="tk-keyword">import</span> { create } <span class="tk-keyword">from</span> <span class="tk-string">'zustand'</span>;
+
+<span class="tk-keyword">export const</span> useCircuitStore = <span class="tk-func">create</span>((set) =&gt; ({
+  circuits: [],
+  loading: <span class="tk-keyword">false</span>,
+
+  <span class="tk-func">fetchCircuits</span>: <span class="tk-keyword">async</span> () =&gt; {
+    <span class="tk-func">set</span>({ loading: <span class="tk-keyword">true</span> });
+    <span class="tk-keyword">const</span> res = <span class="tk-keyword">await</span> <span class="tk-func">fetch</span>(<span class="tk-string">'/api/circuits/'</span>);
+    <span class="tk-keyword">const</span> data = <span class="tk-keyword">await</span> res.<span class="tk-func">json</span>();
+    <span class="tk-func">set</span>({ circuits: data, loading: <span class="tk-keyword">false</span> });
+  },
+
+  <span class="tk-func">deleteCircuit</span>: <span class="tk-keyword">async</span> (id) =&gt; {
+    <span class="tk-keyword">await</span> <span class="tk-func">fetch</span>(<span class="tk-string">`/api/circuits/</span>${id}<span class="tk-string">/`</span>, { method: <span class="tk-string">'DELETE'</span> });
+    <span class="tk-func">set</span>((state) =&gt; ({
+      circuits: state.circuits.<span class="tk-func">filter</span>((c) =&gt; c.id !== id),
+    }));
+  },
+
+  <span class="tk-func">updateCircuit</span>: <span class="tk-keyword">async</span> (id, updates) =&gt; {
+    <span class="tk-keyword">const</span> res = <span class="tk-keyword">await</span> <span class="tk-func">fetch</span>(<span class="tk-string">`/api/circuits/</span>${id}<span class="tk-string">/`</span>, {
+      method: <span class="tk-string">'PATCH'</span>,
+      headers: { <span class="tk-string">'Content-Type'</span>: <span class="tk-string">'application/json'</span> },
+      body: <span class="tk-func">JSON.stringify</span>(updates),
+    });
+    <span class="tk-keyword">const</span> updated = <span class="tk-keyword">await</span> res.<span class="tk-func">json</span>();
+    <span class="tk-func">set</span>((state) =&gt; ({
+      circuits: state.circuits.<span class="tk-func">map</span>((c) =&gt; c.id === id ? updated : c),
+    }));
+  },
+}));
+</code></pre>
+
+  <h3>8.3 顶层应用入口</h3>
+
+<pre data-lang="JSX" data-file="src/main.jsx"><code><span class="tk-keyword">import</span> { createRoot } <span class="tk-keyword">from</span> <span class="tk-string">'react-dom/client'</span>;
+<span class="tk-keyword">import</span> { NotificationProvider } <span class="tk-keyword">from</span> <span class="tk-string">'./context/NotificationContext'</span>;
+<span class="tk-keyword">import</span> App <span class="tk-keyword">from</span> <span class="tk-string">'./App'</span>;
+
+<span class="tk-func">createRoot</span>(document.<span class="tk-func">getElementById</span>(<span class="tk-string">'root'</span>)).<span class="tk-func">render</span>(
+  <span class="tk-tag">&lt;NotificationProvider&gt;</span>
+    <span class="tk-tag">&lt;App</span> <span class="tk-tag">/&gt;</span>
+  <span class="tk-tag">&lt;/NotificationProvider&gt;</span>
+);
+<span class="tk-comment">// 注意：Zustand 不需要 Provider！</span>
+</code></pre>
+
+  <h3>8.4 主组件</h3>
+
+<pre data-lang="JSX" data-file="src/App.jsx"><code><span class="tk-keyword">import</span> { useEffect, useState } <span class="tk-keyword">from</span> <span class="tk-string">'react'</span>;
+<span class="tk-keyword">import</span> { useCircuitStore } <span class="tk-keyword">from</span> <span class="tk-string">'./store/circuitStore'</span>;
+<span class="tk-keyword">import</span> { useNotify } <span class="tk-keyword">from</span> <span class="tk-string">'./context/NotificationContext'</span>;
+<span class="tk-keyword">import</span> CircuitCard <span class="tk-keyword">from</span> <span class="tk-string">'./components/CircuitCard'</span>;
+<span class="tk-keyword">import</span> EditModal <span class="tk-keyword">from</span> <span class="tk-string">'./components/EditModal'</span>;
+
+<span class="tk-keyword">function</span> <span class="tk-func">App</span>() {
+  <span class="tk-keyword">const</span> circuits = <span class="tk-func">useCircuitStore</span>((s) =&gt; s.circuits);
+  <span class="tk-keyword">const</span> fetchCircuits = <span class="tk-func">useCircuitStore</span>((s) =&gt; s.fetchCircuits);
+  <span class="tk-keyword">const</span> deleteCircuit = <span class="tk-func">useCircuitStore</span>((s) =&gt; s.deleteCircuit);
+  <span class="tk-keyword">const</span> notify = <span class="tk-func">useNotify</span>();
+
+  <span class="tk-comment">// 编辑弹窗的本地状态</span>
+  <span class="tk-keyword">const</span> [editingCircuit, setEditingCircuit] = <span class="tk-func">useState</span>(<span class="tk-keyword">null</span>);
+
+  <span class="tk-func">useEffect</span>(() =&gt; { <span class="tk-func">fetchCircuits</span>(); }, []);
+
+  <span class="tk-comment">// 处理删除：调用 store + 通知</span>
+  <span class="tk-keyword">const</span> <span class="tk-func">handleDelete</span> = <span class="tk-keyword">async</span> (id, name) =&gt; {
+    <span class="tk-keyword">if</span> (!<span class="tk-func">confirm</span>(<span class="tk-string">`确定删除电路 </span>${name}<span class="tk-string"> ？`</span>)) <span class="tk-keyword">return</span>;
+    <span class="tk-keyword">try</span> {
+      <span class="tk-keyword">await</span> <span class="tk-func">deleteCircuit</span>(id);
+      <span class="tk-func">notify</span>(<span class="tk-string">`✅ 已删除电路 </span>${name}<span class="tk-string">`</span>, <span class="tk-string">'success'</span>);
+    } <span class="tk-keyword">catch</span> (e) {
+      <span class="tk-func">notify</span>(<span class="tk-string">`❌ 删除失败：</span>${e.message}<span class="tk-string">`</span>, <span class="tk-string">'error'</span>);
+    }
+  };
+
+  <span class="tk-comment">// 处理编辑：打开弹窗</span>
+  <span class="tk-keyword">const</span> <span class="tk-func">handleEdit</span> = (circuit) =&gt; {
+    <span class="tk-func">setEditingCircuit</span>(circuit);
+  };
+
+  <span class="tk-keyword">return</span> (
+    <span class="tk-tag">&lt;div&gt;</span>
+      <span class="tk-tag">&lt;h1&gt;</span>电路管理<span class="tk-tag">&lt;/h1&gt;</span>
+
+      {circuits.<span class="tk-func">map</span>((c) =&gt; (
+        <span class="tk-tag">&lt;CircuitCard</span>
+          <span class="tk-attr">key</span>={c.id}
+          <span class="tk-attr">circuit</span>={c}
+          <span class="tk-attr">onDelete</span>={() =&gt; <span class="tk-func">handleDelete</span>(c.id, c.name)}
+          <span class="tk-attr">onEdit</span>={() =&gt; <span class="tk-func">handleEdit</span>(c)}
+        <span class="tk-tag">/&gt;</span>
+      ))}
+
+      <span class="tk-comment">{/* 编辑弹窗 */}</span>
+      {editingCircuit &amp;&amp; (
+        <span class="tk-tag">&lt;EditModal</span>
+          <span class="tk-attr">circuit</span>={editingCircuit}
+          <span class="tk-attr">onClose</span>={() =&gt; <span class="tk-func">setEditingCircuit</span>(<span class="tk-keyword">null</span>)}
+        <span class="tk-tag">/&gt;</span>
+      )}
+    <span class="tk-tag">&lt;/div&gt;</span>
+  );
+}
+</code></pre>
+
+  <h3>8.5 编辑弹窗组件</h3>
+
+<pre data-lang="JSX" data-file="src/components/EditModal.jsx"><code><span class="tk-keyword">import</span> { useState } <span class="tk-keyword">from</span> <span class="tk-string">'react'</span>;
+<span class="tk-keyword">import</span> { useCircuitStore } <span class="tk-keyword">from</span> <span class="tk-string">'../store/circuitStore'</span>;
+<span class="tk-keyword">import</span> { useNotify } <span class="tk-keyword">from</span> <span class="tk-string">'../context/NotificationContext'</span>;
+
+<span class="tk-keyword">function</span> <span class="tk-func">EditModal</span>({ circuit, onClose }) {
+  <span class="tk-keyword">const</span> [bandwidth, setBandwidth] = <span class="tk-func">useState</span>(circuit.bandwidth);
+  <span class="tk-keyword">const</span> updateCircuit = <span class="tk-func">useCircuitStore</span>((s) =&gt; s.updateCircuit);
+  <span class="tk-keyword">const</span> notify = <span class="tk-func">useNotify</span>();
+
+  <span class="tk-keyword">const</span> <span class="tk-func">handleSubmit</span> = <span class="tk-keyword">async</span> () =&gt; {
+    <span class="tk-keyword">try</span> {
+      <span class="tk-keyword">await</span> <span class="tk-func">updateCircuit</span>(circuit.id, { bandwidth: <span class="tk-func">Number</span>(bandwidth) });
+      <span class="tk-func">notify</span>(<span class="tk-string">`✅ 已更新电路 </span>${circuit.name}<span class="tk-string">`</span>, <span class="tk-string">'success'</span>);
+      <span class="tk-func">onClose</span>();
+    } <span class="tk-keyword">catch</span> (e) {
+      <span class="tk-func">notify</span>(<span class="tk-string">`❌ 更新失败`</span>, <span class="tk-string">'error'</span>);
+    }
+  };
+
+  <span class="tk-keyword">return</span> (
+    <span class="tk-tag">&lt;div</span> <span class="tk-attr">className</span>=<span class="tk-string">"modal"</span><span class="tk-tag">&gt;</span>
+      <span class="tk-tag">&lt;h3&gt;</span>编辑电路 {circuit.name}<span class="tk-tag">&lt;/h3&gt;</span>
+      <span class="tk-tag">&lt;label&gt;</span>
+        带宽 (M):
+        <span class="tk-tag">&lt;input</span>
+          <span class="tk-attr">type</span>=<span class="tk-string">"number"</span>
+          <span class="tk-attr">value</span>={bandwidth}
+          <span class="tk-attr">onChange</span>={(e) =&gt; <span class="tk-func">setBandwidth</span>(e.target.value)}
+        <span class="tk-tag">/&gt;</span>
+      <span class="tk-tag">&lt;/label&gt;</span>
+      <span class="tk-tag">&lt;div&gt;</span>
+        <span class="tk-tag">&lt;button</span> <span class="tk-attr">onClick</span>={handleSubmit}<span class="tk-tag">&gt;</span>保存<span class="tk-tag">&lt;/button&gt;</span>
+        <span class="tk-tag">&lt;button</span> <span class="tk-attr">onClick</span>={onClose}<span class="tk-tag">&gt;</span>取消<span class="tk-tag">&lt;/button&gt;</span>
+      <span class="tk-tag">&lt;/div&gt;</span>
+    <span class="tk-tag">&lt;/div&gt;</span>
+  );
+}
+</code></pre>
+
+  <h3>8.6 渲染效果</h3>
+
+  <p><strong>主界面</strong>（每张卡片都有删除和编辑按钮）：</p>
+
+  <div class="preview">
+    <div class="preview-bar">localhost:5173</div>
+    <div class="preview-body">
+      <h2>电路管理</h2>
+      <div class="circuit-card">
+        <div class="info">
+          <strong>BJ-SH-001</strong><span class="badge normal">正常</span>
+          <p>带宽: 1000M ｜ 已用: 450M (45%)</p>
+        </div>
+        <div class="actions">
+          <button>编辑</button>
+          <button class="danger">删除</button>
+        </div>
+      </div>
+      <div class="circuit-card">
+        <div class="info">
+          <strong>BJ-GZ-002</strong><span class="badge warning">告警</span>
+          <p>带宽: 2000M ｜ 已用: 1620M (81%)</p>
+        </div>
+        <div class="actions">
+          <button>编辑</button>
+          <button class="danger">删除</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <p><strong>点击编辑</strong>（弹出 Modal）：</p>
+
+  <div class="preview">
+    <div class="preview-bar">localhost:5173</div>
+    <div class="preview-body">
+      <div class="modal-overlay">
+        <div class="modal-box">
+          <h4>编辑电路 BJ-GZ-002</h4>
+          <p style="font-size: 13px; color: #666;">带宽 (M):</p>
+          <input type="number" value="2000" style="width: 100%;">
+          <div style="margin-top: 12px; display: flex; gap: 8px; justify-content: flex-end;">
+            <button class="secondary">取消</button>
+            <button>保存</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <p><strong>操作完成后</strong>（右上角弹出 Toast）：</p>
+
+  <div class="preview">
+    <div class="preview-bar">localhost:5173</div>
+    <div class="preview-body">
+      <h2>电路管理</h2>
+      <div style="position: relative;">
+        <div style="position: absolute; top: 0; right: 0; background: #d4f5e2; color: #06713c; padding: 10px 16px; border-radius: 6px; border-left: 4px solid #06713c; font-size: 13px;">
+          ✅ 已更新电路 BJ-GZ-002
+        </div>
+      </div>
+      <div class="circuit-card">
+        <div class="info">
+          <strong>BJ-GZ-002</strong><span class="badge normal">正常</span>
+          <p>带宽: 3000M ｜ 已用: 1620M (54%)</p>
+        </div>
+        <div class="actions">
+          <button>编辑</button>
+          <button class="danger">删除</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <h3>8.7 数据流向解析</h3>
+
+  <div class="figure">
+    <svg viewBox="0 0 800 360" xmlns="http://www.w3.org/2000/svg">
+      <text x="400" y="28" text-anchor="middle" fill="#e6edf3" font-family="Noto Serif SC" font-size="17" font-weight="700">编辑操作的完整数据流</text>
+
+      <!-- 步骤 1 -->
+      <rect x="50" y="60" width="160" height="56" rx="6" fill="#1c2128" stroke="#61dafb" stroke-width="2"/>
+      <text x="130" y="82" text-anchor="middle" fill="#61dafb" font-family="JetBrains Mono" font-size="11" font-weight="700">① CircuitCard</text>
+      <text x="130" y="100" text-anchor="middle" fill="#8b949e" font-family="Noto Sans SC" font-size="10">用户点击编辑</text>
+
+      <path d="M 210 88 L 290 88" stroke="#61dafb" stroke-width="2" fill="none" marker-end="url(#a7f)"/>
+
+      <!-- 步骤 2 -->
+      <rect x="290" y="60" width="160" height="56" rx="6" fill="#1c2128" stroke="#ef476f" stroke-width="2"/>
+      <text x="370" y="82" text-anchor="middle" fill="#ef476f" font-family="JetBrains Mono" font-size="11" font-weight="700">② App</text>
+      <text x="370" y="100" text-anchor="middle" fill="#8b949e" font-family="Noto Sans SC" font-size="10">callback onEdit 触发</text>
+
+      <path d="M 450 88 L 530 88" stroke="#ef476f" stroke-width="2" fill="none" marker-end="url(#a7r2)"/>
+
+      <!-- 步骤 3 -->
+      <rect x="530" y="60" width="160" height="56" rx="6" fill="#1c2128" stroke="#ffd166" stroke-width="2"/>
+      <text x="610" y="82" text-anchor="middle" fill="#ffd166" font-family="JetBrains Mono" font-size="11" font-weight="700">③ EditModal</text>
+      <text x="610" y="100" text-anchor="middle" fill="#8b949e" font-family="Noto Sans SC" font-size="10">弹出表单</text>
+
+      <path d="M 610 116 L 610 156" stroke="#ffd166" stroke-width="2" fill="none" marker-end="url(#a7y)"/>
+
+      <!-- 步骤 4 -->
+      <rect x="530" y="160" width="160" height="56" rx="6" fill="#1c2128" stroke="#b08eff" stroke-width="2"/>
+      <text x="610" y="182" text-anchor="middle" fill="#b08eff" font-family="JetBrains Mono" font-size="11" font-weight="700">④ Zustand Store</text>
+      <text x="610" y="200" text-anchor="middle" fill="#8b949e" font-family="Noto Sans SC" font-size="10">updateCircuit() 调用</text>
+
+      <path d="M 530 188 L 450 188" stroke="#b08eff" stroke-width="2" fill="none" marker-end="url(#a7p2)"/>
+
+      <!-- 步骤 5 -->
+      <rect x="290" y="160" width="160" height="56" rx="6" fill="#1c2128" stroke="#06d6a0" stroke-width="2"/>
+      <text x="370" y="182" text-anchor="middle" fill="#06d6a0" font-family="JetBrains Mono" font-size="11" font-weight="700">⑤ Django DRF</text>
+      <text x="370" y="200" text-anchor="middle" fill="#8b949e" font-family="Noto Sans SC" font-size="10">PATCH /api/circuits/</text>
+
+      <path d="M 290 188 L 210 188" stroke="#06d6a0" stroke-width="2" fill="none" marker-end="url(#a7g)"/>
+
+      <!-- 步骤 6 -->
+      <rect x="50" y="160" width="160" height="56" rx="6" fill="#1c2128" stroke="#ffd166" stroke-width="2"/>
+      <text x="130" y="182" text-anchor="middle" fill="#ffd166" font-family="JetBrains Mono" font-size="11" font-weight="700">⑥ Notification</text>
+      <text x="130" y="200" text-anchor="middle" fill="#8b949e" font-family="Noto Sans SC" font-size="10">notify('成功')</text>
+
+      <path d="M 130 220 L 130 260" stroke="#ffd166" stroke-width="2" fill="none" marker-end="url(#a7y)"/>
+
+      <!-- 步骤 7 -->
+      <rect x="50" y="260" width="160" height="56" rx="6" fill="#1c2128" stroke="#06d6a0" stroke-width="2"/>
+      <text x="130" y="282" text-anchor="middle" fill="#06d6a0" font-family="JetBrains Mono" font-size="11" font-weight="700">⑦ Toast 显示</text>
+      <text x="130" y="300" text-anchor="middle" fill="#8b949e" font-family="Noto Sans SC" font-size="10">用户看到反馈</text>
+
+      <!-- 自动重渲染 -->
+      <text x="400" y="340" text-anchor="middle" fill="#8b949e" font-family="Noto Sans SC" font-size="11" font-style="italic">Store 数据变化 → 所有订阅了 circuits 的组件自动重新渲染</text>
+
+      <defs>
+        <marker id="a7f" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+          <polygon points="0 0, 10 3, 0 6" fill="#61dafb"/>
+        </marker>
+        <marker id="a7r2" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+          <polygon points="0 0, 10 3, 0 6" fill="#ef476f"/>
+        </marker>
+        <marker id="a7y" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+          <polygon points="0 0, 10 3, 0 6" fill="#ffd166"/>
+        </marker>
+        <marker id="a7p2" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+          <polygon points="0 0, 10 3, 0 6" fill="#b08eff"/>
+        </marker>
+        <marker id="a7g" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+          <polygon points="0 0, 10 3, 0 6" fill="#06d6a0"/>
+        </marker>
+      </defs>
+    </svg>
+    <div class="figure-caption">图 7-2 · <strong>编辑操作完整数据流</strong>：从 UI 点击到后端持久化再到通知反馈</div>
+  </div>
+
+  <!-- ===================== 章节小结 ===================== -->
+  <div class="summary">
+    <h3>📝 本章小结</h3>
+    <p>1. <strong>父→子</strong> 用 props，<strong>子→父</strong> 用回调函数 prop（命名约定 <em>onXxx</em>）。</p>
+    <p>2. <strong>兄弟通信</strong>用状态提升，把共享状态放到共同父组件。</p>
+    <p>3. <strong>Context 最佳实践</strong>：按职责拆分多个 Context，封装 Provider 组件 + 自定义 Hook。</p>
+    <p>4. <strong>useReducer</strong> 适合复杂关联状态，把变更逻辑集中到 reducer 函数。</p>
+    <p>5. <strong>Zustand</strong> 是 2026 年现代项目的全局状态首选——无 Provider、API 简洁、性能好。</p>
+    <p>6. 决策树：<em>useState</em> → 状态提升 → <em>useReducer</em> → Context → Zustand → TanStack Query。</p>
+    <p>7. 实战中三种方案<strong>组合使用</strong>：本地 state、领域 Context（通知）、全局 Store（电路数据）。</p>
+  </div>
+
+  <!-- ===================== 底部导航 ===================== -->
+  <div class="footer-nav">
+    <span>← 第 6 章 · Hooks 详解</span>
+    <span>NEXT → 第 8 章 · React Router</span>
+  </div>
+
+</div>
+
+</body>
+</html>

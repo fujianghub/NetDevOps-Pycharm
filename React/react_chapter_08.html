@@ -1,0 +1,1963 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>第 8 章 · React Router 路由</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Noto+Serif+SC:wght@400;600;900&family=Noto+Sans+SC:wght@300;400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0d1117;
+    --bg-soft: #161b22;
+    --bg-card: #1c2128;
+    --border: #30363d;
+    --text: #e6edf3;
+    --text-dim: #8b949e;
+    --accent: #61dafb;
+    --accent-2: #ffd166;
+    --accent-3: #ef476f;
+    --accent-4: #06d6a0;
+    --accent-5: #b08eff;
+    --code-bg: #0a0e14;
+    --serif: 'Noto Serif SC', serif;
+    --sans: 'Noto Sans SC', sans-serif;
+    --mono: 'JetBrains Mono', monospace;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    line-height: 1.8;
+    overflow-x: hidden;
+  }
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(97, 218, 251, 0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(97, 218, 251, 0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+  .container {
+    max-width: 980px;
+    margin: 0 auto;
+    padding: 60px 30px 100px;
+    position: relative;
+    z-index: 1;
+  }
+
+  .hero {
+    padding: 80px 0 60px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 60px;
+  }
+  .chapter-tag {
+    display: inline-block;
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--accent);
+    letter-spacing: 0.3em;
+    margin-bottom: 24px;
+    padding: 6px 14px;
+    border: 1px solid var(--accent);
+    border-radius: 2px;
+  }
+  .hero h1 {
+    font-family: var(--serif);
+    font-weight: 900;
+    font-size: clamp(36px, 6vw, 64px);
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+    margin-bottom: 20px;
+  }
+  .hero h1 .accent {
+    background: linear-gradient(135deg, var(--accent), var(--accent-4));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .hero .subtitle {
+    font-size: 18px;
+    color: var(--text-dim);
+    max-width: 720px;
+  }
+  .meta-bar {
+    display: flex;
+    gap: 30px;
+    margin-top: 40px;
+    flex-wrap: wrap;
+    font-family: var(--mono);
+    font-size: 13px;
+    color: var(--text-dim);
+  }
+  .meta-bar span strong { color: var(--accent-2); }
+
+  .badge-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin: 20px 0;
+  }
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 14px;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    font-family: var(--mono);
+    font-size: 13px;
+  }
+  .badge-key { color: var(--text-dim); }
+  .badge-val { color: var(--accent-4); font-weight: 700; }
+
+  h2 {
+    font-family: var(--serif);
+    font-size: 32px;
+    font-weight: 700;
+    margin: 70px 0 24px;
+    padding-bottom: 14px;
+    border-bottom: 2px solid var(--border);
+  }
+  h2::before {
+    content: '§';
+    color: var(--accent);
+    margin-right: 14px;
+    font-weight: 400;
+  }
+  h3 {
+    font-family: var(--serif);
+    font-size: 22px;
+    font-weight: 600;
+    margin: 36px 0 16px;
+    color: var(--accent-2);
+  }
+  h4 {
+    font-size: 17px;
+    font-weight: 600;
+    margin: 24px 0 12px;
+    color: var(--text);
+  }
+  p { margin-bottom: 16px; }
+  strong { color: var(--accent-2); font-weight: 600; }
+  em { color: var(--accent); font-style: normal; font-family: var(--mono); font-size: 0.95em; }
+  ul, ol { margin: 16px 0 16px 24px; }
+  li { margin-bottom: 8px; }
+
+  .term-card {
+    background: var(--bg-soft);
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--accent);
+    border-radius: 6px;
+    padding: 20px 24px;
+    margin: 24px 0;
+  }
+  .term-card .term-title {
+    font-family: var(--mono);
+    font-size: 14px;
+    color: var(--accent);
+    margin-bottom: 8px;
+    font-weight: 700;
+  }
+  .term-card .term-name {
+    font-family: var(--serif);
+    font-size: 20px;
+    font-weight: 700;
+    margin-bottom: 10px;
+  }
+  .term-card .term-name .en {
+    font-family: var(--mono);
+    font-size: 14px;
+    color: var(--text-dim);
+    margin-left: 10px;
+    font-weight: 400;
+  }
+
+  pre {
+    background: var(--code-bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 20px 24px;
+    overflow-x: auto;
+    margin: 20px 0;
+    font-family: var(--mono);
+    font-size: 14px;
+    line-height: 1.7;
+    position: relative;
+  }
+  pre::before {
+    content: attr(data-lang);
+    position: absolute;
+    top: 8px;
+    right: 14px;
+    font-size: 11px;
+    color: var(--text-dim);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+  pre[data-file]::after {
+    content: attr(data-file);
+    position: absolute;
+    top: 8px;
+    left: 14px;
+    font-size: 11px;
+    color: var(--accent-4);
+    letter-spacing: 0.05em;
+    font-family: var(--mono);
+  }
+  pre[data-file] { padding-top: 32px; }
+  code {
+    font-family: var(--mono);
+    font-size: 0.92em;
+    color: var(--accent);
+    background: rgba(97, 218, 251, 0.1);
+    padding: 2px 6px;
+    border-radius: 3px;
+  }
+  pre code {
+    background: none;
+    padding: 0;
+    color: var(--text);
+    font-size: 14px;
+  }
+
+  .tk-comment { color: #6a737d; font-style: italic; }
+  .tk-keyword { color: #ff7b72; }
+  .tk-string  { color: #a5d6ff; }
+  .tk-func    { color: #d2a8ff; }
+  .tk-tag     { color: #7ee787; }
+  .tk-attr    { color: #79c0ff; }
+  .tk-punct   { color: #c9d1d9; }
+  .tk-num     { color: #79c0ff; }
+
+  .compare {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin: 24px 0;
+  }
+  .compare > div {
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    overflow: hidden;
+  }
+  .compare .bad { border-color: var(--accent-3); }
+  .compare .good { border-color: var(--accent-4); }
+  .compare .label {
+    padding: 10px 16px;
+    font-family: var(--mono);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+  }
+  .compare .bad .label {
+    background: rgba(239,71,111,0.15);
+    color: var(--accent-3);
+  }
+  .compare .good .label {
+    background: rgba(6,214,160,0.15);
+    color: var(--accent-4);
+  }
+  .compare pre {
+    margin: 0;
+    border: none;
+    border-radius: 0;
+    background: var(--code-bg);
+  }
+  .compare pre::before, .compare pre::after { display: none; }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 24px 0;
+    background: var(--bg-soft);
+    border-radius: 8px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+  }
+  th, td {
+    padding: 14px 20px;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+    font-size: 14px;
+  }
+  th {
+    background: var(--bg-card);
+    color: var(--accent-2);
+    font-family: var(--mono);
+    font-size: 13px;
+    letter-spacing: 0.05em;
+  }
+  tr:last-child td { border-bottom: none; }
+  td:first-child {
+    color: var(--accent);
+    font-family: var(--mono);
+    font-size: 13px;
+  }
+
+  .callout {
+    padding: 18px 24px;
+    border-radius: 8px;
+    margin: 24px 0;
+    display: flex;
+    gap: 16px;
+    align-items: flex-start;
+  }
+  .callout-icon { font-size: 24px; flex-shrink: 0; line-height: 1; }
+  .callout-body { flex: 1; }
+  .callout-title { font-weight: 700; margin-bottom: 6px; }
+  .callout.info {
+    background: rgba(97, 218, 251, 0.08);
+    border-left: 4px solid var(--accent);
+  }
+  .callout.info .callout-title { color: var(--accent); }
+  .callout.warn {
+    background: rgba(239, 71, 111, 0.08);
+    border-left: 4px solid var(--accent-3);
+  }
+  .callout.warn .callout-title { color: var(--accent-3); }
+  .callout.tip {
+    background: rgba(6, 214, 160, 0.08);
+    border-left: 4px solid var(--accent-4);
+  }
+  .callout.tip .callout-title { color: var(--accent-4); }
+  .callout.proj {
+    background: rgba(176, 142, 255, 0.08);
+    border-left: 4px solid var(--accent-5);
+  }
+  .callout.proj .callout-title { color: var(--accent-5); }
+
+  .figure {
+    background: var(--bg-soft);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 30px 20px 20px;
+    margin: 30px 0;
+    text-align: center;
+  }
+  .figure svg { max-width: 100%; height: auto; }
+  .figure-caption {
+    margin-top: 16px;
+    font-size: 13px;
+    color: var(--text-dim);
+    font-style: italic;
+  }
+  .figure-caption strong { color: var(--accent); font-style: normal; }
+
+  /* 浏览器框 */
+  .browser {
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    margin: 16px 0;
+    overflow: hidden;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+  }
+  .browser-bar {
+    background: #f0f0f0;
+    padding: 8px 14px;
+    border-bottom: 1px solid #ddd;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .browser-dots { display: flex; gap: 6px; }
+  .browser-dot {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+  }
+  .browser-dot.r { background: #ff5f57; }
+  .browser-dot.y { background: #febc2e; }
+  .browser-dot.g { background: #28c840; }
+  .browser-url {
+    flex: 1;
+    background: white;
+    padding: 4px 12px;
+    border-radius: 14px;
+    border: 1px solid #ccc;
+    font-family: var(--mono);
+    font-size: 12px;
+    color: #333;
+  }
+  .browser-url::before { content: '🔒 '; color: #888; }
+  .browser-url .url-host { color: #888; }
+  .browser-url .url-path { color: #1a73e8; font-weight: 600; }
+  .browser-body {
+    padding: 0;
+    background: white;
+    color: #222;
+    font-family: var(--sans);
+    min-height: 220px;
+  }
+  .app-layout {
+    display: grid;
+    grid-template-columns: 200px 1fr;
+    min-height: 220px;
+  }
+  .app-sidebar {
+    background: #2c3e50;
+    color: #ecf0f1;
+    padding: 16px 0;
+  }
+  .app-sidebar .menu-title {
+    padding: 0 16px 12px;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    opacity: 0.5;
+  }
+  .app-sidebar .menu-item {
+    padding: 10px 16px;
+    font-size: 13px;
+    cursor: pointer;
+    border-left: 3px solid transparent;
+  }
+  .app-sidebar .menu-item.active {
+    background: rgba(97,218,251,0.15);
+    border-left-color: #61dafb;
+    color: #61dafb;
+  }
+  .app-sidebar .menu-item:hover { background: rgba(255,255,255,0.05); }
+  .app-content {
+    padding: 18px 24px;
+    color: #222;
+  }
+  .app-content h2 {
+    margin: 0 0 12px 0;
+    border: none;
+    padding: 0;
+    font-family: var(--sans);
+    color: #222;
+    font-size: 20px;
+  }
+  .app-content h2::before { content: ''; margin: 0; }
+  .app-content p { color: #555; font-size: 14px; margin: 6px 0; }
+  .app-content .breadcrumb {
+    font-size: 12px;
+    color: #888;
+    margin-bottom: 12px;
+  }
+  .app-content .breadcrumb a { color: #1a73e8; text-decoration: none; }
+  .app-content button {
+    padding: 6px 12px;
+    background: #61dafb;
+    color: #000;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 13px;
+    margin: 4px 4px 4px 0;
+  }
+  .app-content .data-row {
+    background: #f9f9f9;
+    padding: 10px 14px;
+    border-radius: 6px;
+    margin: 6px 0;
+    border: 1px solid #eee;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 13px;
+  }
+  .app-content .data-row strong { color: #1a73e8; cursor: pointer; }
+  .app-content .badge-tag {
+    background: #e8f4fd;
+    color: #1a73e8;
+    padding: 2px 8px;
+    border-radius: 10px;
+    font-size: 11px;
+  }
+
+  .summary {
+    background: linear-gradient(135deg, rgba(97, 218, 251, 0.08), rgba(6, 214, 160, 0.08));
+    border: 1px solid var(--accent);
+    border-radius: 12px;
+    padding: 30px 32px;
+    margin: 50px 0 30px;
+  }
+  .summary h3 {
+    color: var(--accent);
+    margin-top: 0;
+    font-family: var(--serif);
+  }
+
+  .footer-nav {
+    margin-top: 60px;
+    padding-top: 30px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    color: var(--text-dim);
+    font-family: var(--mono);
+    font-size: 13px;
+  }
+
+  /* TOC */
+  .toc {
+    background: var(--bg-soft);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 20px 28px;
+    margin: 30px 0;
+  }
+  .toc h4 {
+    font-family: var(--mono);
+    color: var(--accent);
+    font-size: 12px;
+    letter-spacing: 0.2em;
+    margin-bottom: 12px;
+  }
+  .toc ol {
+    margin: 0 0 0 20px;
+    column-count: 2;
+    column-gap: 30px;
+  }
+  .toc ol li {
+    color: var(--text-dim);
+    font-size: 14px;
+    margin-bottom: 6px;
+    break-inside: avoid;
+  }
+
+  /* 路由树 */
+  .route-tree {
+    background: var(--code-bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 20px 24px;
+    font-family: var(--mono);
+    font-size: 13px;
+    line-height: 2;
+    margin: 20px 0;
+    color: var(--text);
+  }
+  .route-tree .route { color: var(--accent); }
+  .route-tree .layout { color: var(--accent-2); }
+  .route-tree .leaf { color: var(--accent-4); }
+  .route-tree .com { color: var(--text-dim); }
+  .route-tree .param { color: var(--accent-3); }
+
+  ::-webkit-scrollbar { width: 10px; height: 10px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 5px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--accent); }
+
+  @media (max-width: 720px) {
+    .container { padding: 40px 18px 80px; }
+    .compare { grid-template-columns: 1fr; }
+    .toc ol { column-count: 1; }
+    .meta-bar { gap: 16px; font-size: 12px; }
+    .app-layout { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+
+  <!-- ===================== HERO ===================== -->
+  <section class="hero">
+    <span class="chapter-tag">CHAPTER · 08</span>
+    <h1>React Router <span class="accent">路由</span></h1>
+    <p class="subtitle">
+      让你的带宽平台从单一页面升级为完整的多页应用——首页、电路列表、电路详情、站点管理、告警中心，所有页面流畅切换。
+    </p>
+    <div class="meta-bar">
+      <span>📖 阅读时长：<strong>约 50 分钟</strong></span>
+      <span>🎯 难度：<strong>⭐⭐⭐</strong></span>
+      <span>🏗 实战：<strong>带宽平台多页架构</strong></span>
+    </div>
+
+    <div class="badge-row">
+      <span class="badge"><span class="badge-key">React Router</span><span class="badge-val">v7.14.2</span></span>
+      <span class="badge"><span class="badge-key">导入路径</span><span class="badge-val">react-router</span></span>
+      <span class="badge"><span class="badge-key">模式</span><span class="badge-val">Declarative</span></span>
+    </div>
+  </section>
+
+  <div class="toc">
+    <h4>📋 本章导航</h4>
+    <ol>
+      <li>SPA vs MPA：为什么需要前端路由</li>
+      <li>React Router v7 简介</li>
+      <li>安装与基础路由</li>
+      <li>Link 与 NavLink：声明式跳转</li>
+      <li>路由参数（动态路由）</li>
+      <li>查询参数（Query String）</li>
+      <li>嵌套路由 + Layout 模式</li>
+      <li>编程式导航：useNavigate</li>
+      <li>404 页面与路由匹配</li>
+      <li>路由守卫：登录验证</li>
+      <li>实战:带宽平台完整路由架构</li>
+    </ol>
+  </div>
+
+  <!-- ===================== 1. SPA vs MPA ===================== -->
+  <h2>1. SPA vs MPA：为什么需要前端路由</h2>
+
+  <p>
+    在讲 React Router 之前，先理解一个核心概念——<strong>单页应用（SPA）</strong>。
+  </p>
+
+  <h3>1.1 传统多页应用（MPA）</h3>
+
+  <p>
+    你用 Django 的 <em>render(request, 'circuits.html')</em> 写过传统页面。每次用户点链接，浏览器都向后端请求一个完整的 HTML，<strong>整个页面被替换</strong>。
+  </p>
+
+  <h3>1.2 单页应用（SPA）</h3>
+
+  <div class="term-card">
+    <div class="term-title">📘 专业术语</div>
+    <div class="term-name">单页应用<span class="en">Single Page Application · SPA</span></div>
+    <p>
+      整个网站只有<strong>一个 HTML 文件</strong>。所有"页面切换"都是 JavaScript 在浏览器中<strong>动态替换内容</strong>，无需向服务器请求新页面。<br><br>
+      你的 Vite 项目本质上就是 SPA——还记得 <em>index.html</em> 里只有一个 <em>&lt;div id="root"&gt;</em> 吗？所有内容都是 React 渲染进去的。
+    </p>
+  </div>
+
+  <div class="figure">
+    <svg viewBox="0 0 800 320" xmlns="http://www.w3.org/2000/svg">
+      <text x="400" y="28" text-anchor="middle" fill="#e6edf3" font-family="Noto Serif SC" font-size="17" font-weight="700">MPA vs SPA 切换页面对比</text>
+
+      <!-- MPA -->
+      <rect x="40" y="60" width="340" height="220" rx="10" fill="rgba(239,71,111,0.05)" stroke="#ef476f" stroke-width="2"/>
+      <text x="210" y="85" text-anchor="middle" fill="#ef476f" font-family="JetBrains Mono" font-size="12" font-weight="700">传统 MPA（Django 模板）</text>
+
+      <rect x="65" y="105" width="290" height="32" rx="4" fill="#1c2128" stroke="#30363d"/>
+      <text x="210" y="125" text-anchor="middle" fill="#e6edf3" font-family="Noto Sans SC" font-size="12">点击链接</text>
+
+      <path d="M 210 137 L 210 152" stroke="#ef476f" stroke-width="2" marker-end="url(#a8r)"/>
+
+      <rect x="65" y="155" width="290" height="32" rx="4" fill="#1c2128" stroke="#30363d"/>
+      <text x="210" y="175" text-anchor="middle" fill="#ef476f" font-family="Noto Sans SC" font-size="12" font-weight="700">浏览器请求新 HTML</text>
+
+      <path d="M 210 187 L 210 202" stroke="#ef476f" stroke-width="2" marker-end="url(#a8r)"/>
+
+      <rect x="65" y="205" width="290" height="32" rx="4" fill="#1c2128" stroke="#30363d"/>
+      <text x="210" y="225" text-anchor="middle" fill="#ef476f" font-family="Noto Sans SC" font-size="12" font-weight="700">页面整体白屏闪烁</text>
+
+      <text x="210" y="262" text-anchor="middle" fill="#8b949e" font-family="Noto Sans SC" font-size="11">慢、用户体验差</text>
+
+      <!-- SPA -->
+      <rect x="420" y="60" width="340" height="220" rx="10" fill="rgba(6,214,160,0.05)" stroke="#06d6a0" stroke-width="2"/>
+      <text x="590" y="85" text-anchor="middle" fill="#06d6a0" font-family="JetBrains Mono" font-size="12" font-weight="700">现代 SPA（React Router）</text>
+
+      <rect x="445" y="105" width="290" height="32" rx="4" fill="#1c2128" stroke="#30363d"/>
+      <text x="590" y="125" text-anchor="middle" fill="#e6edf3" font-family="Noto Sans SC" font-size="12">点击链接</text>
+
+      <path d="M 590 137 L 590 152" stroke="#06d6a0" stroke-width="2" marker-end="url(#a8g)"/>
+
+      <rect x="445" y="155" width="290" height="32" rx="4" fill="#1c2128" stroke="#30363d"/>
+      <text x="590" y="175" text-anchor="middle" fill="#06d6a0" font-family="Noto Sans SC" font-size="12" font-weight="700">JS 拦截，更新 URL</text>
+
+      <path d="M 590 187 L 590 202" stroke="#06d6a0" stroke-width="2" marker-end="url(#a8g)"/>
+
+      <rect x="445" y="205" width="290" height="32" rx="4" fill="#1c2128" stroke="#30363d"/>
+      <text x="590" y="225" text-anchor="middle" fill="#06d6a0" font-family="Noto Sans SC" font-size="12" font-weight="700">React 渲染对应组件</text>
+
+      <text x="590" y="262" text-anchor="middle" fill="#8b949e" font-family="Noto Sans SC" font-size="11">快、流畅、像桌面应用</text>
+
+      <defs>
+        <marker id="a8r" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+          <polygon points="0 0, 10 3, 0 6" fill="#ef476f"/>
+        </marker>
+        <marker id="a8g" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+          <polygon points="0 0, 10 3, 0 6" fill="#06d6a0"/>
+        </marker>
+      </defs>
+    </svg>
+    <div class="figure-caption">图 8-1 · <strong>MPA vs SPA</strong>：SPA 在浏览器内"假装"切换页面</div>
+  </div>
+
+  <h3>1.3 前端路由的本质</h3>
+
+  <div class="term-card">
+    <div class="term-title">📘 专业术语</div>
+    <div class="term-name">前端路由<span class="en">Client-side Routing</span></div>
+    <p>
+      浏览器通过 <em>history.pushState()</em> API 修改 URL（不向服务器发请求），JavaScript 监听 URL 变化，<strong>根据当前 URL 渲染不同的 React 组件</strong>。<br><br>
+      <strong>本质</strong>：URL → 组件 的映射，像 Django 的 <em>urlpatterns</em>，但执行在浏览器端。
+    </p>
+  </div>
+
+  <div class="callout info">
+    <div class="callout-icon">🐍</div>
+    <div class="callout-body">
+      <div class="callout-title">Django 类比</div>
+      Django 的 <em>urls.py</em>：<br>
+      <em>path('circuits/', views.circuit_list)</em>  → 服务器端，每次请求都走<br><br>
+      React Router：<br>
+      <em>&lt;Route path="/circuits" element={&lt;CircuitList /&gt;}</em>  → 浏览器端，URL 变化时直接渲染
+    </div>
+  </div>
+
+  <!-- ===================== 2. 简介 ===================== -->
+  <h2>2. React Router v7 简介</h2>
+
+  <p>
+    React Router 是 React 生态中最主流的路由库（在 npm 上每月 3.6 亿次下载，是 React 官方推荐的路由方案）。
+  </p>
+
+  <h3>2.1 v7 重要变化</h3>
+
+  <div class="callout warn">
+    <div class="callout-icon">⚠️</div>
+    <div class="callout-body">
+      <div class="callout-title">v7 不再用 react-router-dom</div>
+      在 v7 版本中，<em>react-router-dom</em> 包已经被合并。所有导入都从 <em>react-router</em> 直接来：<br>
+      ❌ 旧：<em>import { Link } from 'react-router-dom'</em><br>
+      ✅ 新：<em>import { Link } from 'react-router'</em><br><br>
+      网上 v6 教程的 <em>react-router-dom</em> 写法仍然能用（v7 兼容），但新项目应该用新写法。
+    </div>
+  </div>
+
+  <h3>2.2 三种使用模式</h3>
+
+  <table>
+    <thead>
+      <tr>
+        <th>模式</th>
+        <th>说明</th>
+        <th>本章选择</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>Declarative（声明式）</td>
+        <td>JSX 中写 <em>&lt;Routes&gt;&lt;Route /&gt;</em>，最简单</td>
+        <td>✅ 入门首选</td>
+      </tr>
+      <tr>
+        <td>Data Mode（数据模式）</td>
+        <td>用 <em>createBrowserRouter</em>，支持 loader/action</td>
+        <td>大型项目可选</td>
+      </tr>
+      <tr>
+        <td>Framework Mode（框架模式）</td>
+        <td>类似 Next.js / Remix，文件即路由</td>
+        <td>全栈应用</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <p>
+    <strong>本章学声明式（Declarative）模式</strong>——它最直观，与你前面学的 React 风格一致。后续如果项目需要 SSR/loader 等高级功能，再升级到 Data Mode 也很容易。
+  </p>
+
+  <!-- ===================== 3. 安装与基础 ===================== -->
+  <h2>3. 安装与基础路由</h2>
+
+  <h3>3.1 安装</h3>
+
+<pre data-lang="bash"><code>npm install react-router
+</code></pre>
+
+  <h3>3.2 第一个路由</h3>
+
+  <p>
+    搭建一个最简单的两页应用：首页 + 关于页。
+  </p>
+
+<pre data-lang="JSX" data-file="src/main.jsx"><code><span class="tk-keyword">import</span> { createRoot } <span class="tk-keyword">from</span> <span class="tk-string">'react-dom/client'</span>;
+<span class="tk-keyword">import</span> { BrowserRouter } <span class="tk-keyword">from</span> <span class="tk-string">'react-router'</span>;
+<span class="tk-keyword">import</span> App <span class="tk-keyword">from</span> <span class="tk-string">'./App'</span>;
+
+<span class="tk-func">createRoot</span>(document.<span class="tk-func">getElementById</span>(<span class="tk-string">'root'</span>)).<span class="tk-func">render</span>(
+  <span class="tk-comment">{/* 用 BrowserRouter 包裹整个应用 */}</span>
+  <span class="tk-tag">&lt;BrowserRouter&gt;</span>
+    <span class="tk-tag">&lt;App</span> <span class="tk-tag">/&gt;</span>
+  <span class="tk-tag">&lt;/BrowserRouter&gt;</span>
+);
+</code></pre>
+
+<pre data-lang="JSX" data-file="src/App.jsx"><code><span class="tk-keyword">import</span> { Routes, Route, Link } <span class="tk-keyword">from</span> <span class="tk-string">'react-router'</span>;
+
+<span class="tk-comment">// 两个简单的页面组件</span>
+<span class="tk-keyword">function</span> <span class="tk-func">Home</span>() {
+  <span class="tk-keyword">return</span> <span class="tk-tag">&lt;h1&gt;</span>🏠 带宽运营首页<span class="tk-tag">&lt;/h1&gt;</span>;
+}
+
+<span class="tk-keyword">function</span> <span class="tk-func">About</span>() {
+  <span class="tk-keyword">return</span> <span class="tk-tag">&lt;h1&gt;</span>📖 关于平台<span class="tk-tag">&lt;/h1&gt;</span>;
+}
+
+<span class="tk-keyword">function</span> <span class="tk-func">App</span>() {
+  <span class="tk-keyword">return</span> (
+    <span class="tk-tag">&lt;div&gt;</span>
+      <span class="tk-comment">{/* 导航栏 */}</span>
+      <span class="tk-tag">&lt;nav&gt;</span>
+        <span class="tk-tag">&lt;Link</span> <span class="tk-attr">to</span>=<span class="tk-string">"/"</span><span class="tk-tag">&gt;</span>首页<span class="tk-tag">&lt;/Link&gt;</span> | 
+        <span class="tk-tag">&lt;Link</span> <span class="tk-attr">to</span>=<span class="tk-string">"/about"</span><span class="tk-tag">&gt;</span>关于<span class="tk-tag">&lt;/Link&gt;</span>
+      <span class="tk-tag">&lt;/nav&gt;</span>
+
+      <span class="tk-comment">{/* 路由配置：URL 与组件的映射 */}</span>
+      <span class="tk-tag">&lt;Routes&gt;</span>
+        <span class="tk-tag">&lt;Route</span> <span class="tk-attr">path</span>=<span class="tk-string">"/"</span> <span class="tk-attr">element</span>={<span class="tk-tag">&lt;Home</span> <span class="tk-tag">/&gt;</span>} <span class="tk-tag">/&gt;</span>
+        <span class="tk-tag">&lt;Route</span> <span class="tk-attr">path</span>=<span class="tk-string">"/about"</span> <span class="tk-attr">element</span>={<span class="tk-tag">&lt;About</span> <span class="tk-tag">/&gt;</span>} <span class="tk-tag">/&gt;</span>
+      <span class="tk-tag">&lt;/Routes&gt;</span>
+    <span class="tk-tag">&lt;/div&gt;</span>
+  );
+}
+</code></pre>
+
+  <h3>3.3 三个核心组件</h3>
+
+  <table>
+    <thead>
+      <tr>
+        <th>组件</th>
+        <th>作用</th>
+        <th>放置位置</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>BrowserRouter</td>
+        <td>启用前端路由（全局只需一个）</td>
+        <td>main.jsx 顶层</td>
+      </tr>
+      <tr>
+        <td>Routes</td>
+        <td>路由组的容器</td>
+        <td>App.jsx 中</td>
+      </tr>
+      <tr>
+        <td>Route</td>
+        <td>单个路由规则：path → element</td>
+        <td>Routes 内</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h3>3.4 路由匹配的工作原理</h3>
+
+  <div class="figure">
+    <svg viewBox="0 0 800 280" xmlns="http://www.w3.org/2000/svg">
+      <text x="400" y="28" text-anchor="middle" fill="#e6edf3" font-family="Noto Serif SC" font-size="17" font-weight="700">路由如何匹配 URL 并渲染组件</text>
+
+      <!-- URL bar -->
+      <rect x="100" y="60" width="600" height="44" rx="22" fill="white" stroke="#ccc"/>
+      <text x="120" y="86" fill="#888" font-family="JetBrains Mono" font-size="12">https://app.com</text>
+      <text x="240" y="86" fill="#1a73e8" font-family="JetBrains Mono" font-size="13" font-weight="700">/circuits</text>
+      <text x="350" y="86" fill="#888" font-family="JetBrains Mono" font-size="11">← 用户访问的 URL</text>
+
+      <path d="M 400 110 L 400 130" stroke="#61dafb" stroke-width="2" marker-end="url(#a8b)"/>
+
+      <!-- Routes -->
+      <rect x="240" y="135" width="320" height="120" rx="8" fill="#1c2128" stroke="#61dafb" stroke-width="2"/>
+      <text x="400" y="158" text-anchor="middle" fill="#61dafb" font-family="JetBrains Mono" font-size="11" font-weight="700">&lt;Routes&gt;</text>
+
+      <text x="260" y="180" fill="#7ee787" font-family="JetBrains Mono" font-size="11">  &lt;Route path="/" .../&gt;</text>
+      <text x="560" y="180" text-anchor="end" fill="#8b949e" font-family="JetBrains Mono" font-size="10">不匹配</text>
+
+      <text x="260" y="200" fill="#7ee787" font-family="JetBrains Mono" font-size="11">  &lt;Route path="/circuits" .../&gt;</text>
+      <text x="560" y="200" text-anchor="end" fill="#06d6a0" font-family="JetBrains Mono" font-size="10" font-weight="700">✓ 匹配！</text>
+
+      <text x="260" y="220" fill="#7ee787" font-family="JetBrains Mono" font-size="11">  &lt;Route path="/sites" .../&gt;</text>
+      <text x="560" y="220" text-anchor="end" fill="#8b949e" font-family="JetBrains Mono" font-size="10">不匹配</text>
+
+      <text x="400" y="245" text-anchor="middle" fill="#06d6a0" font-family="JetBrains Mono" font-size="11">→ 渲染 &lt;CircuitList /&gt;</text>
+
+      <defs>
+        <marker id="a8b" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+          <polygon points="0 0, 10 3, 0 6" fill="#61dafb"/>
+        </marker>
+      </defs>
+    </svg>
+    <div class="figure-caption">图 8-2 · <strong>路由匹配过程</strong>：URL 变化时，Routes 找到第一个匹配的 Route 并渲染</div>
+  </div>
+
+  <!-- ===================== 4. Link & NavLink ===================== -->
+  <h2>4. Link 与 NavLink：声明式跳转</h2>
+
+  <h3>4.1 永远不要用 &lt;a&gt; 做内部跳转</h3>
+
+  <div class="compare">
+    <div class="bad">
+      <div class="label">❌ 错误：原生 a 标签</div>
+<pre><code><span class="tk-tag">&lt;a</span> <span class="tk-attr">href</span>=<span class="tk-string">"/circuits"</span><span class="tk-tag">&gt;</span>电路列表<span class="tk-tag">&lt;/a&gt;</span>
+
+<span class="tk-comment">// 后果：浏览器整体刷新</span>
+<span class="tk-comment">// 你的 React state、Zustand store</span>
+<span class="tk-comment">// 全部丢失！</span></code></pre>
+    </div>
+    <div class="good">
+      <div class="label">✅ 正确：Link 组件</div>
+<pre><code><span class="tk-tag">&lt;Link</span> <span class="tk-attr">to</span>=<span class="tk-string">"/circuits"</span><span class="tk-tag">&gt;</span>电路列表<span class="tk-tag">&lt;/Link&gt;</span>
+
+<span class="tk-comment">// React Router 拦截点击</span>
+<span class="tk-comment">// 只更新 URL + 渲染对应组件</span>
+<span class="tk-comment">// 状态保持完整</span></code></pre>
+    </div>
+  </div>
+
+  <h3>4.2 Link 的常用属性</h3>
+
+<pre data-lang="JSX"><code><span class="tk-comment">// 基础跳转</span>
+<span class="tk-tag">&lt;Link</span> <span class="tk-attr">to</span>=<span class="tk-string">"/circuits"</span><span class="tk-tag">&gt;</span>电路列表<span class="tk-tag">&lt;/Link&gt;</span>
+
+<span class="tk-comment">// 跳转到带参数的 URL</span>
+<span class="tk-tag">&lt;Link</span> <span class="tk-attr">to</span>=<span class="tk-string">"/circuits/123"</span><span class="tk-tag">&gt;</span>查看电路 #123<span class="tk-tag">&lt;/Link&gt;</span>
+
+<span class="tk-comment">// 在新标签打开</span>
+<span class="tk-tag">&lt;Link</span> <span class="tk-attr">to</span>=<span class="tk-string">"/help"</span> <span class="tk-attr">target</span>=<span class="tk-string">"_blank"</span><span class="tk-tag">&gt;</span>帮助文档<span class="tk-tag">&lt;/Link&gt;</span>
+
+<span class="tk-comment">// 替换历史记录（不能后退）</span>
+<span class="tk-tag">&lt;Link</span> <span class="tk-attr">to</span>=<span class="tk-string">"/login"</span> <span class="tk-attr">replace</span><span class="tk-tag">&gt;</span>登录<span class="tk-tag">&lt;/Link&gt;</span>
+
+<span class="tk-comment">// 传递 state 给目标页面（不显示在 URL 上）</span>
+<span class="tk-tag">&lt;Link</span> <span class="tk-attr">to</span>=<span class="tk-string">"/circuits"</span> <span class="tk-attr">state</span>={{ from: <span class="tk-string">'dashboard'</span> }}<span class="tk-tag">&gt;</span>
+  电路列表
+<span class="tk-tag">&lt;/Link&gt;</span>
+</code></pre>
+
+  <h3>4.3 NavLink：自动高亮当前页</h3>
+
+  <p>
+    导航菜单需要高亮"当前所在页面"。<em>NavLink</em> 自动判断是否匹配当前 URL：
+  </p>
+
+<pre data-lang="JSX"><code><span class="tk-keyword">import</span> { NavLink } <span class="tk-keyword">from</span> <span class="tk-string">'react-router'</span>;
+
+<span class="tk-comment">// 方式一：传字符串 className（基本用法）</span>
+<span class="tk-tag">&lt;NavLink</span> <span class="tk-attr">to</span>=<span class="tk-string">"/circuits"</span> <span class="tk-attr">className</span>=<span class="tk-string">"menu-item"</span><span class="tk-tag">&gt;</span>
+  电路列表
+<span class="tk-tag">&lt;/NavLink&gt;</span>
+<span class="tk-comment">// 当前页时自动添加 "active" 类</span>
+
+<span class="tk-comment">// 方式二：传函数，根据是否激活返回不同 className（推荐）</span>
+<span class="tk-tag">&lt;NavLink</span>
+  <span class="tk-attr">to</span>=<span class="tk-string">"/circuits"</span>
+  <span class="tk-attr">className</span>={({ isActive }) =&gt;
+    isActive ? <span class="tk-string">'menu-item active'</span> : <span class="tk-string">'menu-item'</span>
+  }
+<span class="tk-tag">&gt;</span>
+  电路列表
+<span class="tk-tag">&lt;/NavLink&gt;</span>
+
+<span class="tk-comment">// 方式三：style 同样支持函数</span>
+<span class="tk-tag">&lt;NavLink</span>
+  <span class="tk-attr">to</span>=<span class="tk-string">"/circuits"</span>
+  <span class="tk-attr">style</span>={({ isActive }) =&gt; ({
+    color: isActive ? <span class="tk-string">'#61dafb'</span> : <span class="tk-string">'#ccc'</span>,
+    fontWeight: isActive ? <span class="tk-num">700</span> : <span class="tk-num">400</span>,
+  })}
+<span class="tk-tag">&gt;</span>
+  电路列表
+<span class="tk-tag">&lt;/NavLink&gt;</span>
+</code></pre>
+
+  <p>渲染效果（注意"电路列表"被高亮）：</p>
+
+  <div class="browser">
+    <div class="browser-bar">
+      <div class="browser-dots">
+        <div class="browser-dot r"></div>
+        <div class="browser-dot y"></div>
+        <div class="browser-dot g"></div>
+      </div>
+      <div class="browser-url"><span class="url-host">localhost:5173</span><span class="url-path">/circuits</span></div>
+    </div>
+    <div class="browser-body">
+      <div class="app-layout">
+        <div class="app-sidebar">
+          <div class="menu-title">导航菜单</div>
+          <div class="menu-item">📊 首页</div>
+          <div class="menu-item active">🔌 电路列表</div>
+          <div class="menu-item">📍 站点管理</div>
+          <div class="menu-item">🚨 告警中心</div>
+        </div>
+        <div class="app-content">
+          <h2>电路列表</h2>
+          <p>共 5 条电路</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== 5. 路由参数 ===================== -->
+  <h2>5. 路由参数（动态路由）</h2>
+
+  <p>
+    场景：用户点击"BJ-SH-001"，跳转到这条电路的详情页。URL 应该是 <em>/circuits/1</em>，<strong>1 就是动态参数</strong>。
+  </p>
+
+  <h3>5.1 定义带参数的路由</h3>
+
+<pre data-lang="JSX"><code><span class="tk-tag">&lt;Routes&gt;</span>
+  <span class="tk-comment">{/* :id 是路由参数（注意冒号） */}</span>
+  <span class="tk-tag">&lt;Route</span> <span class="tk-attr">path</span>=<span class="tk-string">"/circuits/:id"</span> <span class="tk-attr">element</span>={<span class="tk-tag">&lt;CircuitDetail</span> <span class="tk-tag">/&gt;</span>} <span class="tk-tag">/&gt;</span>
+<span class="tk-tag">&lt;/Routes&gt;</span>
+
+<span class="tk-comment">// 这条路由能匹配：</span>
+<span class="tk-comment">//   /circuits/1</span>
+<span class="tk-comment">//   /circuits/2</span>
+<span class="tk-comment">//   /circuits/abc-123</span>
+</code></pre>
+
+  <h3>5.2 在组件中读取参数：useParams</h3>
+
+<pre data-lang="JSX" data-file="src/pages/CircuitDetail.jsx"><code><span class="tk-keyword">import</span> { useParams } <span class="tk-keyword">from</span> <span class="tk-string">'react-router'</span>;
+<span class="tk-keyword">import</span> { useEffect, useState } <span class="tk-keyword">from</span> <span class="tk-string">'react'</span>;
+
+<span class="tk-keyword">function</span> <span class="tk-func">CircuitDetail</span>() {
+  <span class="tk-comment">// useParams 返回 URL 中所有参数的对象</span>
+  <span class="tk-keyword">const</span> { id } = <span class="tk-func">useParams</span>();
+  <span class="tk-comment">// 注意：id 是字符串类型，需要时手动转换</span>
+
+  <span class="tk-keyword">const</span> [circuit, setCircuit] = <span class="tk-func">useState</span>(<span class="tk-keyword">null</span>);
+
+  <span class="tk-func">useEffect</span>(() =&gt; {
+    <span class="tk-comment">// 根据 id 拉取数据</span>
+    <span class="tk-func">fetch</span>(<span class="tk-string">`/api/circuits/</span>${id}<span class="tk-string">/`</span>)
+      .<span class="tk-func">then</span>(r =&gt; r.<span class="tk-func">json</span>())
+      .<span class="tk-func">then</span>(setCircuit);
+  }, [id]);  <span class="tk-comment">// id 变化时重新拉</span>
+
+  <span class="tk-keyword">if</span> (!circuit) <span class="tk-keyword">return</span> <span class="tk-tag">&lt;p&gt;</span>加载中...<span class="tk-tag">&lt;/p&gt;</span>;
+
+  <span class="tk-keyword">return</span> (
+    <span class="tk-tag">&lt;div&gt;</span>
+      <span class="tk-tag">&lt;h2&gt;</span>电路 #{id}：{circuit.name}<span class="tk-tag">&lt;/h2&gt;</span>
+      <span class="tk-tag">&lt;p&gt;</span>带宽规格：{circuit.bandwidth} Mbps<span class="tk-tag">&lt;/p&gt;</span>
+      <span class="tk-tag">&lt;p&gt;</span>已用：{circuit.used} Mbps<span class="tk-tag">&lt;/p&gt;</span>
+    <span class="tk-tag">&lt;/div&gt;</span>
+  );
+}
+</code></pre>
+
+  <h3>5.3 多个参数</h3>
+
+<pre data-lang="JSX"><code><span class="tk-comment">// 支持任意数量的参数</span>
+<span class="tk-tag">&lt;Route</span>
+  <span class="tk-attr">path</span>=<span class="tk-string">"/sites/:siteId/circuits/:circuitId"</span>
+  <span class="tk-attr">element</span>={<span class="tk-tag">&lt;SiteCircuitDetail</span> <span class="tk-tag">/&gt;</span>}
+<span class="tk-tag">/&gt;</span>
+
+<span class="tk-comment">// 在组件中</span>
+<span class="tk-keyword">function</span> <span class="tk-func">SiteCircuitDetail</span>() {
+  <span class="tk-keyword">const</span> { siteId, circuitId } = <span class="tk-func">useParams</span>();
+  <span class="tk-comment">// /sites/5/circuits/123 → siteId="5", circuitId="123"</span>
+}
+</code></pre>
+
+  <!-- ===================== 6. 查询参数 ===================== -->
+  <h2>6. 查询参数（Query String）</h2>
+
+  <p>
+    场景：URL 是 <em>/circuits?type=MSTP&amp;status=warning&amp;page=2</em>，问号后面的就是<strong>查询参数</strong>。它们用于"过滤、排序、分页"等不影响页面身份的参数。
+  </p>
+
+  <h3>6.1 路径参数 vs 查询参数的区别</h3>
+
+  <table>
+    <thead>
+      <tr>
+        <th>类型</th>
+        <th>位置</th>
+        <th>作用</th>
+        <th>示例</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>路径参数</td>
+        <td>URL 路径中</td>
+        <td>标识资源（必需）</td>
+        <td><em>/circuits/<strong>1</strong></em></td>
+      </tr>
+      <tr>
+        <td>查询参数</td>
+        <td>URL 问号后</td>
+        <td>修饰资源（可选）</td>
+        <td><em>/circuits?type=MSTP</em></td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h3>6.2 useSearchParams</h3>
+
+<pre data-lang="JSX"><code><span class="tk-keyword">import</span> { useSearchParams } <span class="tk-keyword">from</span> <span class="tk-string">'react-router'</span>;
+
+<span class="tk-keyword">function</span> <span class="tk-func">CircuitListPage</span>() {
+  <span class="tk-comment">// 类似 useState：返回 [当前值, 设置函数]</span>
+  <span class="tk-keyword">const</span> [searchParams, setSearchParams] = <span class="tk-func">useSearchParams</span>();
+
+  <span class="tk-comment">// 读取参数（默认值）</span>
+  <span class="tk-keyword">const</span> type = searchParams.<span class="tk-func">get</span>(<span class="tk-string">'type'</span>) || <span class="tk-string">'all'</span>;
+  <span class="tk-keyword">const</span> page = <span class="tk-func">parseInt</span>(searchParams.<span class="tk-func">get</span>(<span class="tk-string">'page'</span>) || <span class="tk-string">'1'</span>);
+
+  <span class="tk-comment">// 修改参数（URL 自动更新）</span>
+  <span class="tk-keyword">const</span> <span class="tk-func">handleTypeChange</span> = (newType) =&gt; {
+    <span class="tk-comment">// 注意：要传完整的参数对象</span>
+    <span class="tk-func">setSearchParams</span>({ type: newType, page: <span class="tk-string">'1'</span> });
+  };
+
+  <span class="tk-keyword">return</span> (
+    <span class="tk-tag">&lt;div&gt;</span>
+      <span class="tk-tag">&lt;select</span>
+        <span class="tk-attr">value</span>={type}
+        <span class="tk-attr">onChange</span>={(e) =&gt; <span class="tk-func">handleTypeChange</span>(e.target.value)}
+      <span class="tk-tag">&gt;</span>
+        <span class="tk-tag">&lt;option</span> <span class="tk-attr">value</span>=<span class="tk-string">"all"</span><span class="tk-tag">&gt;</span>全部<span class="tk-tag">&lt;/option&gt;</span>
+        <span class="tk-tag">&lt;option</span> <span class="tk-attr">value</span>=<span class="tk-string">"MSTP"</span><span class="tk-tag">&gt;</span>MSTP<span class="tk-tag">&lt;/option&gt;</span>
+        <span class="tk-tag">&lt;option</span> <span class="tk-attr">value</span>=<span class="tk-string">"Internet"</span><span class="tk-tag">&gt;</span>Internet<span class="tk-tag">&lt;/option&gt;</span>
+      <span class="tk-tag">&lt;/select&gt;</span>
+      <span class="tk-tag">&lt;p&gt;</span>当前类型: {type}, 第 {page} 页<span class="tk-tag">&lt;/p&gt;</span>
+    <span class="tk-tag">&lt;/div&gt;</span>
+  );
+}
+</code></pre>
+
+  <div class="callout tip">
+    <div class="callout-icon">💡</div>
+    <div class="callout-body">
+      <div class="callout-title">为什么不用 useState？</div>
+      把过滤条件放在 URL 中有一个巨大优势：<strong>用户可以分享链接、刷新页面后状态保留、用浏览器后退恢复</strong>。<br><br>
+      "在筛选了 MSTP 类型电路第 3 页"的状态，可以发给同事一个链接：<em>...?type=MSTP&page=3</em>。这是 useState 做不到的。
+    </div>
+  </div>
+
+  <!-- ===================== 7. 嵌套路由 ===================== -->
+  <h2>7. 嵌套路由 + Layout 模式</h2>
+
+  <p>
+    真实应用都有<strong>共享布局</strong>——头部、侧边栏、底部在所有页面都一样，只有中间内容区变化。这正是嵌套路由的用武之地。
+  </p>
+
+  <h3>7.1 不使用嵌套路由的痛点</h3>
+
+  <div class="compare">
+    <div class="bad">
+      <div class="label">❌ 每个页面手动拼布局</div>
+<pre><code><span class="tk-keyword">function</span> <span class="tk-func">CircuitsPage</span>() {
+  <span class="tk-keyword">return</span> (
+    <span class="tk-tag">&lt;&gt;</span>
+      <span class="tk-tag">&lt;Header</span> <span class="tk-tag">/&gt;</span>
+      <span class="tk-tag">&lt;Sidebar</span> <span class="tk-tag">/&gt;</span>
+      <span class="tk-tag">&lt;CircuitList</span> <span class="tk-tag">/&gt;</span>
+      <span class="tk-tag">&lt;Footer</span> <span class="tk-tag">/&gt;</span>
+    <span class="tk-tag">&lt;/&gt;</span>
+  );
+}
+
+<span class="tk-keyword">function</span> <span class="tk-func">SitesPage</span>() {
+  <span class="tk-keyword">return</span> (
+    <span class="tk-tag">&lt;&gt;</span>
+      <span class="tk-tag">&lt;Header</span> <span class="tk-tag">/&gt;</span>
+      <span class="tk-tag">&lt;Sidebar</span> <span class="tk-tag">/&gt;</span>
+      <span class="tk-tag">&lt;SiteList</span> <span class="tk-tag">/&gt;</span>
+      <span class="tk-tag">&lt;Footer</span> <span class="tk-tag">/&gt;</span>
+    <span class="tk-tag">&lt;/&gt;</span>
+  );
+}</code></pre>
+    </div>
+    <div class="good">
+      <div class="label">✅ Layout 组件 + Outlet</div>
+<pre><code><span class="tk-keyword">function</span> <span class="tk-func">Layout</span>() {
+  <span class="tk-keyword">return</span> (
+    <span class="tk-tag">&lt;&gt;</span>
+      <span class="tk-tag">&lt;Header</span> <span class="tk-tag">/&gt;</span>
+      <span class="tk-tag">&lt;Sidebar</span> <span class="tk-tag">/&gt;</span>
+      <span class="tk-tag">&lt;Outlet</span> <span class="tk-tag">/&gt;</span>  <span class="tk-comment">{/* 子路由插槽 */}</span>
+      <span class="tk-tag">&lt;Footer</span> <span class="tk-tag">/&gt;</span>
+    <span class="tk-tag">&lt;/&gt;</span>
+  );
+}
+
+<span class="tk-comment">// 各页面只关心自己的内容</span>
+<span class="tk-keyword">function</span> <span class="tk-func">CircuitsPage</span>() {
+  <span class="tk-keyword">return</span> <span class="tk-tag">&lt;CircuitList</span> <span class="tk-tag">/&gt;</span>;
+}</code></pre>
+    </div>
+  </div>
+
+  <h3>7.2 Outlet 的作用</h3>
+
+  <div class="term-card">
+    <div class="term-title">📘 专业术语</div>
+    <div class="term-name">Outlet 出口<span class="en">子路由插槽</span></div>
+    <p>
+      <em>&lt;Outlet /&gt;</em> 是父路由组件中的"<strong>占位符</strong>"——React Router 会把当前匹配的子路由组件渲染到这里。<br><br>
+      <strong>类比 Django</strong>：很像 Django 模板继承中的 <em>{% block content %}</em>，子模板填充 block，子路由组件填充 Outlet。
+    </p>
+  </div>
+
+  <h3>7.3 嵌套路由的写法</h3>
+
+<pre data-lang="JSX" data-file="src/App.jsx"><code><span class="tk-keyword">import</span> { Routes, Route } <span class="tk-keyword">from</span> <span class="tk-string">'react-router'</span>;
+<span class="tk-keyword">import</span> Layout <span class="tk-keyword">from</span> <span class="tk-string">'./layouts/Layout'</span>;
+<span class="tk-keyword">import</span> Home <span class="tk-keyword">from</span> <span class="tk-string">'./pages/Home'</span>;
+<span class="tk-keyword">import</span> CircuitList <span class="tk-keyword">from</span> <span class="tk-string">'./pages/CircuitList'</span>;
+<span class="tk-keyword">import</span> CircuitDetail <span class="tk-keyword">from</span> <span class="tk-string">'./pages/CircuitDetail'</span>;
+<span class="tk-keyword">import</span> SiteList <span class="tk-keyword">from</span> <span class="tk-string">'./pages/SiteList'</span>;
+
+<span class="tk-keyword">function</span> <span class="tk-func">App</span>() {
+  <span class="tk-keyword">return</span> (
+    <span class="tk-tag">&lt;Routes&gt;</span>
+      <span class="tk-comment">{/* 父路由：所有以 / 开头的都用 Layout 包裹 */}</span>
+      <span class="tk-tag">&lt;Route</span> <span class="tk-attr">path</span>=<span class="tk-string">"/"</span> <span class="tk-attr">element</span>={<span class="tk-tag">&lt;Layout</span> <span class="tk-tag">/&gt;</span>}<span class="tk-tag">&gt;</span>
+
+        <span class="tk-comment">{/* index 表示父路径精确匹配（即 "/"） */}</span>
+        <span class="tk-tag">&lt;Route</span> <span class="tk-attr">index</span> <span class="tk-attr">element</span>={<span class="tk-tag">&lt;Home</span> <span class="tk-tag">/&gt;</span>} <span class="tk-tag">/&gt;</span>
+
+        <span class="tk-comment">{/* path 不要写斜杠 / 开头 */}</span>
+        <span class="tk-tag">&lt;Route</span> <span class="tk-attr">path</span>=<span class="tk-string">"circuits"</span> <span class="tk-attr">element</span>={<span class="tk-tag">&lt;CircuitList</span> <span class="tk-tag">/&gt;</span>} <span class="tk-tag">/&gt;</span>
+        <span class="tk-tag">&lt;Route</span> <span class="tk-attr">path</span>=<span class="tk-string">"circuits/:id"</span> <span class="tk-attr">element</span>={<span class="tk-tag">&lt;CircuitDetail</span> <span class="tk-tag">/&gt;</span>} <span class="tk-tag">/&gt;</span>
+        <span class="tk-tag">&lt;Route</span> <span class="tk-attr">path</span>=<span class="tk-string">"sites"</span> <span class="tk-attr">element</span>={<span class="tk-tag">&lt;SiteList</span> <span class="tk-tag">/&gt;</span>} <span class="tk-tag">/&gt;</span>
+
+      <span class="tk-tag">&lt;/Route&gt;</span>
+    <span class="tk-tag">&lt;/Routes&gt;</span>
+  );
+}
+</code></pre>
+
+  <h3>7.4 Layout 组件实现</h3>
+
+<pre data-lang="JSX" data-file="src/layouts/Layout.jsx"><code><span class="tk-keyword">import</span> { Outlet, NavLink } <span class="tk-keyword">from</span> <span class="tk-string">'react-router'</span>;
+
+<span class="tk-keyword">function</span> <span class="tk-func">Layout</span>() {
+  <span class="tk-keyword">return</span> (
+    <span class="tk-tag">&lt;div</span> <span class="tk-attr">className</span>=<span class="tk-string">"app-layout"</span><span class="tk-tag">&gt;</span>
+      <span class="tk-comment">{/* 顶部 */}</span>
+      <span class="tk-tag">&lt;header&gt;</span>
+        <span class="tk-tag">&lt;h1&gt;</span>带宽运营管理平台<span class="tk-tag">&lt;/h1&gt;</span>
+      <span class="tk-tag">&lt;/header&gt;</span>
+
+      <span class="tk-comment">{/* 侧边栏 */}</span>
+      <span class="tk-tag">&lt;aside&gt;</span>
+        <span class="tk-tag">&lt;NavLink</span> <span class="tk-attr">to</span>=<span class="tk-string">"/"</span> <span class="tk-attr">end</span><span class="tk-tag">&gt;</span>📊 首页<span class="tk-tag">&lt;/NavLink&gt;</span>
+        <span class="tk-tag">&lt;NavLink</span> <span class="tk-attr">to</span>=<span class="tk-string">"/circuits"</span><span class="tk-tag">&gt;</span>🔌 电路列表<span class="tk-tag">&lt;/NavLink&gt;</span>
+        <span class="tk-tag">&lt;NavLink</span> <span class="tk-attr">to</span>=<span class="tk-string">"/sites"</span><span class="tk-tag">&gt;</span>📍 站点管理<span class="tk-tag">&lt;/NavLink&gt;</span>
+      <span class="tk-tag">&lt;/aside&gt;</span>
+
+      <span class="tk-comment">{/* 内容区 - 子路由会渲染到这里 */}</span>
+      <span class="tk-tag">&lt;main&gt;</span>
+        <span class="tk-tag">&lt;Outlet</span> <span class="tk-tag">/&gt;</span>
+      <span class="tk-tag">&lt;/main&gt;</span>
+    <span class="tk-tag">&lt;/div&gt;</span>
+  );
+}
+
+<span class="tk-keyword">export default</span> Layout;
+</code></pre>
+
+  <div class="callout warn">
+    <div class="callout-icon">⚠️</div>
+    <div class="callout-body">
+      <div class="callout-title">NavLink 的 end 属性</div>
+      首页菜单项要加 <em>end</em> 属性：<em>&lt;NavLink to="/" end&gt;</em><br>
+      否则当用户在 <em>/circuits</em> 页面时，"首页"也会被高亮（因为 <em>/circuits</em> 也以 <em>/</em> 开头）。<em>end</em> 表示<strong>精确匹配</strong>。
+    </div>
+  </div>
+
+  <h3>7.5 嵌套路由的视觉效果</h3>
+
+  <div class="route-tree">
+<span class="layout">/</span>  <span class="com"># Layout (header + sidebar + Outlet)</span><br>
+├── <span class="leaf">index</span>            <span class="com"># → Home，渲染到 Outlet</span><br>
+├── <span class="leaf">/circuits</span>        <span class="com"># → CircuitList，渲染到 Outlet</span><br>
+├── <span class="leaf">/circuits/<span class="param">:id</span></span>    <span class="com"># → CircuitDetail，渲染到 Outlet</span><br>
+└── <span class="leaf">/sites</span>           <span class="com"># → SiteList，渲染到 Outlet</span>
+  </div>
+
+  <!-- ===================== 8. 编程式导航 ===================== -->
+  <h2>8. 编程式导航：useNavigate</h2>
+
+  <p>
+    Link 适合"用户点击跳转"。但有些跳转是<strong>程序触发的</strong>——比如表单提交成功后自动跳转、登录失败时返回首页。这时用 <em>useNavigate</em>。
+  </p>
+
+<pre data-lang="JSX"><code><span class="tk-keyword">import</span> { useNavigate } <span class="tk-keyword">from</span> <span class="tk-string">'react-router'</span>;
+
+<span class="tk-keyword">function</span> <span class="tk-func">CreateCircuitForm</span>() {
+  <span class="tk-keyword">const</span> navigate = <span class="tk-func">useNavigate</span>();
+
+  <span class="tk-keyword">const</span> <span class="tk-func">handleSubmit</span> = <span class="tk-keyword">async</span> (e) =&gt; {
+    e.<span class="tk-func">preventDefault</span>();
+    <span class="tk-keyword">const</span> res = <span class="tk-keyword">await</span> <span class="tk-func">fetch</span>(<span class="tk-string">'/api/circuits/'</span>, {
+      method: <span class="tk-string">'POST'</span>,
+      <span class="tk-comment">/* ... */</span>
+    });
+    <span class="tk-keyword">const</span> newCircuit = <span class="tk-keyword">await</span> res.<span class="tk-func">json</span>();
+
+    <span class="tk-comment">// 创建成功后跳转到详情页</span>
+    <span class="tk-func">navigate</span>(<span class="tk-string">`/circuits/</span>${newCircuit.id}<span class="tk-string">`</span>);
+  };
+
+  <span class="tk-comment">// ...</span>
+}
+</code></pre>
+
+  <h3>8.1 navigate 的常用用法</h3>
+
+<pre data-lang="JSX"><code><span class="tk-keyword">const</span> navigate = <span class="tk-func">useNavigate</span>();
+
+<span class="tk-comment">// 跳转到指定路径</span>
+<span class="tk-func">navigate</span>(<span class="tk-string">'/circuits'</span>);
+
+<span class="tk-comment">// 后退一页（相当于浏览器后退按钮）</span>
+<span class="tk-func">navigate</span>(<span class="tk-num">-1</span>);
+
+<span class="tk-comment">// 前进一页</span>
+<span class="tk-func">navigate</span>(<span class="tk-num">1</span>);
+
+<span class="tk-comment">// 替换历史记录（不能后退到之前的页面）</span>
+<span class="tk-func">navigate</span>(<span class="tk-string">'/login'</span>, { replace: <span class="tk-keyword">true</span> });
+
+<span class="tk-comment">// 跳转并传递 state</span>
+<span class="tk-func">navigate</span>(<span class="tk-string">'/circuits'</span>, { state: { from: <span class="tk-string">'edit-page'</span> } });
+</code></pre>
+
+  <h3>8.2 useLocation：读取当前路由信息</h3>
+
+<pre data-lang="JSX"><code><span class="tk-keyword">import</span> { useLocation } <span class="tk-keyword">from</span> <span class="tk-string">'react-router'</span>;
+
+<span class="tk-keyword">function</span> <span class="tk-func">Breadcrumb</span>() {
+  <span class="tk-keyword">const</span> location = <span class="tk-func">useLocation</span>();
+
+  <span class="tk-comment">// location 对象包含当前路由信息</span>
+  <span class="tk-func">console.log</span>(location.pathname);  <span class="tk-comment">// "/circuits/1"</span>
+  <span class="tk-func">console.log</span>(location.search);    <span class="tk-comment">// "?type=MSTP"</span>
+  <span class="tk-func">console.log</span>(location.hash);      <span class="tk-comment">// "#section1"</span>
+  <span class="tk-func">console.log</span>(location.state);     <span class="tk-comment">// 跳转时传的 state</span>
+
+  <span class="tk-keyword">return</span> <span class="tk-tag">&lt;p&gt;</span>当前页：{location.pathname}<span class="tk-tag">&lt;/p&gt;</span>;
+}
+</code></pre>
+
+  <!-- ===================== 9. 404 ===================== -->
+  <h2>9. 404 页面与路由匹配</h2>
+
+  <p>
+    用户输错 URL（比如 <em>/circuit-list</em> 而不是 <em>/circuits</em>），React Router 默认<strong>什么都不渲染</strong>。我们需要显式提供 404 页面。
+  </p>
+
+<pre data-lang="JSX"><code><span class="tk-tag">&lt;Routes&gt;</span>
+  <span class="tk-tag">&lt;Route</span> <span class="tk-attr">path</span>=<span class="tk-string">"/"</span> <span class="tk-attr">element</span>={<span class="tk-tag">&lt;Layout</span> <span class="tk-tag">/&gt;</span>}<span class="tk-tag">&gt;</span>
+    <span class="tk-tag">&lt;Route</span> <span class="tk-attr">index</span> <span class="tk-attr">element</span>={<span class="tk-tag">&lt;Home</span> <span class="tk-tag">/&gt;</span>} <span class="tk-tag">/&gt;</span>
+    <span class="tk-tag">&lt;Route</span> <span class="tk-attr">path</span>=<span class="tk-string">"circuits"</span> <span class="tk-attr">element</span>={<span class="tk-tag">&lt;CircuitList</span> <span class="tk-tag">/&gt;</span>} <span class="tk-tag">/&gt;</span>
+
+    <span class="tk-comment">{/* 通配符 *：匹配所有未匹配到的路径 */}</span>
+    <span class="tk-comment">{/* 必须放最后 */}</span>
+    <span class="tk-tag">&lt;Route</span> <span class="tk-attr">path</span>=<span class="tk-string">"*"</span> <span class="tk-attr">element</span>={<span class="tk-tag">&lt;NotFound</span> <span class="tk-tag">/&gt;</span>} <span class="tk-tag">/&gt;</span>
+  <span class="tk-tag">&lt;/Route&gt;</span>
+<span class="tk-tag">&lt;/Routes&gt;</span>
+</code></pre>
+
+<pre data-lang="JSX" data-file="src/pages/NotFound.jsx"><code><span class="tk-keyword">import</span> { Link } <span class="tk-keyword">from</span> <span class="tk-string">'react-router'</span>;
+
+<span class="tk-keyword">function</span> <span class="tk-func">NotFound</span>() {
+  <span class="tk-keyword">return</span> (
+    <span class="tk-tag">&lt;div&gt;</span>
+      <span class="tk-tag">&lt;h2&gt;</span>404 - 页面不存在<span class="tk-tag">&lt;/h2&gt;</span>
+      <span class="tk-tag">&lt;p&gt;</span>您访问的页面不存在或已删除<span class="tk-tag">&lt;/p&gt;</span>
+      <span class="tk-tag">&lt;Link</span> <span class="tk-attr">to</span>=<span class="tk-string">"/"</span><span class="tk-tag">&gt;</span>返回首页<span class="tk-tag">&lt;/Link&gt;</span>
+    <span class="tk-tag">&lt;/div&gt;</span>
+  );
+}
+
+<span class="tk-keyword">export default</span> NotFound;
+</code></pre>
+
+  <!-- ===================== 10. 路由守卫 ===================== -->
+  <h2>10. 路由守卫：登录验证</h2>
+
+  <p>
+    场景：电路管理是敏感操作，<strong>未登录用户不能访问 <em>/circuits</em></strong>，应该自动跳转到登录页。
+  </p>
+
+  <h3>10.1 守卫组件模式</h3>
+
+  <p>
+    React Router 没有内置"路由守卫"概念，而是用<strong>条件渲染 + 重定向</strong>实现：
+  </p>
+
+<pre data-lang="JSX" data-file="src/components/RequireAuth.jsx"><code><span class="tk-keyword">import</span> { Navigate, useLocation } <span class="tk-keyword">from</span> <span class="tk-string">'react-router'</span>;
+<span class="tk-keyword">import</span> { useUser } <span class="tk-keyword">from</span> <span class="tk-string">'../context/UserContext'</span>;
+
+<span class="tk-comment">// 守卫组件：包裹需要登录的路由</span>
+<span class="tk-keyword">function</span> <span class="tk-func">RequireAuth</span>({ children }) {
+  <span class="tk-keyword">const</span> { user } = <span class="tk-func">useUser</span>();
+  <span class="tk-keyword">const</span> location = <span class="tk-func">useLocation</span>();
+
+  <span class="tk-keyword">if</span> (!user) {
+    <span class="tk-comment">// 未登录：重定向到登录页</span>
+    <span class="tk-comment">// 把当前 URL 传给登录页，登录后可以跳回来</span>
+    <span class="tk-keyword">return</span> <span class="tk-tag">&lt;Navigate</span>
+      <span class="tk-attr">to</span>=<span class="tk-string">"/login"</span>
+      <span class="tk-attr">state</span>={{ from: location }}
+      <span class="tk-attr">replace</span>
+    <span class="tk-tag">/&gt;</span>;
+  }
+
+  <span class="tk-comment">// 已登录：渲染子组件</span>
+  <span class="tk-keyword">return</span> children;
+}
+
+<span class="tk-keyword">export default</span> RequireAuth;
+</code></pre>
+
+  <h3>10.2 在路由中使用</h3>
+
+<pre data-lang="JSX"><code><span class="tk-tag">&lt;Routes&gt;</span>
+  <span class="tk-tag">&lt;Route</span> <span class="tk-attr">path</span>=<span class="tk-string">"/login"</span> <span class="tk-attr">element</span>={<span class="tk-tag">&lt;LoginPage</span> <span class="tk-tag">/&gt;</span>} <span class="tk-tag">/&gt;</span>
+
+  <span class="tk-comment">{/* 把需要保护的路由用 RequireAuth 包起来 */}</span>
+  <span class="tk-tag">&lt;Route</span>
+    <span class="tk-attr">path</span>=<span class="tk-string">"/"</span>
+    <span class="tk-attr">element</span>={
+      <span class="tk-tag">&lt;RequireAuth&gt;</span>
+        <span class="tk-tag">&lt;Layout</span> <span class="tk-tag">/&gt;</span>
+      <span class="tk-tag">&lt;/RequireAuth&gt;</span>
+    }
+  <span class="tk-tag">&gt;</span>
+    <span class="tk-tag">&lt;Route</span> <span class="tk-attr">index</span> <span class="tk-attr">element</span>={<span class="tk-tag">&lt;Home</span> <span class="tk-tag">/&gt;</span>} <span class="tk-tag">/&gt;</span>
+    <span class="tk-tag">&lt;Route</span> <span class="tk-attr">path</span>=<span class="tk-string">"circuits"</span> <span class="tk-attr">element</span>={<span class="tk-tag">&lt;CircuitList</span> <span class="tk-tag">/&gt;</span>} <span class="tk-tag">/&gt;</span>
+  <span class="tk-tag">&lt;/Route&gt;</span>
+<span class="tk-tag">&lt;/Routes&gt;</span>
+</code></pre>
+
+  <h3>10.3 登录后跳回原页面</h3>
+
+<pre data-lang="JSX" data-file="src/pages/LoginPage.jsx"><code><span class="tk-keyword">import</span> { useNavigate, useLocation } <span class="tk-keyword">from</span> <span class="tk-string">'react-router'</span>;
+
+<span class="tk-keyword">function</span> <span class="tk-func">LoginPage</span>() {
+  <span class="tk-keyword">const</span> navigate = <span class="tk-func">useNavigate</span>();
+  <span class="tk-keyword">const</span> location = <span class="tk-func">useLocation</span>();
+
+  <span class="tk-comment">// 用户被守卫拦截前想去的页面</span>
+  <span class="tk-keyword">const</span> from = location.state?.from?.pathname || <span class="tk-string">'/'</span>;
+
+  <span class="tk-keyword">const</span> <span class="tk-func">handleLogin</span> = <span class="tk-keyword">async</span> () =&gt; {
+    <span class="tk-comment">// 登录逻辑...</span>
+    <span class="tk-keyword">await</span> <span class="tk-func">login</span>();
+
+    <span class="tk-comment">// 登录成功后跳回用户原来想去的页面</span>
+    <span class="tk-func">navigate</span>(from, { replace: <span class="tk-keyword">true</span> });
+  };
+
+  <span class="tk-keyword">return</span> <span class="tk-tag">&lt;button</span> <span class="tk-attr">onClick</span>={handleLogin}<span class="tk-tag">&gt;</span>登录<span class="tk-tag">&lt;/button&gt;</span>;
+}
+</code></pre>
+
+  <!-- ===================== 11. 实战 ===================== -->
+  <h2>11. 实战：带宽平台完整路由架构</h2>
+
+  <div class="callout proj">
+    <div class="callout-icon">🎯</div>
+    <div class="callout-body">
+      <div class="callout-title">完整需求</div>
+      给你的带宽运营平台搭建生产级别的路由架构：<br>
+      ① <strong>公开页</strong>：登录页 <em>/login</em><br>
+      ② <strong>主应用</strong>（需登录）：首页、电路、站点、告警<br>
+      ③ <strong>嵌套布局</strong>：所有主应用页面共享 Header + Sidebar<br>
+      ④ <strong>动态路由</strong>：电路详情 <em>/circuits/:id</em><br>
+      ⑤ <strong>查询参数</strong>：列表页支持 <em>?type=MSTP&amp;page=2</em><br>
+      ⑥ <strong>404 兜底</strong> + 路由守卫
+    </div>
+  </div>
+
+  <h3>11.1 项目结构</h3>
+
+  <div class="route-tree">
+<span class="route">src/</span><br>
+├── <span class="route">layouts/</span><br>
+│   └── <span class="leaf">MainLayout.jsx</span>        <span class="com"># 主应用布局（Header + Sidebar + Outlet）</span><br>
+├── <span class="route">pages/</span><br>
+│   ├── <span class="leaf">LoginPage.jsx</span>         <span class="com"># 登录页（无布局）</span><br>
+│   ├── <span class="leaf">DashboardPage.jsx</span>     <span class="com"># 首页/仪表盘</span><br>
+│   ├── <span class="leaf">CircuitListPage.jsx</span>   <span class="com"># 电路列表</span><br>
+│   ├── <span class="leaf">CircuitDetailPage.jsx</span> <span class="com"># 电路详情</span><br>
+│   ├── <span class="leaf">SiteListPage.jsx</span>      <span class="com"># 站点列表</span><br>
+│   ├── <span class="leaf">AlertPage.jsx</span>         <span class="com"># 告警中心</span><br>
+│   └── <span class="leaf">NotFoundPage.jsx</span>      <span class="com"># 404</span><br>
+├── <span class="route">components/</span><br>
+│   └── <span class="leaf">RequireAuth.jsx</span>       <span class="com"># 路由守卫</span><br>
+├── <span class="leaf">App.jsx</span>                   <span class="com"># 路由配置中心</span><br>
+└── <span class="leaf">main.jsx</span>                  <span class="com"># 应用入口（BrowserRouter）</span>
+  </div>
+
+  <h3>11.2 应用入口</h3>
+
+<pre data-lang="JSX" data-file="src/main.jsx"><code><span class="tk-keyword">import</span> { createRoot } <span class="tk-keyword">from</span> <span class="tk-string">'react-dom/client'</span>;
+<span class="tk-keyword">import</span> { BrowserRouter } <span class="tk-keyword">from</span> <span class="tk-string">'react-router'</span>;
+<span class="tk-keyword">import</span> { UserProvider } <span class="tk-keyword">from</span> <span class="tk-string">'./context/UserContext'</span>;
+<span class="tk-keyword">import</span> { NotificationProvider } <span class="tk-keyword">from</span> <span class="tk-string">'./context/NotificationContext'</span>;
+<span class="tk-keyword">import</span> App <span class="tk-keyword">from</span> <span class="tk-string">'./App'</span>;
+<span class="tk-keyword">import</span> <span class="tk-string">'./index.css'</span>;
+
+<span class="tk-func">createRoot</span>(document.<span class="tk-func">getElementById</span>(<span class="tk-string">'root'</span>)).<span class="tk-func">render</span>(
+  <span class="tk-comment">{/* BrowserRouter 必须在 App 外层 */}</span>
+  <span class="tk-tag">&lt;BrowserRouter&gt;</span>
+    <span class="tk-tag">&lt;UserProvider&gt;</span>
+      <span class="tk-tag">&lt;NotificationProvider&gt;</span>
+        <span class="tk-tag">&lt;App</span> <span class="tk-tag">/&gt;</span>
+      <span class="tk-tag">&lt;/NotificationProvider&gt;</span>
+    <span class="tk-tag">&lt;/UserProvider&gt;</span>
+  <span class="tk-tag">&lt;/BrowserRouter&gt;</span>
+);
+</code></pre>
+
+  <h3>11.3 路由配置中心</h3>
+
+<pre data-lang="JSX" data-file="src/App.jsx"><code><span class="tk-keyword">import</span> { Routes, Route } <span class="tk-keyword">from</span> <span class="tk-string">'react-router'</span>;
+<span class="tk-keyword">import</span> MainLayout <span class="tk-keyword">from</span> <span class="tk-string">'./layouts/MainLayout'</span>;
+<span class="tk-keyword">import</span> RequireAuth <span class="tk-keyword">from</span> <span class="tk-string">'./components/RequireAuth'</span>;
+
+<span class="tk-keyword">import</span> LoginPage <span class="tk-keyword">from</span> <span class="tk-string">'./pages/LoginPage'</span>;
+<span class="tk-keyword">import</span> DashboardPage <span class="tk-keyword">from</span> <span class="tk-string">'./pages/DashboardPage'</span>;
+<span class="tk-keyword">import</span> CircuitListPage <span class="tk-keyword">from</span> <span class="tk-string">'./pages/CircuitListPage'</span>;
+<span class="tk-keyword">import</span> CircuitDetailPage <span class="tk-keyword">from</span> <span class="tk-string">'./pages/CircuitDetailPage'</span>;
+<span class="tk-keyword">import</span> SiteListPage <span class="tk-keyword">from</span> <span class="tk-string">'./pages/SiteListPage'</span>;
+<span class="tk-keyword">import</span> AlertPage <span class="tk-keyword">from</span> <span class="tk-string">'./pages/AlertPage'</span>;
+<span class="tk-keyword">import</span> NotFoundPage <span class="tk-keyword">from</span> <span class="tk-string">'./pages/NotFoundPage'</span>;
+
+<span class="tk-keyword">function</span> <span class="tk-func">App</span>() {
+  <span class="tk-keyword">return</span> (
+    <span class="tk-tag">&lt;Routes&gt;</span>
+      <span class="tk-comment">{/* === 公开路由（无需登录） === */}</span>
+      <span class="tk-tag">&lt;Route</span> <span class="tk-attr">path</span>=<span class="tk-string">"/login"</span> <span class="tk-attr">element</span>={<span class="tk-tag">&lt;LoginPage</span> <span class="tk-tag">/&gt;</span>} <span class="tk-tag">/&gt;</span>
+
+      <span class="tk-comment">{/* === 需要登录的主应用路由 === */}</span>
+      <span class="tk-tag">&lt;Route</span>
+        <span class="tk-attr">path</span>=<span class="tk-string">"/"</span>
+        <span class="tk-attr">element</span>={
+          <span class="tk-tag">&lt;RequireAuth&gt;</span>
+            <span class="tk-tag">&lt;MainLayout</span> <span class="tk-tag">/&gt;</span>
+          <span class="tk-tag">&lt;/RequireAuth&gt;</span>
+        }
+      <span class="tk-tag">&gt;</span>
+        <span class="tk-comment">{/* index 表示精确匹配 "/" */}</span>
+        <span class="tk-tag">&lt;Route</span> <span class="tk-attr">index</span> <span class="tk-attr">element</span>={<span class="tk-tag">&lt;DashboardPage</span> <span class="tk-tag">/&gt;</span>} <span class="tk-tag">/&gt;</span>
+
+        <span class="tk-comment">{/* 电路相关 */}</span>
+        <span class="tk-tag">&lt;Route</span> <span class="tk-attr">path</span>=<span class="tk-string">"circuits"</span> <span class="tk-attr">element</span>={<span class="tk-tag">&lt;CircuitListPage</span> <span class="tk-tag">/&gt;</span>} <span class="tk-tag">/&gt;</span>
+        <span class="tk-tag">&lt;Route</span> <span class="tk-attr">path</span>=<span class="tk-string">"circuits/:id"</span> <span class="tk-attr">element</span>={<span class="tk-tag">&lt;CircuitDetailPage</span> <span class="tk-tag">/&gt;</span>} <span class="tk-tag">/&gt;</span>
+
+        <span class="tk-comment">{/* 站点 */}</span>
+        <span class="tk-tag">&lt;Route</span> <span class="tk-attr">path</span>=<span class="tk-string">"sites"</span> <span class="tk-attr">element</span>={<span class="tk-tag">&lt;SiteListPage</span> <span class="tk-tag">/&gt;</span>} <span class="tk-tag">/&gt;</span>
+
+        <span class="tk-comment">{/* 告警 */}</span>
+        <span class="tk-tag">&lt;Route</span> <span class="tk-attr">path</span>=<span class="tk-string">"alerts"</span> <span class="tk-attr">element</span>={<span class="tk-tag">&lt;AlertPage</span> <span class="tk-tag">/&gt;</span>} <span class="tk-tag">/&gt;</span>
+
+        <span class="tk-comment">{/* 404 兜底 - 必须放最后 */}</span>
+        <span class="tk-tag">&lt;Route</span> <span class="tk-attr">path</span>=<span class="tk-string">"*"</span> <span class="tk-attr">element</span>={<span class="tk-tag">&lt;NotFoundPage</span> <span class="tk-tag">/&gt;</span>} <span class="tk-tag">/&gt;</span>
+      <span class="tk-tag">&lt;/Route&gt;</span>
+    <span class="tk-tag">&lt;/Routes&gt;</span>
+  );
+}
+
+<span class="tk-keyword">export default</span> App;
+</code></pre>
+
+  <h3>11.4 主布局组件</h3>
+
+<pre data-lang="JSX" data-file="src/layouts/MainLayout.jsx"><code><span class="tk-keyword">import</span> { Outlet, NavLink, useNavigate } <span class="tk-keyword">from</span> <span class="tk-string">'react-router'</span>;
+<span class="tk-keyword">import</span> { useUser } <span class="tk-keyword">from</span> <span class="tk-string">'../context/UserContext'</span>;
+
+<span class="tk-keyword">function</span> <span class="tk-func">MainLayout</span>() {
+  <span class="tk-keyword">const</span> { user, logout } = <span class="tk-func">useUser</span>();
+  <span class="tk-keyword">const</span> navigate = <span class="tk-func">useNavigate</span>();
+
+  <span class="tk-keyword">const</span> <span class="tk-func">handleLogout</span> = () =&gt; {
+    <span class="tk-func">logout</span>();
+    <span class="tk-func">navigate</span>(<span class="tk-string">'/login'</span>);
+  };
+
+  <span class="tk-comment">// NavLink 的样式函数</span>
+  <span class="tk-keyword">const</span> <span class="tk-func">linkClass</span> = ({ isActive }) =&gt;
+    isActive ? <span class="tk-string">'menu-item active'</span> : <span class="tk-string">'menu-item'</span>;
+
+  <span class="tk-keyword">return</span> (
+    <span class="tk-tag">&lt;div</span> <span class="tk-attr">className</span>=<span class="tk-string">"app-layout"</span><span class="tk-tag">&gt;</span>
+      <span class="tk-comment">{/* === 顶部 Header === */}</span>
+      <span class="tk-tag">&lt;header</span> <span class="tk-attr">className</span>=<span class="tk-string">"app-header"</span><span class="tk-tag">&gt;</span>
+        <span class="tk-tag">&lt;h1&gt;</span>带宽运营管理平台<span class="tk-tag">&lt;/h1&gt;</span>
+        <span class="tk-tag">&lt;div&gt;</span>
+          👤 {user?.name}
+          <span class="tk-tag">&lt;button</span> <span class="tk-attr">onClick</span>={handleLogout}<span class="tk-tag">&gt;</span>退出<span class="tk-tag">&lt;/button&gt;</span>
+        <span class="tk-tag">&lt;/div&gt;</span>
+      <span class="tk-tag">&lt;/header&gt;</span>
+
+      <span class="tk-comment">{/* === 侧边栏 === */}</span>
+      <span class="tk-tag">&lt;aside</span> <span class="tk-attr">className</span>=<span class="tk-string">"app-sidebar"</span><span class="tk-tag">&gt;</span>
+        <span class="tk-tag">&lt;NavLink</span> <span class="tk-attr">to</span>=<span class="tk-string">"/"</span> <span class="tk-attr">end</span> <span class="tk-attr">className</span>={linkClass}<span class="tk-tag">&gt;</span>
+          📊 首页
+        <span class="tk-tag">&lt;/NavLink&gt;</span>
+        <span class="tk-tag">&lt;NavLink</span> <span class="tk-attr">to</span>=<span class="tk-string">"/circuits"</span> <span class="tk-attr">className</span>={linkClass}<span class="tk-tag">&gt;</span>
+          🔌 电路列表
+        <span class="tk-tag">&lt;/NavLink&gt;</span>
+        <span class="tk-tag">&lt;NavLink</span> <span class="tk-attr">to</span>=<span class="tk-string">"/sites"</span> <span class="tk-attr">className</span>={linkClass}<span class="tk-tag">&gt;</span>
+          📍 站点管理
+        <span class="tk-tag">&lt;/NavLink&gt;</span>
+        <span class="tk-tag">&lt;NavLink</span> <span class="tk-attr">to</span>=<span class="tk-string">"/alerts"</span> <span class="tk-attr">className</span>={linkClass}<span class="tk-tag">&gt;</span>
+          🚨 告警中心
+        <span class="tk-tag">&lt;/NavLink&gt;</span>
+      <span class="tk-tag">&lt;/aside&gt;</span>
+
+      <span class="tk-comment">{/* === 内容区：子路由渲染到这里 === */}</span>
+      <span class="tk-tag">&lt;main</span> <span class="tk-attr">className</span>=<span class="tk-string">"app-content"</span><span class="tk-tag">&gt;</span>
+        <span class="tk-tag">&lt;Outlet</span> <span class="tk-tag">/&gt;</span>
+      <span class="tk-tag">&lt;/main&gt;</span>
+    <span class="tk-tag">&lt;/div&gt;</span>
+  );
+}
+
+<span class="tk-keyword">export default</span> MainLayout;
+</code></pre>
+
+  <h3>11.5 电路列表页（含查询参数）</h3>
+
+<pre data-lang="JSX" data-file="src/pages/CircuitListPage.jsx"><code><span class="tk-keyword">import</span> { useEffect } <span class="tk-keyword">from</span> <span class="tk-string">'react'</span>;
+<span class="tk-keyword">import</span> { useSearchParams, Link } <span class="tk-keyword">from</span> <span class="tk-string">'react-router'</span>;
+<span class="tk-keyword">import</span> { useCircuitStore } <span class="tk-keyword">from</span> <span class="tk-string">'../store/circuitStore'</span>;
+
+<span class="tk-keyword">function</span> <span class="tk-func">CircuitListPage</span>() {
+  <span class="tk-keyword">const</span> [searchParams, setSearchParams] = <span class="tk-func">useSearchParams</span>();
+  <span class="tk-keyword">const</span> circuits = <span class="tk-func">useCircuitStore</span>((s) =&gt; s.circuits);
+  <span class="tk-keyword">const</span> fetchCircuits = <span class="tk-func">useCircuitStore</span>((s) =&gt; s.fetchCircuits);
+
+  <span class="tk-comment">// 从 URL 读取过滤条件</span>
+  <span class="tk-keyword">const</span> typeFilter = searchParams.<span class="tk-func">get</span>(<span class="tk-string">'type'</span>) || <span class="tk-string">'all'</span>;
+  <span class="tk-keyword">const</span> page = <span class="tk-func">parseInt</span>(searchParams.<span class="tk-func">get</span>(<span class="tk-string">'page'</span>) || <span class="tk-string">'1'</span>);
+
+  <span class="tk-func">useEffect</span>(() =&gt; { <span class="tk-func">fetchCircuits</span>(); }, []);
+
+  <span class="tk-comment">// 过滤电路</span>
+  <span class="tk-keyword">const</span> filtered = circuits.<span class="tk-func">filter</span>((c) =&gt;
+    typeFilter === <span class="tk-string">'all'</span> || c.type === typeFilter
+  );
+
+  <span class="tk-keyword">return</span> (
+    <span class="tk-tag">&lt;div&gt;</span>
+      <span class="tk-tag">&lt;h2&gt;</span>电路列表<span class="tk-tag">&lt;/h2&gt;</span>
+
+      <span class="tk-comment">{/* 类型过滤器：变化时更新 URL */}</span>
+      <span class="tk-tag">&lt;select</span>
+        <span class="tk-attr">value</span>={typeFilter}
+        <span class="tk-attr">onChange</span>={(e) =&gt;
+          <span class="tk-func">setSearchParams</span>({ type: e.target.value, page: <span class="tk-string">'1'</span> })
+        }
+      <span class="tk-tag">&gt;</span>
+        <span class="tk-tag">&lt;option</span> <span class="tk-attr">value</span>=<span class="tk-string">"all"</span><span class="tk-tag">&gt;</span>全部类型<span class="tk-tag">&lt;/option&gt;</span>
+        <span class="tk-tag">&lt;option</span> <span class="tk-attr">value</span>=<span class="tk-string">"MSTP"</span><span class="tk-tag">&gt;</span>MSTP<span class="tk-tag">&lt;/option&gt;</span>
+        <span class="tk-tag">&lt;option</span> <span class="tk-attr">value</span>=<span class="tk-string">"Internet"</span><span class="tk-tag">&gt;</span>Internet<span class="tk-tag">&lt;/option&gt;</span>
+      <span class="tk-tag">&lt;/select&gt;</span>
+
+      <span class="tk-comment">{/* 列表，每条带跳转链接 */}</span>
+      {filtered.<span class="tk-func">map</span>((c) =&gt; (
+        <span class="tk-tag">&lt;div</span> <span class="tk-attr">key</span>={c.id}<span class="tk-tag">&gt;</span>
+          <span class="tk-comment">{/* 点击跳转到详情页 */}</span>
+          <span class="tk-tag">&lt;Link</span> <span class="tk-attr">to</span>={<span class="tk-string">`/circuits/</span>${c.id}<span class="tk-string">`</span>}<span class="tk-tag">&gt;</span>
+            {c.name}
+          <span class="tk-tag">&lt;/Link&gt;</span>
+          <span class="tk-tag">&lt;span&gt;</span> - {c.bandwidth}M<span class="tk-tag">&lt;/span&gt;</span>
+        <span class="tk-tag">&lt;/div&gt;</span>
+      ))}
+    <span class="tk-tag">&lt;/div&gt;</span>
+  );
+}
+
+<span class="tk-keyword">export default</span> CircuitListPage;
+</code></pre>
+
+  <h3>11.6 电路详情页</h3>
+
+<pre data-lang="JSX" data-file="src/pages/CircuitDetailPage.jsx"><code><span class="tk-keyword">import</span> { useParams, useNavigate, Link } <span class="tk-keyword">from</span> <span class="tk-string">'react-router'</span>;
+<span class="tk-keyword">import</span> { useEffect, useState } <span class="tk-keyword">from</span> <span class="tk-string">'react'</span>;
+
+<span class="tk-keyword">function</span> <span class="tk-func">CircuitDetailPage</span>() {
+  <span class="tk-keyword">const</span> { id } = <span class="tk-func">useParams</span>();
+  <span class="tk-keyword">const</span> navigate = <span class="tk-func">useNavigate</span>();
+  <span class="tk-keyword">const</span> [circuit, setCircuit] = <span class="tk-func">useState</span>(<span class="tk-keyword">null</span>);
+
+  <span class="tk-func">useEffect</span>(() =&gt; {
+    <span class="tk-func">fetch</span>(<span class="tk-string">`/api/circuits/</span>${id}<span class="tk-string">/`</span>)
+      .<span class="tk-func">then</span>(r =&gt; r.<span class="tk-func">json</span>())
+      .<span class="tk-func">then</span>(setCircuit);
+  }, [id]);
+
+  <span class="tk-keyword">if</span> (!circuit) <span class="tk-keyword">return</span> <span class="tk-tag">&lt;p&gt;</span>加载中...<span class="tk-tag">&lt;/p&gt;</span>;
+
+  <span class="tk-keyword">return</span> (
+    <span class="tk-tag">&lt;div&gt;</span>
+      <span class="tk-comment">{/* 面包屑导航 */}</span>
+      <span class="tk-tag">&lt;nav</span> <span class="tk-attr">className</span>=<span class="tk-string">"breadcrumb"</span><span class="tk-tag">&gt;</span>
+        <span class="tk-tag">&lt;Link</span> <span class="tk-attr">to</span>=<span class="tk-string">"/"</span><span class="tk-tag">&gt;</span>首页<span class="tk-tag">&lt;/Link&gt;</span> /
+        <span class="tk-tag">&lt;Link</span> <span class="tk-attr">to</span>=<span class="tk-string">"/circuits"</span><span class="tk-tag">&gt;</span>电路列表<span class="tk-tag">&lt;/Link&gt;</span> /
+        <span class="tk-tag">&lt;span&gt;</span>{circuit.name}<span class="tk-tag">&lt;/span&gt;</span>
+      <span class="tk-tag">&lt;/nav&gt;</span>
+
+      <span class="tk-tag">&lt;h2&gt;</span>电路详情：{circuit.name}<span class="tk-tag">&lt;/h2&gt;</span>
+      <span class="tk-tag">&lt;p&gt;</span>类型：{circuit.type}<span class="tk-tag">&lt;/p&gt;</span>
+      <span class="tk-tag">&lt;p&gt;</span>带宽：{circuit.bandwidth} Mbps<span class="tk-tag">&lt;/p&gt;</span>
+      <span class="tk-tag">&lt;p&gt;</span>已用：{circuit.used} Mbps<span class="tk-tag">&lt;/p&gt;</span>
+
+      <span class="tk-tag">&lt;button</span> <span class="tk-attr">onClick</span>={() =&gt; <span class="tk-func">navigate</span>(<span class="tk-num">-1</span>)}<span class="tk-tag">&gt;</span>← 返回<span class="tk-tag">&lt;/button&gt;</span>
+    <span class="tk-tag">&lt;/div&gt;</span>
+  );
+}
+
+<span class="tk-keyword">export default</span> CircuitDetailPage;
+</code></pre>
+
+  <h3>11.7 渲染效果</h3>
+
+  <p><strong>① 首页</strong>（侧边栏 + 内容区）：</p>
+
+  <div class="browser">
+    <div class="browser-bar">
+      <div class="browser-dots">
+        <div class="browser-dot r"></div>
+        <div class="browser-dot y"></div>
+        <div class="browser-dot g"></div>
+      </div>
+      <div class="browser-url"><span class="url-host">localhost:5173</span><span class="url-path">/</span></div>
+    </div>
+    <div class="browser-body">
+      <div class="app-layout">
+        <div class="app-sidebar">
+          <div class="menu-title">导航菜单</div>
+          <div class="menu-item active">📊 首页</div>
+          <div class="menu-item">🔌 电路列表</div>
+          <div class="menu-item">📍 站点管理</div>
+          <div class="menu-item">🚨 告警中心</div>
+        </div>
+        <div class="app-content">
+          <h2>仪表盘</h2>
+          <p>电路总数: 450 ｜ 站点总数: 120 ｜ 告警: 8</p>
+          <div class="data-row">
+            <strong>BJ-GZ-002</strong>
+            <span>使用率 81% <span class="badge-tag">告警</span></span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <p><strong>② 电路列表页</strong>（注意 URL 中的查询参数）：</p>
+
+  <div class="browser">
+    <div class="browser-bar">
+      <div class="browser-dots">
+        <div class="browser-dot r"></div>
+        <div class="browser-dot y"></div>
+        <div class="browser-dot g"></div>
+      </div>
+      <div class="browser-url"><span class="url-host">localhost:5173</span><span class="url-path">/circuits?type=MSTP&page=1</span></div>
+    </div>
+    <div class="browser-body">
+      <div class="app-layout">
+        <div class="app-sidebar">
+          <div class="menu-title">导航菜单</div>
+          <div class="menu-item">📊 首页</div>
+          <div class="menu-item active">🔌 电路列表</div>
+          <div class="menu-item">📍 站点管理</div>
+          <div class="menu-item">🚨 告警中心</div>
+        </div>
+        <div class="app-content">
+          <div class="breadcrumb"><a href="#">首页</a> / 电路列表</div>
+          <h2>电路列表（类型: MSTP）</h2>
+          <div class="data-row">
+            <strong>BJ-SH-001</strong>
+            <span>1000M ｜ MSTP</span>
+          </div>
+          <div class="data-row">
+            <strong>SH-GZ-003</strong>
+            <span>500M ｜ MSTP</span>
+          </div>
+          <div class="data-row">
+            <strong>SH-SZ-005</strong>
+            <span>800M ｜ MSTP</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <p><strong>③ 电路详情页</strong>（点击 BJ-SH-001 后）：</p>
+
+  <div class="browser">
+    <div class="browser-bar">
+      <div class="browser-dots">
+        <div class="browser-dot r"></div>
+        <div class="browser-dot y"></div>
+        <div class="browser-dot g"></div>
+      </div>
+      <div class="browser-url"><span class="url-host">localhost:5173</span><span class="url-path">/circuits/1</span></div>
+    </div>
+    <div class="browser-body">
+      <div class="app-layout">
+        <div class="app-sidebar">
+          <div class="menu-title">导航菜单</div>
+          <div class="menu-item">📊 首页</div>
+          <div class="menu-item active">🔌 电路列表</div>
+          <div class="menu-item">📍 站点管理</div>
+          <div class="menu-item">🚨 告警中心</div>
+        </div>
+        <div class="app-content">
+          <div class="breadcrumb">
+            <a href="#">首页</a> / <a href="#">电路列表</a> / BJ-SH-001
+          </div>
+          <h2>电路详情：BJ-SH-001</h2>
+          <p><strong>类型：</strong>MSTP</p>
+          <p><strong>带宽：</strong>1000 Mbps</p>
+          <p><strong>已用：</strong>450 Mbps (45%)</p>
+          <button>← 返回</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <h3>11.8 数据流概览</h3>
+
+  <div class="figure">
+    <svg viewBox="0 0 800 320" xmlns="http://www.w3.org/2000/svg">
+      <text x="400" y="28" text-anchor="middle" fill="#e6edf3" font-family="Noto Serif SC" font-size="17" font-weight="700">完整路由架构数据流</text>
+
+      <!-- 用户操作 -->
+      <rect x="40" y="60" width="180" height="40" rx="6" fill="#1c2128" stroke="#61dafb" stroke-width="2"/>
+      <text x="130" y="85" text-anchor="middle" fill="#61dafb" font-family="JetBrains Mono" font-size="12" font-weight="700">用户点击 Link</text>
+
+      <path d="M 220 80 L 280 80" stroke="#61dafb" stroke-width="2" marker-end="url(#a8b2)"/>
+
+      <!-- React Router -->
+      <rect x="280" y="60" width="220" height="40" rx="6" fill="#1c2128" stroke="#ffd166" stroke-width="2"/>
+      <text x="390" y="85" text-anchor="middle" fill="#ffd166" font-family="JetBrains Mono" font-size="12" font-weight="700">React Router 拦截</text>
+
+      <path d="M 500 80 L 560 80" stroke="#ffd166" stroke-width="2" marker-end="url(#a8y2)"/>
+
+      <!-- URL 更新 -->
+      <rect x="560" y="60" width="200" height="40" rx="6" fill="#1c2128" stroke="#06d6a0" stroke-width="2"/>
+      <text x="660" y="85" text-anchor="middle" fill="#06d6a0" font-family="JetBrains Mono" font-size="12" font-weight="700">URL 改变（无刷新）</text>
+
+      <path d="M 660 100 L 660 130" stroke="#06d6a0" stroke-width="2" marker-end="url(#a8g2)"/>
+
+      <!-- 路由匹配 -->
+      <rect x="500" y="135" width="320" height="40" rx="6" fill="#1c2128" stroke="#b08eff" stroke-width="2"/>
+      <text x="660" y="160" text-anchor="middle" fill="#b08eff" font-family="JetBrains Mono" font-size="12" font-weight="700">Routes 匹配 path 找到 Route</text>
+
+      <path d="M 500 155 L 320 155" stroke="#b08eff" stroke-width="2" marker-end="url(#a8p2)"/>
+
+      <!-- 渲染 -->
+      <rect x="40" y="135" width="280" height="40" rx="6" fill="#1c2128" stroke="#ef476f" stroke-width="2"/>
+      <text x="180" y="160" text-anchor="middle" fill="#ef476f" font-family="JetBrains Mono" font-size="12" font-weight="700">渲染 Layout（保留）+ Outlet（变化）</text>
+
+      <path d="M 180 175 L 180 205" stroke="#ef476f" stroke-width="2" marker-end="url(#a8r2)"/>
+
+      <!-- useParams / useSearchParams -->
+      <rect x="40" y="210" width="280" height="50" rx="6" fill="#1c2128" stroke="#61dafb" stroke-width="2"/>
+      <text x="180" y="232" text-anchor="middle" fill="#61dafb" font-family="JetBrains Mono" font-size="11" font-weight="700">页面组件读取参数</text>
+      <text x="180" y="250" text-anchor="middle" fill="#8b949e" font-family="JetBrains Mono" font-size="10">useParams / useSearchParams</text>
+
+      <path d="M 320 235 L 480 235" stroke="#61dafb" stroke-width="2" marker-end="url(#a8b2)"/>
+
+      <!-- 拉数据 -->
+      <rect x="480" y="210" width="280" height="50" rx="6" fill="#1c2128" stroke="#06d6a0" stroke-width="2"/>
+      <text x="620" y="232" text-anchor="middle" fill="#06d6a0" font-family="JetBrains Mono" font-size="11" font-weight="700">useEffect 触发数据请求</text>
+      <text x="620" y="250" text-anchor="middle" fill="#8b949e" font-family="JetBrains Mono" font-size="10">fetch(/api/circuits/{id}/)</text>
+
+      <text x="400" y="295" text-anchor="middle" fill="#8b949e" font-family="Noto Sans SC" font-size="11" font-style="italic">URL 是状态的一部分——刷新、分享、后退都能正确恢复</text>
+
+      <defs>
+        <marker id="a8b2" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+          <polygon points="0 0, 10 3, 0 6" fill="#61dafb"/>
+        </marker>
+        <marker id="a8y2" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+          <polygon points="0 0, 10 3, 0 6" fill="#ffd166"/>
+        </marker>
+        <marker id="a8g2" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+          <polygon points="0 0, 10 3, 0 6" fill="#06d6a0"/>
+        </marker>
+        <marker id="a8p2" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+          <polygon points="0 0, 10 3, 0 6" fill="#b08eff"/>
+        </marker>
+        <marker id="a8r2" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+          <polygon points="0 0, 10 3, 0 6" fill="#ef476f"/>
+        </marker>
+      </defs>
+    </svg>
+    <div class="figure-caption">图 8-3 · <strong>完整路由架构数据流</strong>：从用户点击到页面渲染的全链路</div>
+  </div>
+
+  <!-- ===================== 12. 部署注意事项 ===================== -->
+  <h2>12. 生产部署的关键配置</h2>
+
+  <p>
+    SPA 部署有一个<strong>必坑点</strong>：用户直接访问 <em>/circuits/1</em> 时，<strong>服务器返回 404</strong>。
+  </p>
+
+  <h3>12.1 问题根源</h3>
+
+  <p>
+    当用户在浏览器地址栏输入 <em>https://your-app.com/circuits/1</em>，浏览器会向<strong>服务器</strong>请求这个 URL 对应的资源。但你的项目只有一个 <em>index.html</em>，服务器找不到 <em>/circuits/1</em>，返回 404。
+  </p>
+
+  <h3>12.2 Nginx 配置（推荐）</h3>
+
+<pre data-lang="nginx" data-file="/etc/nginx/sites-available/bandwidth-app"><code>server {
+  listen 80;
+  server_name bandwidth-app.com;
+  root /var/www/bandwidth-app/dist;
+
+  <span class="tk-comment"># 关键配置：所有路径都返回 index.html</span>
+  <span class="tk-comment"># 让 React Router 在浏览器端处理路由</span>
+  location / {
+    try_files $uri $uri/ /index.html;
+  }
+
+  <span class="tk-comment"># 反向代理 API 请求到 Django</span>
+  location /api/ {
+    proxy_pass http://localhost:8001;
+    proxy_set_header Host $host;
+    proxy_set_header X-Real-IP $remote_addr;
+  }
+}
+</code></pre>
+
+  <div class="callout tip">
+    <div class="callout-icon">🚀</div>
+    <div class="callout-body">
+      <div class="callout-title">这条配置的含义</div>
+      <em>try_files $uri $uri/ /index.html</em>：<br>
+      ① 先找有没有 <em>$uri</em> 对应的真实文件（如 <em>/static/img.png</em>）<br>
+      ② 找不到就尝试目录<br>
+      ③ 还找不到就返回 <em>/index.html</em><br><br>
+      这样无论用户访问什么路径，最终都能加载 React 应用，由前端路由处理。
+    </div>
+  </div>
+
+  <!-- ===================== 章节小结 ===================== -->
+  <div class="summary">
+    <h3>📝 本章小结</h3>
+    <p>1. <strong>SPA</strong> 整个应用只有一个 HTML，所有页面切换由 JS 在浏览器端完成。</p>
+    <p>2. <strong>React Router v7</strong> 不再用 <em>react-router-dom</em>，统一从 <em>react-router</em> 导入。</p>
+    <p>3. 三大基础组件：<em>BrowserRouter</em>（顶层）+ <em>Routes</em>（容器）+ <em>Route</em>（规则）。</p>
+    <p>4. <strong>Link / NavLink</strong> 用于声明式跳转，永远不要用 <em>&lt;a&gt;</em> 做内部导航。</p>
+    <p>5. <strong>路径参数</strong> <em>:id</em>（用 <em>useParams</em>）vs <strong>查询参数</strong> <em>?type=...</em>（用 <em>useSearchParams</em>）。</p>
+    <p>6. <strong>嵌套路由 + Outlet</strong> 实现共享布局，避免每个页面重复写头部侧边栏。</p>
+    <p>7. <strong>useNavigate</strong> 用于编程式导航（表单提交、登录跳转等）。</p>
+    <p>8. <strong>路由守卫</strong>用条件渲染 + <em>&lt;Navigate /&gt;</em> 实现，配合 Context 管理登录状态。</p>
+    <p>9. <strong>404 兜底</strong>用 <em>path="*"</em> 通配符，必须放最后。</p>
+    <p>10. <strong>生产部署</strong>必须配置 Nginx 的 <em>try_files</em>，否则刷新页面会 404。</p>
+  </div>
+
+  <!-- ===================== 底部导航 ===================== -->
+  <div class="footer-nav">
+    <span>← 第 7 章 · 组件通信与状态管理</span>
+    <span>NEXT → 第 9 章 · 网络请求与 DRF 对接</span>
+  </div>
+
+</div>
+
+</body>
+</html>

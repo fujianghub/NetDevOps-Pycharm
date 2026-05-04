@@ -1,0 +1,1642 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>第 3 章 · JSX 语法详解</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Noto+Serif+SC:wght@400;600;900&family=Noto+Sans+SC:wght@300;400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0d1117;
+    --bg-soft: #161b22;
+    --bg-card: #1c2128;
+    --border: #30363d;
+    --text: #e6edf3;
+    --text-dim: #8b949e;
+    --accent: #61dafb;
+    --accent-2: #ffd166;
+    --accent-3: #ef476f;
+    --accent-4: #06d6a0;
+    --accent-5: #b08eff;
+    --code-bg: #0a0e14;
+    --terminal-bg: #010409;
+    --serif: 'Noto Serif SC', serif;
+    --sans: 'Noto Sans SC', sans-serif;
+    --mono: 'JetBrains Mono', monospace;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    line-height: 1.8;
+    overflow-x: hidden;
+  }
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(97, 218, 251, 0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(97, 218, 251, 0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+  .container {
+    max-width: 980px;
+    margin: 0 auto;
+    padding: 60px 30px 100px;
+    position: relative;
+    z-index: 1;
+  }
+
+  /* HERO */
+  .hero {
+    padding: 80px 0 60px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 60px;
+  }
+  .chapter-tag {
+    display: inline-block;
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--accent);
+    letter-spacing: 0.3em;
+    margin-bottom: 24px;
+    padding: 6px 14px;
+    border: 1px solid var(--accent);
+    border-radius: 2px;
+  }
+  .hero h1 {
+    font-family: var(--serif);
+    font-weight: 900;
+    font-size: clamp(36px, 6vw, 64px);
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+    margin-bottom: 20px;
+  }
+  .hero h1 .accent {
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .hero .subtitle {
+    font-size: 18px;
+    color: var(--text-dim);
+    max-width: 720px;
+  }
+  .meta-bar {
+    display: flex;
+    gap: 30px;
+    margin-top: 40px;
+    flex-wrap: wrap;
+    font-family: var(--mono);
+    font-size: 13px;
+    color: var(--text-dim);
+  }
+  .meta-bar span strong { color: var(--accent-2); }
+
+  h2 {
+    font-family: var(--serif);
+    font-size: 32px;
+    font-weight: 700;
+    margin: 70px 0 24px;
+    padding-bottom: 14px;
+    border-bottom: 2px solid var(--border);
+  }
+  h2::before {
+    content: '§';
+    color: var(--accent);
+    margin-right: 14px;
+    font-weight: 400;
+  }
+  h3 {
+    font-family: var(--serif);
+    font-size: 22px;
+    font-weight: 600;
+    margin: 36px 0 16px;
+    color: var(--accent-2);
+  }
+  h4 {
+    font-size: 17px;
+    font-weight: 600;
+    margin: 24px 0 12px;
+    color: var(--text);
+  }
+  p { margin-bottom: 16px; }
+  strong { color: var(--accent-2); font-weight: 600; }
+  em { color: var(--accent); font-style: normal; font-family: var(--mono); font-size: 0.95em; }
+  ul, ol { margin: 16px 0 16px 24px; }
+  li { margin-bottom: 8px; }
+
+  .term-card {
+    background: var(--bg-soft);
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--accent);
+    border-radius: 6px;
+    padding: 20px 24px;
+    margin: 24px 0;
+  }
+  .term-card .term-title {
+    font-family: var(--mono);
+    font-size: 14px;
+    color: var(--accent);
+    margin-bottom: 8px;
+    font-weight: 700;
+  }
+  .term-card .term-name {
+    font-family: var(--serif);
+    font-size: 20px;
+    font-weight: 700;
+    margin-bottom: 10px;
+  }
+  .term-card .term-name .en {
+    font-family: var(--mono);
+    font-size: 14px;
+    color: var(--text-dim);
+    margin-left: 10px;
+    font-weight: 400;
+  }
+
+  pre {
+    background: var(--code-bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 20px 24px;
+    overflow-x: auto;
+    margin: 20px 0;
+    font-family: var(--mono);
+    font-size: 14px;
+    line-height: 1.7;
+    position: relative;
+  }
+  pre::before {
+    content: attr(data-lang);
+    position: absolute;
+    top: 8px;
+    right: 14px;
+    font-size: 11px;
+    color: var(--text-dim);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+  code {
+    font-family: var(--mono);
+    font-size: 0.92em;
+    color: var(--accent);
+    background: rgba(97, 218, 251, 0.1);
+    padding: 2px 6px;
+    border-radius: 3px;
+  }
+  pre code {
+    background: none;
+    padding: 0;
+    color: var(--text);
+    font-size: 14px;
+  }
+
+  /* 语法高亮 */
+  .tk-comment { color: #6a737d; font-style: italic; }
+  .tk-keyword { color: #ff7b72; }
+  .tk-string  { color: #a5d6ff; }
+  .tk-func    { color: #d2a8ff; }
+  .tk-tag     { color: #7ee787; }
+  .tk-attr    { color: #79c0ff; }
+  .tk-punct   { color: #c9d1d9; }
+  .tk-num     { color: #79c0ff; }
+  .tk-bad     { background: rgba(239,71,111,0.2); color: #ff8094; padding: 1px 4px; border-radius: 3px; }
+  .tk-good    { background: rgba(6,214,160,0.2); color: #4ddbb0; padding: 1px 4px; border-radius: 3px; }
+
+  /* 错误/正确对比 */
+  .compare {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin: 24px 0;
+  }
+  .compare > div {
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    overflow: hidden;
+  }
+  .compare .bad {
+    border-color: var(--accent-3);
+  }
+  .compare .good {
+    border-color: var(--accent-4);
+  }
+  .compare .label {
+    padding: 10px 16px;
+    font-family: var(--mono);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+  }
+  .compare .bad .label {
+    background: rgba(239,71,111,0.15);
+    color: var(--accent-3);
+  }
+  .compare .good .label {
+    background: rgba(6,214,160,0.15);
+    color: var(--accent-4);
+  }
+  .compare pre {
+    margin: 0;
+    border: none;
+    border-radius: 0;
+    background: var(--code-bg);
+  }
+  .compare pre::before { display: none; }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 24px 0;
+    background: var(--bg-soft);
+    border-radius: 8px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+  }
+  th, td {
+    padding: 14px 20px;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+    font-size: 14px;
+  }
+  th {
+    background: var(--bg-card);
+    color: var(--accent-2);
+    font-family: var(--mono);
+    font-size: 13px;
+    letter-spacing: 0.05em;
+  }
+  tr:last-child td { border-bottom: none; }
+  td:first-child {
+    color: var(--accent);
+    font-family: var(--mono);
+    font-size: 13px;
+    white-space: nowrap;
+  }
+
+  .callout {
+    padding: 18px 24px;
+    border-radius: 8px;
+    margin: 24px 0;
+    display: flex;
+    gap: 16px;
+    align-items: flex-start;
+  }
+  .callout-icon { font-size: 24px; flex-shrink: 0; line-height: 1; }
+  .callout-body { flex: 1; }
+  .callout-title { font-weight: 700; margin-bottom: 6px; }
+  .callout.info {
+    background: rgba(97, 218, 251, 0.08);
+    border-left: 4px solid var(--accent);
+  }
+  .callout.info .callout-title { color: var(--accent); }
+  .callout.warn {
+    background: rgba(239, 71, 111, 0.08);
+    border-left: 4px solid var(--accent-3);
+  }
+  .callout.warn .callout-title { color: var(--accent-3); }
+  .callout.tip {
+    background: rgba(6, 214, 160, 0.08);
+    border-left: 4px solid var(--accent-4);
+  }
+  .callout.tip .callout-title { color: var(--accent-4); }
+
+  .figure {
+    background: var(--bg-soft);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 30px 20px 20px;
+    margin: 30px 0;
+    text-align: center;
+  }
+  .figure svg { max-width: 100%; height: auto; }
+  .figure-caption {
+    margin-top: 16px;
+    font-size: 13px;
+    color: var(--text-dim);
+    font-style: italic;
+  }
+  .figure-caption strong { color: var(--accent); font-style: normal; }
+
+  /* 分屏对比 (转换前后) */
+  .transform {
+    display: grid;
+    grid-template-columns: 1fr 60px 1fr;
+    gap: 0;
+    margin: 30px 0;
+    background: var(--bg-soft);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+  .transform-panel {
+    padding: 20px;
+  }
+  .transform-panel h5 {
+    font-family: var(--mono);
+    font-size: 12px;
+    margin-bottom: 12px;
+    letter-spacing: 0.1em;
+  }
+  .transform-panel.left h5 { color: var(--accent-2); }
+  .transform-panel.right h5 { color: var(--accent-4); }
+  .transform-panel pre {
+    margin: 0;
+    border: none;
+    background: var(--code-bg);
+    padding: 14px 16px;
+    font-size: 12px;
+    line-height: 1.6;
+  }
+  .transform-panel pre::before { display: none; }
+  .transform-arrow {
+    background: var(--bg-card);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--accent);
+    font-size: 24px;
+    border-left: 1px solid var(--border);
+    border-right: 1px solid var(--border);
+  }
+
+  /* 练习题 */
+  .exercise {
+    background: var(--bg-soft);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 24px 28px;
+    margin: 24px 0;
+  }
+  .exercise-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+  .exercise-number {
+    background: var(--accent);
+    color: var(--bg);
+    font-family: var(--mono);
+    font-weight: 700;
+    width: 32px;
+    height: 32px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    font-size: 14px;
+  }
+  .exercise-title { font-weight: 600; font-size: 16px; }
+  .exercise-q { margin: 12px 0; }
+  .exercise-options { margin: 12px 0 12px 24px; }
+  .exercise-options li { margin-bottom: 6px; color: var(--text-dim); }
+  details.answer {
+    margin-top: 16px;
+    background: var(--bg-card);
+    border: 1px dashed var(--border);
+    border-radius: 6px;
+    padding: 12px 18px;
+  }
+  details.answer summary {
+    cursor: pointer;
+    color: var(--accent-4);
+    font-weight: 600;
+    font-size: 14px;
+    user-select: none;
+  }
+  details.answer summary:hover { color: var(--accent); }
+  details.answer[open] summary { margin-bottom: 12px; }
+  details.answer .answer-body { font-size: 14px; line-height: 1.7; }
+  details.answer .answer-body p { margin-bottom: 8px; }
+  details.answer .answer-body pre {
+    margin: 10px 0;
+    font-size: 12px;
+  }
+
+  .summary {
+    background: linear-gradient(135deg, rgba(97, 218, 251, 0.08), rgba(255, 209, 102, 0.08));
+    border: 1px solid var(--accent);
+    border-radius: 12px;
+    padding: 30px 32px;
+    margin: 50px 0 30px;
+  }
+  .summary h3 {
+    color: var(--accent);
+    margin-top: 0;
+    font-family: var(--serif);
+  }
+
+  .footer-nav {
+    margin-top: 60px;
+    padding-top: 30px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    color: var(--text-dim);
+    font-family: var(--mono);
+    font-size: 13px;
+  }
+
+  /* 实时预览框（模拟浏览器） */
+  .preview {
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    margin: 16px 0;
+    overflow: hidden;
+  }
+  .preview-bar {
+    background: #f0f0f0;
+    padding: 8px 14px;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: #666;
+    border-bottom: 1px solid #ddd;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .preview-bar::before {
+    content: '🌐';
+    margin-right: 4px;
+  }
+  .preview-body {
+    padding: 24px;
+    color: #222;
+    font-family: var(--sans);
+  }
+  .preview-body h1, .preview-body h2, .preview-body h3 {
+    color: #222;
+    margin: 0 0 12px 0;
+    border: none;
+    padding: 0;
+    font-family: var(--sans);
+  }
+  .preview-body h1::before, .preview-body h2::before { content: ''; margin: 0; }
+  .preview-body button {
+    padding: 8px 16px;
+    background: #61dafb;
+    color: #000;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 14px;
+    margin: 8px 0;
+  }
+  .preview-body button:hover { background: #4ec5e8; }
+  .preview-body p { color: #444; margin: 8px 0; }
+  .preview-body ul, .preview-body ol { color: #444; }
+  .preview-body img { max-width: 100px; border-radius: 4px; }
+  .preview-body .card-list { display: flex; gap: 12px; flex-wrap: wrap; }
+  .preview-body .card {
+    border: 1px solid #ddd;
+    padding: 12px;
+    border-radius: 6px;
+    min-width: 120px;
+    background: #fafafa;
+  }
+  .preview-body strong { color: #222; }
+
+  ::-webkit-scrollbar { width: 10px; height: 10px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 5px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--accent); }
+
+  @media (max-width: 720px) {
+    .container { padding: 40px 18px 80px; }
+    .compare, .transform { grid-template-columns: 1fr; }
+    .transform-arrow { transform: rotate(90deg); padding: 8px 0; border: none; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+    .meta-bar { gap: 16px; font-size: 12px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+
+  <!-- ===================== HERO ===================== -->
+  <section class="hero">
+    <span class="chapter-tag">CHAPTER · 03</span>
+    <h1>JSX <span class="accent">语法详解</span></h1>
+    <p class="subtitle">
+      JSX 是 React 的"母语"，看起来像 HTML，但背后是 JavaScript。理解它的本质，写 React 才能游刃有余。
+    </p>
+    <div class="meta-bar">
+      <span>📖 阅读时长：<strong>约 35 分钟</strong></span>
+      <span>🎯 难度：<strong>⭐⭐</strong></span>
+      <span>💡 重点：<strong>语法+本质</strong></span>
+    </div>
+  </section>
+
+  <!-- ===================== 1. JSX 是什么 ===================== -->
+  <h2>1. JSX 到底是什么？</h2>
+
+  <p>
+    回顾上一章你写过的代码：
+  </p>
+
+<pre data-lang="JSX"><code><span class="tk-keyword">function</span> <span class="tk-func">App</span>() {
+  <span class="tk-keyword">return</span> (
+    <span class="tk-tag">&lt;div&gt;</span>
+      <span class="tk-tag">&lt;h1&gt;</span>Hello, React!<span class="tk-tag">&lt;/h1&gt;</span>
+      <span class="tk-tag">&lt;button&gt;</span>点我<span class="tk-tag">&lt;/button&gt;</span>
+    <span class="tk-tag">&lt;/div&gt;</span>
+  );
+}
+</code></pre>
+
+  <p>
+    第一次看到这种代码时，几乎所有人都会问：<strong>为什么 HTML 标签可以直接写在 JavaScript 里？这不是语法错误吗？</strong>
+  </p>
+
+  <p>
+    答案是——<strong>这不是 HTML，这是 JSX</strong>。
+  </p>
+
+  <div class="term-card">
+    <div class="term-title">📘 专业术语</div>
+    <div class="term-name">JSX<span class="en">JavaScript XML</span></div>
+    <p>
+      JSX 是 JavaScript 的<strong>语法扩展</strong>。它让你能在 JS 代码里写"看起来像 HTML"的标签，但本质上每一个标签都会被工具（Vite/Babel/SWC）<strong>编译成普通的 JavaScript 函数调用</strong>。<br><br>
+      浏览器并不认识 JSX，所有 JSX 代码在送到浏览器前都已经被转成纯 JS 了。
+    </p>
+  </div>
+
+  <h3>1.1 JSX 的本质：编译时魔法</h3>
+
+  <p>
+    你写的 JSX，编译后会变成什么样？看这个对比：
+  </p>
+
+  <div class="transform">
+    <div class="transform-panel left">
+      <h5>① 你写的 JSX</h5>
+<pre><code><span class="tk-keyword">const</span> el = (
+  <span class="tk-tag">&lt;h1</span> <span class="tk-attr">className</span>=<span class="tk-string">"title"</span><span class="tk-tag">&gt;</span>
+    Hello
+  <span class="tk-tag">&lt;/h1&gt;</span>
+);</code></pre>
+    </div>
+    <div class="transform-arrow">→</div>
+    <div class="transform-panel right">
+      <h5>② 编译后的纯 JS</h5>
+<pre><code><span class="tk-keyword">const</span> el = React.<span class="tk-func">createElement</span>(
+  <span class="tk-string">'h1'</span>,
+  { className: <span class="tk-string">'title'</span> },
+  <span class="tk-string">'Hello'</span>
+);</code></pre>
+    </div>
+  </div>
+
+  <p>
+    <em>React.createElement()</em> 这个函数返回的就是上一章讲过的<strong>虚拟 DOM 对象</strong>。所以 JSX 的真相是：
+  </p>
+
+  <div class="callout info">
+    <div class="callout-icon">💡</div>
+    <div class="callout-body">
+      <div class="callout-title">JSX 的本质</div>
+      JSX 只是 <em>React.createElement(...)</em> 调用的"<strong>语法糖</strong>"——<br>
+      把繁琐的函数调用写成接近 HTML 的样子，让代码可读性极大提升。
+    </div>
+  </div>
+
+  <div class="figure">
+    <svg viewBox="0 0 800 280" xmlns="http://www.w3.org/2000/svg">
+      <text x="400" y="28" text-anchor="middle" fill="#e6edf3" font-family="Noto Serif SC" font-size="17" font-weight="700">JSX 的编译流程</text>
+
+      <!-- Step 1 -->
+      <rect x="40" y="80" width="180" height="120" rx="10" fill="rgba(255,209,102,0.08)" stroke="#ffd166" stroke-width="2"/>
+      <text x="130" y="105" text-anchor="middle" fill="#ffd166" font-family="JetBrains Mono" font-size="11" font-weight="700">SOURCE</text>
+      <text x="130" y="135" text-anchor="middle" fill="#e6edf3" font-family="Noto Sans SC" font-size="14" font-weight="600">你写的 .jsx 文件</text>
+      <text x="130" y="160" text-anchor="middle" fill="#7ee787" font-family="JetBrains Mono" font-size="11">&lt;h1&gt;Hello&lt;/h1&gt;</text>
+      <text x="130" y="180" text-anchor="middle" fill="#8b949e" font-family="Noto Sans SC" font-size="11">人类友好的语法</text>
+
+      <!-- Arrow 1 -->
+      <path d="M 220 140 L 300 140" stroke="#61dafb" stroke-width="2" fill="none" marker-end="url(#a3)"/>
+
+      <!-- Step 2 -->
+      <rect x="305" y="80" width="190" height="120" rx="10" fill="rgba(97,218,251,0.08)" stroke="#61dafb" stroke-width="2"/>
+      <text x="400" y="105" text-anchor="middle" fill="#61dafb" font-family="JetBrains Mono" font-size="11" font-weight="700">COMPILE</text>
+      <text x="400" y="135" text-anchor="middle" fill="#e6edf3" font-family="Noto Sans SC" font-size="14" font-weight="600">Vite / Babel</text>
+      <text x="400" y="158" text-anchor="middle" fill="#d2a8ff" font-family="JetBrains Mono" font-size="11">编译时转换</text>
+      <text x="400" y="180" text-anchor="middle" fill="#8b949e" font-family="Noto Sans SC" font-size="11">大约 0.001 秒</text>
+
+      <!-- Arrow 2 -->
+      <path d="M 495 140 L 575 140" stroke="#61dafb" stroke-width="2" fill="none" marker-end="url(#a3)"/>
+
+      <!-- Step 3 -->
+      <rect x="580" y="80" width="180" height="120" rx="10" fill="rgba(6,214,160,0.08)" stroke="#06d6a0" stroke-width="2"/>
+      <text x="670" y="105" text-anchor="middle" fill="#06d6a0" font-family="JetBrains Mono" font-size="11" font-weight="700">OUTPUT</text>
+      <text x="670" y="135" text-anchor="middle" fill="#e6edf3" font-family="Noto Sans SC" font-size="14" font-weight="600">浏览器执行的 .js</text>
+      <text x="670" y="160" text-anchor="middle" fill="#79c0ff" font-family="JetBrains Mono" font-size="10">React.createElement()</text>
+      <text x="670" y="180" text-anchor="middle" fill="#8b949e" font-family="Noto Sans SC" font-size="11">浏览器能懂的代码</text>
+
+      <text x="400" y="248" text-anchor="middle" fill="#8b949e" font-family="Noto Sans SC" font-size="12" font-style="italic">浏览器从头到尾不知道 JSX 的存在 —— 它只看到普通的函数调用</text>
+
+      <defs>
+        <marker id="a3" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+          <polygon points="0 0, 10 3, 0 6" fill="#61dafb"/>
+        </marker>
+      </defs>
+    </svg>
+    <div class="figure-caption">图 3-1 · <strong>JSX 编译流程</strong>：源码 → 工具转换 → 浏览器可执行的 JS</div>
+  </div>
+
+  <h3>1.2 为什么不直接写 createElement？</h3>
+
+  <p>
+    试想一下，要写一个稍微复杂的页面：
+  </p>
+
+  <div class="compare">
+    <div class="bad">
+      <div class="label">❌ 没有 JSX 的痛苦</div>
+<pre><code>React.<span class="tk-func">createElement</span>(<span class="tk-string">'div'</span>, { className: <span class="tk-string">'card'</span> },
+  React.<span class="tk-func">createElement</span>(<span class="tk-string">'h2'</span>, <span class="tk-keyword">null</span>, <span class="tk-string">'标题'</span>),
+  React.<span class="tk-func">createElement</span>(<span class="tk-string">'p'</span>, <span class="tk-keyword">null</span>, <span class="tk-string">'内容...'</span>),
+  React.<span class="tk-func">createElement</span>(<span class="tk-string">'button'</span>,
+    { onClick: handleClick },
+    <span class="tk-string">'点击'</span>
+  )
+);</code></pre>
+    </div>
+    <div class="good">
+      <div class="label">✅ 用 JSX 后的清爽</div>
+<pre><code><span class="tk-tag">&lt;div</span> <span class="tk-attr">className</span>=<span class="tk-string">"card"</span><span class="tk-tag">&gt;</span>
+  <span class="tk-tag">&lt;h2&gt;</span>标题<span class="tk-tag">&lt;/h2&gt;</span>
+  <span class="tk-tag">&lt;p&gt;</span>内容...<span class="tk-tag">&lt;/p&gt;</span>
+  <span class="tk-tag">&lt;button</span> <span class="tk-attr">onClick</span>={handleClick}<span class="tk-tag">&gt;</span>
+    点击
+  <span class="tk-tag">&lt;/button&gt;</span>
+<span class="tk-tag">&lt;/div&gt;</span></code></pre>
+    </div>
+  </div>
+
+  <p>
+    一目了然——同样的代码，JSX 让<strong>结构清晰可见</strong>。这就是为什么所有 React 项目都用 JSX。
+  </p>
+
+  <!-- ===================== 2. JSX 基本规则 ===================== -->
+  <h2>2. JSX 的 7 条铁律</h2>
+
+  <p>
+    JSX 看起来像 HTML，但有自己的"小脾气"。下面 7 条规则<strong>必须背下来</strong>，否则到处都会报错。
+  </p>
+
+  <h3>规则 ①：必须有<strong>唯一</strong>的根元素</h3>
+
+  <p>
+    一个组件返回的 JSX 必须被<strong>一个根标签</strong>包裹。原因很简单：函数只能 return 一个值，不能 return 两个并列的东西。
+  </p>
+
+  <div class="compare">
+    <div class="bad">
+      <div class="label">❌ 错误：两个并列根元素</div>
+<pre><code><span class="tk-keyword">function</span> <span class="tk-func">App</span>() {
+  <span class="tk-keyword">return</span> (
+    <span class="tk-tag">&lt;h1&gt;</span>标题<span class="tk-tag">&lt;/h1&gt;</span>
+    <span class="tk-tag">&lt;p&gt;</span>段落<span class="tk-tag">&lt;/p&gt;</span>
+  );
+}</code></pre>
+    </div>
+    <div class="good">
+      <div class="label">✅ 正确：用 div 包裹</div>
+<pre><code><span class="tk-keyword">function</span> <span class="tk-func">App</span>() {
+  <span class="tk-keyword">return</span> (
+    <span class="tk-tag">&lt;div&gt;</span>
+      <span class="tk-tag">&lt;h1&gt;</span>标题<span class="tk-tag">&lt;/h1&gt;</span>
+      <span class="tk-tag">&lt;p&gt;</span>段落<span class="tk-tag">&lt;/p&gt;</span>
+    <span class="tk-tag">&lt;/div&gt;</span>
+  );
+}</code></pre>
+    </div>
+  </div>
+
+  <p>
+    但用 div 包裹会带来"标签污染"——多了个根本不需要的 div。React 提供了专门的解决方案：<strong>Fragment</strong>。
+  </p>
+
+  <div class="term-card">
+    <div class="term-title">📘 专业术语</div>
+    <div class="term-name">Fragment 片段<span class="en">React.Fragment</span></div>
+    <p>
+      Fragment 是一个"<strong>看不见的容器</strong>"，它能把多个元素包装成一个整体，但不会在 DOM 中产生任何真实标签。<br><br>
+      简写形式：<em>&lt;&gt;...&lt;/&gt;</em>（空标签）。
+    </p>
+  </div>
+
+<pre data-lang="JSX"><code><span class="tk-comment">// 写法一：使用 Fragment 简写（最常用）</span>
+<span class="tk-keyword">function</span> <span class="tk-func">App</span>() {
+  <span class="tk-keyword">return</span> (
+    <span class="tk-tag">&lt;&gt;</span>
+      <span class="tk-tag">&lt;h1&gt;</span>标题<span class="tk-tag">&lt;/h1&gt;</span>
+      <span class="tk-tag">&lt;p&gt;</span>段落<span class="tk-tag">&lt;/p&gt;</span>
+    <span class="tk-tag">&lt;/&gt;</span>
+  );
+}
+
+<span class="tk-comment">// 写法二：完整写法（需要给 Fragment 加 key 时才用）</span>
+<span class="tk-keyword">import</span> { Fragment } <span class="tk-keyword">from</span> <span class="tk-string">'react'</span>;
+
+<span class="tk-keyword">function</span> <span class="tk-func">App</span>() {
+  <span class="tk-keyword">return</span> (
+    <span class="tk-tag">&lt;Fragment&gt;</span>
+      <span class="tk-tag">&lt;h1&gt;</span>标题<span class="tk-tag">&lt;/h1&gt;</span>
+      <span class="tk-tag">&lt;p&gt;</span>段落<span class="tk-tag">&lt;/p&gt;</span>
+    <span class="tk-tag">&lt;/Fragment&gt;</span>
+  );
+}
+</code></pre>
+
+  <h3>规则 ②：所有标签必须<strong>闭合</strong></h3>
+
+  <p>
+    HTML 里有些标签可以不闭合（如 <em>&lt;br&gt;</em>、<em>&lt;img&gt;</em>），JSX 里<strong>不行</strong>。
+  </p>
+
+  <div class="compare">
+    <div class="bad">
+      <div class="label">❌ HTML 习惯（JSX 报错）</div>
+<pre><code><span class="tk-tag">&lt;br&gt;</span>
+<span class="tk-tag">&lt;img</span> <span class="tk-attr">src</span>=<span class="tk-string">"a.jpg"</span><span class="tk-tag">&gt;</span>
+<span class="tk-tag">&lt;input</span> <span class="tk-attr">type</span>=<span class="tk-string">"text"</span><span class="tk-tag">&gt;</span></code></pre>
+    </div>
+    <div class="good">
+      <div class="label">✅ JSX 必须自闭合</div>
+<pre><code><span class="tk-tag">&lt;br /&gt;</span>
+<span class="tk-tag">&lt;img</span> <span class="tk-attr">src</span>=<span class="tk-string">"a.jpg"</span> <span class="tk-tag">/&gt;</span>
+<span class="tk-tag">&lt;input</span> <span class="tk-attr">type</span>=<span class="tk-string">"text"</span> <span class="tk-tag">/&gt;</span></code></pre>
+    </div>
+  </div>
+
+  <h3>规则 ③：属性用 <strong>camelCase</strong>（小驼峰）</h3>
+
+  <p>
+    HTML 属性都是小写或带短横线（如 <em>onclick</em>、<em>class</em>），JSX 里要改成小驼峰：
+  </p>
+
+  <table>
+    <thead>
+      <tr>
+        <th>HTML 写法</th>
+        <th>JSX 写法</th>
+        <th>说明</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>class</td>
+        <td>className</td>
+        <td>因为 class 是 JS 关键字</td>
+      </tr>
+      <tr>
+        <td>for</td>
+        <td>htmlFor</td>
+        <td>因为 for 是 JS 关键字</td>
+      </tr>
+      <tr>
+        <td>onclick</td>
+        <td>onClick</td>
+        <td>事件名小驼峰</td>
+      </tr>
+      <tr>
+        <td>onchange</td>
+        <td>onChange</td>
+        <td>事件名小驼峰</td>
+      </tr>
+      <tr>
+        <td>onmouseover</td>
+        <td>onMouseOver</td>
+        <td>事件名小驼峰</td>
+      </tr>
+      <tr>
+        <td>tabindex</td>
+        <td>tabIndex</td>
+        <td>普通属性也是小驼峰</td>
+      </tr>
+      <tr>
+        <td>readonly</td>
+        <td>readOnly</td>
+        <td>普通属性也是小驼峰</td>
+      </tr>
+      <tr>
+        <td>maxlength</td>
+        <td>maxLength</td>
+        <td>普通属性也是小驼峰</td>
+      </tr>
+      <tr>
+        <td>autofocus</td>
+        <td>autoFocus</td>
+        <td>普通属性也是小驼峰</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="callout warn">
+    <div class="callout-icon">⚠️</div>
+    <div class="callout-body">
+      <div class="callout-title">特例：data-* 和 aria-*</div>
+      自定义属性 <em>data-id</em>、<em>data-user</em>、<em>aria-label</em> 等保持原样的短横线写法，<strong>不需要</strong>改成驼峰。
+    </div>
+  </div>
+
+  <h3>规则 ④：用 <em>{}</em> 嵌入 JS 表达式</h3>
+
+  <p>
+    JSX 最强大的能力——你可以在标签里写任何 JS 表达式，只要用 <em>{}</em> 包起来。
+  </p>
+
+<pre data-lang="JSX"><code><span class="tk-keyword">function</span> <span class="tk-func">UserCard</span>() {
+  <span class="tk-keyword">const</span> name = <span class="tk-string">'富江峰'</span>;
+  <span class="tk-keyword">const</span> age = <span class="tk-num">30</span>;
+  <span class="tk-keyword">const</span> avatar = <span class="tk-string">'/avatar.jpg'</span>;
+
+  <span class="tk-keyword">return</span> (
+    <span class="tk-tag">&lt;div&gt;</span>
+      <span class="tk-comment">{/* ① 插入变量 */}</span>
+      <span class="tk-tag">&lt;h2&gt;</span>姓名：{name}<span class="tk-tag">&lt;/h2&gt;</span>
+
+      <span class="tk-comment">{/* ② 插入表达式 */}</span>
+      <span class="tk-tag">&lt;p&gt;</span>明年：{age + <span class="tk-num">1</span>} 岁<span class="tk-tag">&lt;/p&gt;</span>
+
+      <span class="tk-comment">{/* ③ 调用函数 */}</span>
+      <span class="tk-tag">&lt;p&gt;</span>大写：{name.<span class="tk-func">toUpperCase</span>()}<span class="tk-tag">&lt;/p&gt;</span>
+
+      <span class="tk-comment">{/* ④ 给属性传值（注意：属性的引号变成了大括号） */}</span>
+      <span class="tk-tag">&lt;img</span> <span class="tk-attr">src</span>={avatar} <span class="tk-attr">alt</span>={name} <span class="tk-tag">/&gt;</span>
+
+      <span class="tk-comment">{/* ⑤ 三元运算 */}</span>
+      <span class="tk-tag">&lt;p&gt;</span>状态：{age &gt;= <span class="tk-num">18</span> ? <span class="tk-string">'成年'</span> : <span class="tk-string">'未成年'</span>}<span class="tk-tag">&lt;/p&gt;</span>
+    <span class="tk-tag">&lt;/div&gt;</span>
+  );
+}
+</code></pre>
+
+  <p>渲染效果模拟：</p>
+
+  <div class="preview">
+    <div class="preview-bar">localhost:5173</div>
+    <div class="preview-body">
+      <h2>姓名：富江峰</h2>
+      <p>明年：31 岁</p>
+      <p>大写：富江峰</p>
+      <p>状态：成年</p>
+    </div>
+  </div>
+
+  <div class="callout warn">
+    <div class="callout-icon">⚠️</div>
+    <div class="callout-body">
+      <div class="callout-title">注意：是表达式，不是语句</div>
+      <em>{}</em> 里只能写<strong>表达式</strong>（有返回值的代码），不能写 <em>if</em>、<em>for</em>、<em>switch</em> 这些<strong>语句</strong>。<br>
+      ✅ 可以：<em>{a + b}</em>、<em>{arr.map(...)}</em>、<em>{flag ? 'A' : 'B'}</em><br>
+      ❌ 不行：<em>{if (a) ...}</em>、<em>{for (...) ...}</em>
+    </div>
+  </div>
+
+  <h3>规则 ⑤：注释要写在 <em>{}</em> 里</h3>
+
+<pre data-lang="JSX"><code><span class="tk-keyword">return</span> (
+  <span class="tk-tag">&lt;div&gt;</span>
+    <span class="tk-comment">{/* ✅ JSX 内部用这种注释 */}</span>
+    <span class="tk-tag">&lt;h1&gt;</span>标题<span class="tk-tag">&lt;/h1&gt;</span>
+
+    <span class="tk-comment">// ❌ JSX 内部不能用 // 行注释</span>
+    <span class="tk-comment">/* ❌ JSX 内部也不能用普通块注释 */</span>
+  <span class="tk-tag">&lt;/div&gt;</span>
+);
+
+<span class="tk-comment">// ✅ JSX 外面（普通 JS 代码）随便写</span>
+</code></pre>
+
+  <h3>规则 ⑥：style 接受<strong>对象</strong>，不是字符串</h3>
+
+  <div class="compare">
+    <div class="bad">
+      <div class="label">❌ HTML 写法（不工作）</div>
+<pre><code><span class="tk-tag">&lt;div</span> <span class="tk-attr">style</span>=<span class="tk-string">"color: red; font-size: 16px"</span><span class="tk-tag">&gt;</span>
+  红色文字
+<span class="tk-tag">&lt;/div&gt;</span></code></pre>
+    </div>
+    <div class="good">
+      <div class="label">✅ JSX 写法（对象+小驼峰）</div>
+<pre><code><span class="tk-tag">&lt;div</span> <span class="tk-attr">style</span>={{
+  color: <span class="tk-string">'red'</span>,
+  fontSize: <span class="tk-string">'16px'</span>
+}}<span class="tk-tag">&gt;</span>
+  红色文字
+<span class="tk-tag">&lt;/div&gt;</span></code></pre>
+    </div>
+  </div>
+
+  <p>
+    注意：<em>style={{...}}</em> 里有<strong>两层大括号</strong>。外层 <em>{}</em> 表示"插入表达式"，内层 <em>{}</em> 是 JS 对象。CSS 属性名要写成小驼峰：<em>font-size</em> → <em>fontSize</em>，<em>background-color</em> → <em>backgroundColor</em>。
+  </p>
+
+  <h3>规则 ⑦：组件名必须<strong>大写</strong>开头</h3>
+
+  <p>
+    React 通过<strong>首字母大小写</strong>来区分"原生 HTML 标签"和"你自定义的组件"：
+  </p>
+
+  <table>
+    <thead>
+      <tr>
+        <th>写法</th>
+        <th>React 的理解</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>&lt;div&gt;、&lt;button&gt;</td>
+        <td>小写 → 浏览器原生 HTML 标签</td>
+      </tr>
+      <tr>
+        <td>&lt;UserCard&gt;、&lt;App&gt;</td>
+        <td>大写 → 你写的 React 组件</td>
+      </tr>
+      <tr>
+        <td>&lt;userCard&gt;</td>
+        <td><strong>报错！</strong>当成 HTML 但没有这个标签</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <!-- ===================== 3. 条件渲染 ===================== -->
+  <h2>3. 条件渲染：根据状态显示不同内容</h2>
+
+  <p>
+    "如果用户登录就显示头像，否则显示登录按钮"——这是最常见的需求。JSX 里有 4 种实现方式。
+  </p>
+
+  <h3>3.1 方式一：if/else 在函数里</h3>
+
+  <p>
+    最直观——在 return 之前用 if 判断，return 不同的 JSX：
+  </p>
+
+<pre data-lang="JSX"><code><span class="tk-keyword">function</span> <span class="tk-func">Welcome</span>({ isLogin }) {
+  <span class="tk-keyword">if</span> (isLogin) {
+    <span class="tk-keyword">return</span> <span class="tk-tag">&lt;h1&gt;</span>欢迎回来！<span class="tk-tag">&lt;/h1&gt;</span>;
+  }
+  <span class="tk-keyword">return</span> <span class="tk-tag">&lt;h1&gt;</span>请先登录<span class="tk-tag">&lt;/h1&gt;</span>;
+}
+</code></pre>
+
+  <h3>3.2 方式二：三元运算符（推荐）</h3>
+
+  <p>
+    在 JSX 内部使用三元运算符：
+  </p>
+
+<pre data-lang="JSX"><code><span class="tk-keyword">function</span> <span class="tk-func">Welcome</span>({ isLogin }) {
+  <span class="tk-keyword">return</span> (
+    <span class="tk-tag">&lt;div&gt;</span>
+      <span class="tk-tag">&lt;h1&gt;</span>
+        {isLogin ? <span class="tk-string">'欢迎回来'</span> : <span class="tk-string">'请先登录'</span>}
+      <span class="tk-tag">&lt;/h1&gt;</span>
+
+      <span class="tk-comment">{/* 也可以渲染整段 JSX */}</span>
+      {isLogin
+        ? <span class="tk-tag">&lt;button&gt;</span>退出<span class="tk-tag">&lt;/button&gt;</span>
+        : <span class="tk-tag">&lt;button&gt;</span>登录<span class="tk-tag">&lt;/button&gt;</span>
+      }
+    <span class="tk-tag">&lt;/div&gt;</span>
+  );
+}
+</code></pre>
+
+  <h3>3.3 方式三：&amp;&amp; 短路运算（只有显示/不显示）</h3>
+
+  <p>
+    当只需要"满足条件就显示，否则什么都不显示"时，用 <em>&&</em> 最简洁：
+  </p>
+
+<pre data-lang="JSX"><code><span class="tk-keyword">function</span> <span class="tk-func">Notification</span>({ count }) {
+  <span class="tk-keyword">return</span> (
+    <span class="tk-tag">&lt;div&gt;</span>
+      <span class="tk-tag">&lt;h1&gt;</span>消息中心<span class="tk-tag">&lt;/h1&gt;</span>
+
+      <span class="tk-comment">{/* count > 0 才显示徽章 */}</span>
+      {count &gt; <span class="tk-num">0</span> &amp;&amp; (
+        <span class="tk-tag">&lt;span</span> <span class="tk-attr">className</span>=<span class="tk-string">"badge"</span><span class="tk-tag">&gt;</span>
+          您有 {count} 条新消息
+        <span class="tk-tag">&lt;/span&gt;</span>
+      )}
+    <span class="tk-tag">&lt;/div&gt;</span>
+  );
+}
+</code></pre>
+
+  <p>
+    <strong>原理</strong>：JS 中 <em>true && X</em> 返回 X，<em>false && X</em> 返回 false。React 看到 false、null、undefined 时不渲染任何内容。
+  </p>
+
+  <div class="callout warn">
+    <div class="callout-icon">⚠️</div>
+    <div class="callout-body">
+      <div class="callout-title">坑：数字 0 会被显示出来！</div>
+      <em>{count && &lt;Badge /&gt;}</em> 当 count 是 <strong>0</strong> 时，会在页面上显示一个 <strong>"0"</strong>，因为 <em>0 && 任何东西</em> = <em>0</em>，而 React 会把数字 0 渲染出来。<br>
+      <strong>解决</strong>：写成 <em>{count &gt; 0 && ...}</em>，把判断变成布尔值。
+    </div>
+  </div>
+
+  <h3>3.4 方式四：提前 return null（不渲染）</h3>
+
+<pre data-lang="JSX"><code><span class="tk-keyword">function</span> <span class="tk-func">Banner</span>({ show }) {
+  <span class="tk-comment">// 不满足条件，直接 return null，组件什么都不渲染</span>
+  <span class="tk-keyword">if</span> (!show) <span class="tk-keyword">return</span> <span class="tk-keyword">null</span>;
+
+  <span class="tk-keyword">return</span> <span class="tk-tag">&lt;div</span> <span class="tk-attr">className</span>=<span class="tk-string">"banner"</span><span class="tk-tag">&gt;</span>促销活动！<span class="tk-tag">&lt;/div&gt;</span>;
+}
+</code></pre>
+
+  <h3>3.5 四种方式对比</h3>
+
+  <table>
+    <thead>
+      <tr>
+        <th>方式</th>
+        <th>适用场景</th>
+        <th>可读性</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>if/else</td>
+        <td>组件整体差异较大</td>
+        <td>⭐⭐⭐</td>
+      </tr>
+      <tr>
+        <td>三元运算 ?:</td>
+        <td>两个分支都要显示内容</td>
+        <td>⭐⭐⭐⭐⭐</td>
+      </tr>
+      <tr>
+        <td>&amp;&amp; 短路</td>
+        <td>只需要"显示/不显示"</td>
+        <td>⭐⭐⭐⭐⭐</td>
+      </tr>
+      <tr>
+        <td>return null</td>
+        <td>组件可能完全不渲染</td>
+        <td>⭐⭐⭐⭐</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <!-- ===================== 4. 列表渲染 ===================== -->
+  <h2>4. 列表渲染：循环生成元素</h2>
+
+  <p>
+    展示一个数组的数据是日常需求。比如你的带宽运营平台，从后端拉到一组站点数据，需要在页面上一行一行展示。
+  </p>
+
+  <h3>4.1 用 <em>map</em> 渲染数组</h3>
+
+  <p>
+    JSX 里没有 <em>for</em> 循环（因为 for 是语句，不是表达式）。我们用数组的 <em>map()</em> 方法：
+  </p>
+
+<pre data-lang="JSX"><code><span class="tk-keyword">function</span> <span class="tk-func">SiteList</span>() {
+  <span class="tk-comment">// 模拟一组站点数据</span>
+  <span class="tk-keyword">const</span> sites = [
+    { id: <span class="tk-num">1</span>, name: <span class="tk-string">'北京-001'</span>, traffic: <span class="tk-string">'320 Mbps'</span> },
+    { id: <span class="tk-num">2</span>, name: <span class="tk-string">'上海-002'</span>, traffic: <span class="tk-string">'580 Mbps'</span> },
+    { id: <span class="tk-num">3</span>, name: <span class="tk-string">'广州-003'</span>, traffic: <span class="tk-string">'410 Mbps'</span> },
+  ];
+
+  <span class="tk-keyword">return</span> (
+    <span class="tk-tag">&lt;ul&gt;</span>
+      {sites.<span class="tk-func">map</span>((site) =&gt; (
+        <span class="tk-tag">&lt;li</span> <span class="tk-attr">key</span>={site.id}<span class="tk-tag">&gt;</span>
+          {site.name} - 流量：{site.traffic}
+        <span class="tk-tag">&lt;/li&gt;</span>
+      ))}
+    <span class="tk-tag">&lt;/ul&gt;</span>
+  );
+}
+</code></pre>
+
+  <p>渲染效果：</p>
+
+  <div class="preview">
+    <div class="preview-bar">localhost:5173</div>
+    <div class="preview-body">
+      <ul>
+        <li>北京-001 - 流量：320 Mbps</li>
+        <li>上海-002 - 流量：580 Mbps</li>
+        <li>广州-003 - 流量：410 Mbps</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="callout info">
+    <div class="callout-icon">🐍</div>
+    <div class="callout-body">
+      <div class="callout-title">Python 类比</div>
+      JS 的 <em>arr.map(fn)</em> 类似 Python 的列表推导式 <em>[fn(x) for x in arr]</em>——对数组每一项应用一个函数，返回新数组。
+    </div>
+  </div>
+
+  <h3>4.2 关键概念：<em>key</em> 属性</h3>
+
+  <p>
+    上面代码里，每个 <em>&lt;li&gt;</em> 都有一个 <em>key={site.id}</em>。这个 <em>key</em> 是 React 的<strong>核心机制</strong>。
+  </p>
+
+  <div class="term-card">
+    <div class="term-title">📘 专业术语</div>
+    <div class="term-name">key 键<span class="en">React Key</span></div>
+    <p>
+      <em>key</em> 是 React 给列表中每个元素的"<strong>身份证号</strong>"。当数据变化时（增删改），React 通过比对 key 来判断哪些元素是"同一个"，从而<strong>精确更新</strong>对应的 DOM，而不是把整个列表重新渲染一遍。
+    </p>
+  </div>
+
+  <div class="figure">
+    <svg viewBox="0 0 800 320" xmlns="http://www.w3.org/2000/svg">
+      <text x="400" y="28" text-anchor="middle" fill="#e6edf3" font-family="Noto Serif SC" font-size="17" font-weight="700">key 的作用：精准识别列表元素</text>
+
+      <!-- 旧列表 -->
+      <text x="120" y="70" text-anchor="middle" fill="#ffd166" font-family="JetBrains Mono" font-size="12" font-weight="700">更新前</text>
+      <rect x="40" y="85" width="160" height="36" rx="4" fill="#1c2128" stroke="#30363d"/>
+      <text x="60" y="108" fill="#61dafb" font-family="JetBrains Mono" font-size="11">key=1</text>
+      <text x="120" y="108" fill="#e6edf3" font-family="Noto Sans SC" font-size="12">北京</text>
+
+      <rect x="40" y="125" width="160" height="36" rx="4" fill="#1c2128" stroke="#30363d"/>
+      <text x="60" y="148" fill="#61dafb" font-family="JetBrains Mono" font-size="11">key=2</text>
+      <text x="120" y="148" fill="#e6edf3" font-family="Noto Sans SC" font-size="12">上海</text>
+
+      <rect x="40" y="165" width="160" height="36" rx="4" fill="#1c2128" stroke="#30363d"/>
+      <text x="60" y="188" fill="#61dafb" font-family="JetBrains Mono" font-size="11">key=3</text>
+      <text x="120" y="188" fill="#e6edf3" font-family="Noto Sans SC" font-size="12">广州</text>
+
+      <!-- React Diff 标识 -->
+      <text x="400" y="100" text-anchor="middle" fill="#b08eff" font-family="JetBrains Mono" font-size="12" font-weight="700">React 通过 key 对比</text>
+      <text x="400" y="125" text-anchor="middle" fill="#06d6a0" font-family="JetBrains Mono" font-size="11">key=1 ✓ 不变</text>
+      <text x="400" y="145" text-anchor="middle" fill="#ef476f" font-family="JetBrains Mono" font-size="11">key=2 ✗ 已删除</text>
+      <text x="400" y="165" text-anchor="middle" fill="#06d6a0" font-family="JetBrains Mono" font-size="11">key=3 ✓ 不变</text>
+      <text x="400" y="185" text-anchor="middle" fill="#ffd166" font-family="JetBrains Mono" font-size="11">key=4 + 新增</text>
+
+      <!-- 新列表 -->
+      <text x="680" y="70" text-anchor="middle" fill="#06d6a0" font-family="JetBrains Mono" font-size="12" font-weight="700">更新后</text>
+      <rect x="600" y="85" width="160" height="36" rx="4" fill="#1c2128" stroke="#06d6a0"/>
+      <text x="620" y="108" fill="#61dafb" font-family="JetBrains Mono" font-size="11">key=1</text>
+      <text x="680" y="108" fill="#e6edf3" font-family="Noto Sans SC" font-size="12">北京</text>
+
+      <rect x="600" y="125" width="160" height="36" rx="4" fill="#1c2128" stroke="#06d6a0"/>
+      <text x="620" y="148" fill="#61dafb" font-family="JetBrains Mono" font-size="11">key=3</text>
+      <text x="680" y="148" fill="#e6edf3" font-family="Noto Sans SC" font-size="12">广州</text>
+
+      <rect x="600" y="165" width="160" height="36" rx="4" fill="rgba(255,209,102,0.1)" stroke="#ffd166" stroke-width="2"/>
+      <text x="620" y="188" fill="#61dafb" font-family="JetBrains Mono" font-size="11">key=4</text>
+      <text x="680" y="188" fill="#ffd166" font-family="Noto Sans SC" font-size="12">深圳 (新)</text>
+
+      <!-- 箭头 -->
+      <path d="M 200 103 L 590 103" stroke="#06d6a0" stroke-width="1" fill="none" stroke-dasharray="4 3"/>
+      <path d="M 200 183 L 590 143" stroke="#06d6a0" stroke-width="1" fill="none" stroke-dasharray="4 3"/>
+      <path d="M 200 143 L 230 143" stroke="#ef476f" stroke-width="1.5" fill="none"/>
+      <line x1="200" y1="135" x2="240" y2="155" stroke="#ef476f" stroke-width="1.5"/>
+
+      <text x="400" y="270" text-anchor="middle" fill="#8b949e" font-family="Noto Sans SC" font-size="12" font-style="italic">没有 key，React 只能"猜"哪个是哪个；有了 key，React 才能精确做最少的 DOM 操作</text>
+    </svg>
+    <div class="figure-caption">图 3-2 · <strong>key 的作用</strong>：列表更新时的元素身份识别</div>
+  </div>
+
+  <h3>4.3 key 的最佳实践</h3>
+
+  <table>
+    <thead>
+      <tr>
+        <th>用什么做 key</th>
+        <th>推荐度</th>
+        <th>说明</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>数据库 ID</td>
+        <td>⭐⭐⭐⭐⭐</td>
+        <td>最佳！稳定且唯一，如 <em>site.id</em></td>
+      </tr>
+      <tr>
+        <td>UUID / 唯一字符串</td>
+        <td>⭐⭐⭐⭐⭐</td>
+        <td>同样稳定唯一</td>
+      </tr>
+      <tr>
+        <td>列表项的某个唯一字段</td>
+        <td>⭐⭐⭐⭐</td>
+        <td>如用户名、IP 地址（确保不重复）</td>
+      </tr>
+      <tr>
+        <td>数组索引 index</td>
+        <td>⭐⭐</td>
+        <td>仅当列表<strong>从不重排/增删</strong>时可用</td>
+      </tr>
+      <tr>
+        <td>Math.random()</td>
+        <td>⭐</td>
+        <td>❌ 永远不要！每次都不同，性能灾难</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="callout warn">
+    <div class="callout-icon">⚠️</div>
+    <div class="callout-body">
+      <div class="callout-title">为什么不推荐用 index？</div>
+      想象列表是 [A, B, C]，对应 key=[0, 1, 2]。如果你删除 A，列表变成 [B, C]，新的 key 是 [0, 1]——React 会以为 B 还是原来的 A、C 还是原来的 B，导致渲染错乱（特别是带表单输入的列表）。
+    </div>
+  </div>
+
+  <h3>4.4 列表 + 条件渲染组合</h3>
+
+  <p>
+    实际项目中常常需要"过滤后再渲染"。可以链式调用：
+  </p>
+
+<pre data-lang="JSX"><code><span class="tk-keyword">function</span> <span class="tk-func">HighTrafficSites</span>({ sites }) {
+  <span class="tk-keyword">return</span> (
+    <span class="tk-tag">&lt;ul&gt;</span>
+      {sites
+        .<span class="tk-func">filter</span>((s) =&gt; s.trafficMbps &gt; <span class="tk-num">500</span>)  <span class="tk-comment">// 先过滤</span>
+        .<span class="tk-func">map</span>((site) =&gt; (                      <span class="tk-comment">// 再映射</span>
+          <span class="tk-tag">&lt;li</span> <span class="tk-attr">key</span>={site.id}<span class="tk-tag">&gt;</span>
+            🔥 {site.name}: {site.trafficMbps} Mbps
+          <span class="tk-tag">&lt;/li&gt;</span>
+        ))
+      }
+    <span class="tk-tag">&lt;/ul&gt;</span>
+  );
+}
+</code></pre>
+
+  <h3>4.5 空列表的处理</h3>
+
+<pre data-lang="JSX"><code><span class="tk-keyword">function</span> <span class="tk-func">SiteList</span>({ sites }) {
+  <span class="tk-comment">// 空状态判断</span>
+  <span class="tk-keyword">if</span> (sites.length === <span class="tk-num">0</span>) {
+    <span class="tk-keyword">return</span> <span class="tk-tag">&lt;p&gt;</span>暂无站点数据<span class="tk-tag">&lt;/p&gt;</span>;
+  }
+
+  <span class="tk-keyword">return</span> (
+    <span class="tk-tag">&lt;ul&gt;</span>
+      {sites.<span class="tk-func">map</span>((s) =&gt; <span class="tk-tag">&lt;li</span> <span class="tk-attr">key</span>={s.id}<span class="tk-tag">&gt;</span>{s.name}<span class="tk-tag">&lt;/li&gt;</span>)}
+    <span class="tk-tag">&lt;/ul&gt;</span>
+  );
+}
+</code></pre>
+
+  <!-- ===================== 5. 综合示例 ===================== -->
+  <h2>5. 综合实战：站点状态卡片</h2>
+
+  <p>
+    把本章学到的知识整合成一个完整组件——展示站点列表，每个站点有不同的状态颜色：
+  </p>
+
+<pre data-lang="JSX"><code><span class="tk-keyword">function</span> <span class="tk-func">SiteStatusList</span>() {
+  <span class="tk-comment">// 站点数据：状态有 normal、warning、critical 三种</span>
+  <span class="tk-keyword">const</span> sites = [
+    { id: <span class="tk-num">1</span>, name: <span class="tk-string">'北京-核心-001'</span>, usage: <span class="tk-num">45</span>, status: <span class="tk-string">'normal'</span> },
+    { id: <span class="tk-num">2</span>, name: <span class="tk-string">'上海-核心-002'</span>, usage: <span class="tk-num">78</span>, status: <span class="tk-string">'warning'</span> },
+    { id: <span class="tk-num">3</span>, name: <span class="tk-string">'广州-核心-003'</span>, usage: <span class="tk-num">95</span>, status: <span class="tk-string">'critical'</span> },
+  ];
+
+  <span class="tk-comment">// 根据状态返回对应的颜色</span>
+  <span class="tk-keyword">const</span> <span class="tk-func">getColor</span> = (status) =&gt; {
+    <span class="tk-keyword">if</span> (status === <span class="tk-string">'critical'</span>) <span class="tk-keyword">return</span> <span class="tk-string">'#ef476f'</span>;
+    <span class="tk-keyword">if</span> (status === <span class="tk-string">'warning'</span>) <span class="tk-keyword">return</span> <span class="tk-string">'#ffd166'</span>;
+    <span class="tk-keyword">return</span> <span class="tk-string">'#06d6a0'</span>;
+  };
+
+  <span class="tk-comment">// 状态标签文字</span>
+  <span class="tk-keyword">const</span> statusText = {
+    normal: <span class="tk-string">'正常'</span>,
+    warning: <span class="tk-string">'告警'</span>,
+    critical: <span class="tk-string">'危险'</span>,
+  };
+
+  <span class="tk-keyword">return</span> (
+    <span class="tk-tag">&lt;div&gt;</span>
+      <span class="tk-tag">&lt;h2&gt;</span>站点状态总览<span class="tk-tag">&lt;/h2&gt;</span>
+
+      <span class="tk-comment">{/* 列表渲染 */}</span>
+      {sites.<span class="tk-func">map</span>((site) =&gt; (
+        <span class="tk-tag">&lt;div</span>
+          <span class="tk-attr">key</span>={site.id}
+          <span class="tk-attr">style</span>={{
+            border: <span class="tk-string">'1px solid #ddd'</span>,
+            borderLeft: <span class="tk-string">`4px solid </span>${<span class="tk-func">getColor</span>(site.status)}<span class="tk-string">`</span>,
+            padding: <span class="tk-string">'12px'</span>,
+            margin: <span class="tk-string">'8px 0'</span>,
+          }}
+        <span class="tk-tag">&gt;</span>
+          <span class="tk-tag">&lt;strong&gt;</span>{site.name}<span class="tk-tag">&lt;/strong&gt;</span>
+          <span class="tk-tag">&lt;p&gt;</span>使用率：{site.usage}%<span class="tk-tag">&lt;/p&gt;</span>
+
+          <span class="tk-comment">{/* 条件渲染：危险状态额外显示警告 */}</span>
+          {site.status === <span class="tk-string">'critical'</span> &amp;&amp; (
+            <span class="tk-tag">&lt;p</span> <span class="tk-attr">style</span>={{ color: <span class="tk-string">'#ef476f'</span> }}<span class="tk-tag">&gt;</span>
+              ⚠️ 需立即扩容
+            <span class="tk-tag">&lt;/p&gt;</span>
+          )}
+
+          <span class="tk-comment">{/* 三元运算：根据使用率显示提示 */}</span>
+          <span class="tk-tag">&lt;small&gt;</span>
+            状态: {statusText[site.status]}
+            ({site.usage &gt;= <span class="tk-num">90</span> ? <span class="tk-string">'紧急'</span> : <span class="tk-string">'监控中'</span>})
+          <span class="tk-tag">&lt;/small&gt;</span>
+        <span class="tk-tag">&lt;/div&gt;</span>
+      ))}
+    <span class="tk-tag">&lt;/div&gt;</span>
+  );
+}
+</code></pre>
+
+  <p>渲染效果：</p>
+
+  <div class="preview">
+    <div class="preview-bar">localhost:5173</div>
+    <div class="preview-body">
+      <h2>站点状态总览</h2>
+      <div style="border: 1px solid #ddd; border-left: 4px solid #06d6a0; padding: 12px; margin: 8px 0;">
+        <strong>北京-核心-001</strong>
+        <p>使用率：45%</p>
+        <small>状态：正常 (监控中)</small>
+      </div>
+      <div style="border: 1px solid #ddd; border-left: 4px solid #ffd166; padding: 12px; margin: 8px 0;">
+        <strong>上海-核心-002</strong>
+        <p>使用率：78%</p>
+        <small>状态：告警 (监控中)</small>
+      </div>
+      <div style="border: 1px solid #ddd; border-left: 4px solid #ef476f; padding: 12px; margin: 8px 0;">
+        <strong>广州-核心-003</strong>
+        <p>使用率：95%</p>
+        <p style="color: #ef476f;">⚠️ 需立即扩容</p>
+        <small>状态：危险 (紧急)</small>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== 6. 常见错误排查 ===================== -->
+  <h2>6. 常见错误与排查</h2>
+
+  <h3>错误 1：Adjacent JSX elements must be wrapped</h3>
+  <p><strong>含义</strong>：相邻的 JSX 元素必须用一个根元素包裹。</p>
+  <p><strong>解决</strong>：用 <em>&lt;div&gt;</em> 或 <em>&lt;&gt;...&lt;/&gt;</em> 包起来（规则①）。</p>
+
+  <h3>错误 2：Each child in a list should have a unique "key" prop</h3>
+  <p><strong>含义</strong>：列表里的每个子元素都要有 key。</p>
+  <p><strong>解决</strong>：在 <em>map</em> 返回的最外层元素上加 <em>key={item.id}</em>。</p>
+
+  <h3>错误 3：Objects are not valid as a React child</h3>
+  <p><strong>含义</strong>：你试图直接把一个对象渲染到页面上。</p>
+<pre data-lang="JSX"><code><span class="tk-keyword">const</span> user = { name: <span class="tk-string">'富江峰'</span>, age: <span class="tk-num">30</span> };
+
+<span class="tk-comment">// ❌ 错误：直接渲染对象</span>
+<span class="tk-tag">&lt;div&gt;</span>{user}<span class="tk-tag">&lt;/div&gt;</span>
+
+<span class="tk-comment">// ✅ 正确：渲染对象的某个属性</span>
+<span class="tk-tag">&lt;div&gt;</span>{user.name}<span class="tk-tag">&lt;/div&gt;</span>
+
+<span class="tk-comment">// ✅ 或者把对象转成字符串</span>
+<span class="tk-tag">&lt;div&gt;</span>{<span class="tk-func">JSON.stringify</span>(user)}<span class="tk-tag">&lt;/div&gt;</span>
+</code></pre>
+
+  <h3>错误 4：className 写成了 class</h3>
+  <p>编辑器/浏览器会有 warning，记得用 <em>className</em>。</p>
+
+  <h3>错误 5：style="color: red" 不生效</h3>
+  <p>style 必须传对象：<em>style={{color: 'red'}}</em>。</p>
+
+  <!-- ===================== 章节小结 ===================== -->
+  <div class="summary">
+    <h3>📝 本章小结</h3>
+    <p>1. <strong>JSX 是 JavaScript 的语法扩展</strong>，本质是 <em>React.createElement()</em> 的语法糖。</p>
+    <p>2. <strong>JSX 的 7 条铁律</strong>：唯一根元素、标签必闭合、属性 camelCase、用 <em>{}</em> 嵌入表达式、注释写在 <em>{}</em> 里、<em>style</em> 接对象、组件名大写。</p>
+    <p>3. <strong>条件渲染</strong> 4 种方式：if/else、三元、&amp;&amp;、return null。</p>
+    <p>4. <strong>列表渲染</strong> 用 <em>map()</em>，<strong>必须给每项加 key</strong>，最佳 key 是稳定的唯一 ID。</p>
+    <p>5. <strong>Fragment</strong>（<em>&lt;&gt;...&lt;/&gt;</em>）能避免多余的包裹标签。</p>
+  </div>
+
+  <!-- ===================== 练习题 ===================== -->
+  <h2>7. 课后练习（带答案）</h2>
+
+  <div class="exercise">
+    <div class="exercise-header">
+      <div class="exercise-number">1</div>
+      <div class="exercise-title">单选 · 概念理解</div>
+    </div>
+    <p class="exercise-q">关于 JSX，下列说法<strong>正确</strong>的是？</p>
+    <ul class="exercise-options">
+      <li>A. JSX 是浏览器原生支持的新语法</li>
+      <li>B. JSX 写出的代码会被编译成 <em>React.createElement()</em> 调用</li>
+      <li>C. JSX 是 React 独有的，不能用于其他框架</li>
+      <li>D. JSX 是 HTML 的扩展，不能写 JavaScript 表达式</li>
+    </ul>
+    <details class="answer">
+      <summary>👉 查看答案与解析</summary>
+      <div class="answer-body">
+        <p><strong>答案：B</strong></p>
+        <p>A 错：浏览器不认识 JSX，必须经过编译。<br>
+        C 错：JSX 是 JS 语法扩展，Vue/Solid 等框架也能用，只是 React 用得最多。<br>
+        D 错：JSX 的核心能力之一就是用 <em>{}</em> 嵌入 JS 表达式。</p>
+      </div>
+    </details>
+  </div>
+
+  <div class="exercise">
+    <div class="exercise-header">
+      <div class="exercise-number">2</div>
+      <div class="exercise-title">代码改错</div>
+    </div>
+    <p class="exercise-q">下面这段 JSX 至少有 4 处错误，请找出并改正：</p>
+<pre data-lang="JSX"><code><span class="tk-keyword">function</span> <span class="tk-func">user</span>() {
+  <span class="tk-keyword">const</span> name = <span class="tk-string">'Jack'</span>;
+  <span class="tk-keyword">return</span> (
+    <span class="tk-tag">&lt;h1</span> <span class="tk-attr">class</span>=<span class="tk-string">"title"</span><span class="tk-tag">&gt;</span>欢迎 name<span class="tk-tag">&lt;/h1&gt;</span>
+    <span class="tk-tag">&lt;img</span> <span class="tk-attr">src</span>=<span class="tk-string">"a.jpg"</span><span class="tk-tag">&gt;</span>
+    <span class="tk-tag">&lt;input</span> <span class="tk-attr">type</span>=<span class="tk-string">"text"</span> <span class="tk-attr">readonly</span><span class="tk-tag">&gt;</span>
+  );
+}</code></pre>
+    <details class="answer">
+      <summary>👉 查看答案与解析</summary>
+      <div class="answer-body">
+        <p><strong>错误清单：</strong></p>
+        <p>① 函数名 <em>user</em> 是小写——React 组件名必须<strong>大写开头</strong>。<br>
+        ② 多个根元素并列——必须用 Fragment 或 div 包裹。<br>
+        ③ <em>class="title"</em>——JSX 里要写 <em>className="title"</em>。<br>
+        ④ <em>欢迎 name</em>——这样会显示文字"name"，要写成 <em>欢迎 {name}</em>。<br>
+        ⑤ <em>&lt;img&gt;</em> 没闭合——要写 <em>&lt;img src="a.jpg" /&gt;</em>。<br>
+        ⑥ <em>readonly</em>——JSX 里要写 <em>readOnly</em>，且 <em>&lt;input&gt;</em> 也要自闭合。</p>
+        <p><strong>正确版本：</strong></p>
+<pre><code><span class="tk-keyword">function</span> <span class="tk-func">User</span>() {
+  <span class="tk-keyword">const</span> name = <span class="tk-string">'Jack'</span>;
+  <span class="tk-keyword">return</span> (
+    <span class="tk-tag">&lt;&gt;</span>
+      <span class="tk-tag">&lt;h1</span> <span class="tk-attr">className</span>=<span class="tk-string">"title"</span><span class="tk-tag">&gt;</span>欢迎 {name}<span class="tk-tag">&lt;/h1&gt;</span>
+      <span class="tk-tag">&lt;img</span> <span class="tk-attr">src</span>=<span class="tk-string">"a.jpg"</span> <span class="tk-tag">/&gt;</span>
+      <span class="tk-tag">&lt;input</span> <span class="tk-attr">type</span>=<span class="tk-string">"text"</span> <span class="tk-attr">readOnly</span> <span class="tk-tag">/&gt;</span>
+    <span class="tk-tag">&lt;/&gt;</span>
+  );
+}</code></pre>
+      </div>
+    </details>
+  </div>
+
+  <div class="exercise">
+    <div class="exercise-header">
+      <div class="exercise-number">3</div>
+      <div class="exercise-title">单选 · 条件渲染</div>
+    </div>
+    <p class="exercise-q">下列代码，当 <em>count</em> 为 <strong>0</strong> 时，页面会显示什么？</p>
+<pre data-lang="JSX"><code><span class="tk-tag">&lt;div&gt;</span>{count &amp;&amp; <span class="tk-tag">&lt;span&gt;</span>有 {count} 条消息<span class="tk-tag">&lt;/span&gt;</span>}<span class="tk-tag">&lt;/div&gt;</span></code></pre>
+    <ul class="exercise-options">
+      <li>A. 什么也不显示</li>
+      <li>B. 显示 "0"</li>
+      <li>C. 显示 "有 0 条消息"</li>
+      <li>D. 报错</li>
+    </ul>
+    <details class="answer">
+      <summary>👉 查看答案与解析</summary>
+      <div class="answer-body">
+        <p><strong>答案：B</strong></p>
+        <p>这是 React 新手最容易踩的坑。<em>0 && 任何东西</em> 在 JS 中等于 <em>0</em>，而 React 会<strong>把数字 0 渲染到页面上</strong>。<br><br>
+        正确写法应该是 <em>{count &gt; 0 &amp;&amp; ...}</em>，把判断变成布尔值。React 对 false、null、undefined 是不渲染的，但对数字 0 会渲染。</p>
+      </div>
+    </details>
+  </div>
+
+  <div class="exercise">
+    <div class="exercise-header">
+      <div class="exercise-number">4</div>
+      <div class="exercise-title">单选 · key 选择</div>
+    </div>
+    <p class="exercise-q">渲染一个用户列表，下列哪个 <em>key</em> 选择<strong>最好</strong>？</p>
+<pre data-lang="JSX"><code><span class="tk-keyword">const</span> users = [
+  { id: <span class="tk-num">101</span>, username: <span class="tk-string">'fjf'</span>, email: <span class="tk-string">'a@b.com'</span> },
+  { id: <span class="tk-num">102</span>, username: <span class="tk-string">'zhang'</span>, email: <span class="tk-string">'c@d.com'</span> },
+];</code></pre>
+    <ul class="exercise-options">
+      <li>A. <em>key={index}</em></li>
+      <li>B. <em>key={Math.random()}</em></li>
+      <li>C. <em>key={user.id}</em></li>
+      <li>D. <em>key={user.username + user.email}</em></li>
+    </ul>
+    <details class="answer">
+      <summary>👉 查看答案与解析</summary>
+      <div class="answer-body">
+        <p><strong>答案：C</strong></p>
+        <p>A 不好：用 index 在列表重排/增删时会出错。<br>
+        B 灾难：每次渲染 key 都不同，React 会以为整个列表都是新的，全部重新创建。<br>
+        C 最佳：数据库 ID 稳定且唯一。<br>
+        D 可用但冗余：拼接字符串增加性能开销，已有 id 时没必要。</p>
+      </div>
+    </details>
+  </div>
+
+  <div class="exercise">
+    <div class="exercise-header">
+      <div class="exercise-number">5</div>
+      <div class="exercise-title">编程题 · 实战</div>
+    </div>
+    <p class="exercise-q">假设后端返回的电路（circuits）数据结构如下，请写一个组件 <em>CircuitList</em>，要求：</p>
+<pre data-lang="JavaScript"><code><span class="tk-keyword">const</span> circuits = [
+  { id: <span class="tk-num">1</span>, name: <span class="tk-string">'BJ-SH-001'</span>, bandwidth: <span class="tk-num">1000</span>, used: <span class="tk-num">650</span> },
+  { id: <span class="tk-num">2</span>, name: <span class="tk-string">'BJ-GZ-002'</span>, bandwidth: <span class="tk-num">2000</span>, used: <span class="tk-num">1850</span> },
+  { id: <span class="tk-num">3</span>, name: <span class="tk-string">'SH-GZ-003'</span>, bandwidth: <span class="tk-num">500</span>, used: <span class="tk-num">100</span> },
+];</code></pre>
+    <ul style="margin-left: 20px;">
+      <li>① 用列表展示每条电路：名称 + 带宽使用率（百分比）</li>
+      <li>② 使用率 ≥ 90% 时，文字显示红色</li>
+      <li>③ 使用率 ≥ 90% 时，额外显示"⚠️ 需扩容"</li>
+      <li>④ 列表为空时显示"暂无电路"</li>
+    </ul>
+    <details class="answer">
+      <summary>👉 查看参考答案</summary>
+      <div class="answer-body">
+<pre data-lang="JSX"><code><span class="tk-keyword">function</span> <span class="tk-func">CircuitList</span>({ circuits }) {
+  <span class="tk-comment">// ④ 空列表处理</span>
+  <span class="tk-keyword">if</span> (circuits.length === <span class="tk-num">0</span>) {
+    <span class="tk-keyword">return</span> <span class="tk-tag">&lt;p&gt;</span>暂无电路<span class="tk-tag">&lt;/p&gt;</span>;
+  }
+
+  <span class="tk-keyword">return</span> (
+    <span class="tk-tag">&lt;ul&gt;</span>
+      {circuits.<span class="tk-func">map</span>((c) =&gt; {
+        <span class="tk-comment">// 计算使用率</span>
+        <span class="tk-keyword">const</span> usage = (c.used / c.bandwidth * <span class="tk-num">100</span>).<span class="tk-func">toFixed</span>(<span class="tk-num">1</span>);
+        <span class="tk-keyword">const</span> isHigh = usage &gt;= <span class="tk-num">90</span>;
+
+        <span class="tk-keyword">return</span> (
+          <span class="tk-tag">&lt;li</span>
+            <span class="tk-attr">key</span>={c.id}                              <span class="tk-comment">{/* 用 id 做 key */}</span>
+            <span class="tk-attr">style</span>={{ color: isHigh ? <span class="tk-string">'red'</span> : <span class="tk-string">'#000'</span> }}  <span class="tk-comment">{/* ② 条件样式 */}</span>
+          <span class="tk-tag">&gt;</span>
+            {c.name} - 使用率 {usage}%
+            {isHigh &amp;&amp; <span class="tk-tag">&lt;span&gt;</span> ⚠️ 需扩容<span class="tk-tag">&lt;/span&gt;</span>}  <span class="tk-comment">{/* ③ 条件渲染 */}</span>
+          <span class="tk-tag">&lt;/li&gt;</span>
+        );
+      })}
+    <span class="tk-tag">&lt;/ul&gt;</span>
+  );
+}</code></pre>
+        <p><strong>关键点：</strong></p>
+        <p>① 用 <em>{c.used / c.bandwidth * 100}</em> 计算使用率，<em>toFixed(1)</em> 保留 1 位小数；<br>
+        ② 用三元运算控制 style；<br>
+        ③ 用 <em>&&</em> 短路控制扩容提示是否显示；<br>
+        ④ 函数顶部 if 判断空数组并提前 return。</p>
+      </div>
+    </details>
+  </div>
+
+  <div class="exercise">
+    <div class="exercise-header">
+      <div class="exercise-number">6</div>
+      <div class="exercise-title">思考题 · 性能</div>
+    </div>
+    <p class="exercise-q">如果一个 <em>map</em> 渲染的列表中，有些元素你想用 Fragment 包裹（因为要返回多个并列标签），但又需要 key。怎么写？</p>
+    <details class="answer">
+      <summary>👉 查看答案</summary>
+      <div class="answer-body">
+        <p>简写形式 <em>&lt;&gt;...&lt;/&gt;</em> <strong>不能加 key</strong>。这种情况要用完整的 <em>Fragment</em>：</p>
+<pre data-lang="JSX"><code><span class="tk-keyword">import</span> { Fragment } <span class="tk-keyword">from</span> <span class="tk-string">'react'</span>;
+
+<span class="tk-keyword">function</span> <span class="tk-func">DefList</span>({ items }) {
+  <span class="tk-keyword">return</span> (
+    <span class="tk-tag">&lt;dl&gt;</span>
+      {items.<span class="tk-func">map</span>((item) =&gt; (
+        <span class="tk-comment">// 必须用完整 Fragment 才能加 key</span>
+        <span class="tk-tag">&lt;Fragment</span> <span class="tk-attr">key</span>={item.id}<span class="tk-tag">&gt;</span>
+          <span class="tk-tag">&lt;dt&gt;</span>{item.term}<span class="tk-tag">&lt;/dt&gt;</span>
+          <span class="tk-tag">&lt;dd&gt;</span>{item.desc}<span class="tk-tag">&lt;/dd&gt;</span>
+        <span class="tk-tag">&lt;/Fragment&gt;</span>
+      ))}
+    <span class="tk-tag">&lt;/dl&gt;</span>
+  );
+}</code></pre>
+      </div>
+    </details>
+  </div>
+
+  <!-- ===================== 底部导航 ===================== -->
+  <div class="footer-nav">
+    <span>← 第 2 章 · 开发环境搭建</span>
+    <span>NEXT → 第 4 章 · 组件与 Props</span>
+  </div>
+
+</div>
+
+</body>
+</html>

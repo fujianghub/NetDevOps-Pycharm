@@ -1,0 +1,1572 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>第 5 章 · State 与事件处理</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Noto+Serif+SC:wght@400;600;900&family=Noto+Sans+SC:wght@300;400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0d1117;
+    --bg-soft: #161b22;
+    --bg-card: #1c2128;
+    --border: #30363d;
+    --text: #e6edf3;
+    --text-dim: #8b949e;
+    --accent: #61dafb;
+    --accent-2: #ffd166;
+    --accent-3: #ef476f;
+    --accent-4: #06d6a0;
+    --accent-5: #b08eff;
+    --code-bg: #0a0e14;
+    --serif: 'Noto Serif SC', serif;
+    --sans: 'Noto Sans SC', sans-serif;
+    --mono: 'JetBrains Mono', monospace;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    line-height: 1.8;
+    overflow-x: hidden;
+  }
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(97, 218, 251, 0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(97, 218, 251, 0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+  .container {
+    max-width: 980px;
+    margin: 0 auto;
+    padding: 60px 30px 100px;
+    position: relative;
+    z-index: 1;
+  }
+
+  .hero {
+    padding: 80px 0 60px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 60px;
+  }
+  .chapter-tag {
+    display: inline-block;
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--accent);
+    letter-spacing: 0.3em;
+    margin-bottom: 24px;
+    padding: 6px 14px;
+    border: 1px solid var(--accent);
+    border-radius: 2px;
+  }
+  .hero h1 {
+    font-family: var(--serif);
+    font-weight: 900;
+    font-size: clamp(36px, 6vw, 64px);
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+    margin-bottom: 20px;
+  }
+  .hero h1 .accent {
+    background: linear-gradient(135deg, var(--accent), var(--accent-3));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .hero .subtitle {
+    font-size: 18px;
+    color: var(--text-dim);
+    max-width: 720px;
+  }
+  .meta-bar {
+    display: flex;
+    gap: 30px;
+    margin-top: 40px;
+    flex-wrap: wrap;
+    font-family: var(--mono);
+    font-size: 13px;
+    color: var(--text-dim);
+  }
+  .meta-bar span strong { color: var(--accent-2); }
+
+  h2 {
+    font-family: var(--serif);
+    font-size: 32px;
+    font-weight: 700;
+    margin: 70px 0 24px;
+    padding-bottom: 14px;
+    border-bottom: 2px solid var(--border);
+  }
+  h2::before {
+    content: '§';
+    color: var(--accent);
+    margin-right: 14px;
+    font-weight: 400;
+  }
+  h3 {
+    font-family: var(--serif);
+    font-size: 22px;
+    font-weight: 600;
+    margin: 36px 0 16px;
+    color: var(--accent-2);
+  }
+  h4 {
+    font-size: 17px;
+    font-weight: 600;
+    margin: 24px 0 12px;
+    color: var(--text);
+  }
+  p { margin-bottom: 16px; }
+  strong { color: var(--accent-2); font-weight: 600; }
+  em { color: var(--accent); font-style: normal; font-family: var(--mono); font-size: 0.95em; }
+  ul, ol { margin: 16px 0 16px 24px; }
+  li { margin-bottom: 8px; }
+
+  .term-card {
+    background: var(--bg-soft);
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--accent);
+    border-radius: 6px;
+    padding: 20px 24px;
+    margin: 24px 0;
+  }
+  .term-card .term-title {
+    font-family: var(--mono);
+    font-size: 14px;
+    color: var(--accent);
+    margin-bottom: 8px;
+    font-weight: 700;
+  }
+  .term-card .term-name {
+    font-family: var(--serif);
+    font-size: 20px;
+    font-weight: 700;
+    margin-bottom: 10px;
+  }
+  .term-card .term-name .en {
+    font-family: var(--mono);
+    font-size: 14px;
+    color: var(--text-dim);
+    margin-left: 10px;
+    font-weight: 400;
+  }
+
+  pre {
+    background: var(--code-bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 20px 24px;
+    overflow-x: auto;
+    margin: 20px 0;
+    font-family: var(--mono);
+    font-size: 14px;
+    line-height: 1.7;
+    position: relative;
+  }
+  pre::before {
+    content: attr(data-lang);
+    position: absolute;
+    top: 8px;
+    right: 14px;
+    font-size: 11px;
+    color: var(--text-dim);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+  pre[data-file]::after {
+    content: attr(data-file);
+    position: absolute;
+    top: 8px;
+    left: 14px;
+    font-size: 11px;
+    color: var(--accent-4);
+    letter-spacing: 0.05em;
+    font-family: var(--mono);
+  }
+  pre[data-file] { padding-top: 32px; }
+  code {
+    font-family: var(--mono);
+    font-size: 0.92em;
+    color: var(--accent);
+    background: rgba(97, 218, 251, 0.1);
+    padding: 2px 6px;
+    border-radius: 3px;
+  }
+  pre code {
+    background: none;
+    padding: 0;
+    color: var(--text);
+    font-size: 14px;
+  }
+
+  .tk-comment { color: #6a737d; font-style: italic; }
+  .tk-keyword { color: #ff7b72; }
+  .tk-string  { color: #a5d6ff; }
+  .tk-func    { color: #d2a8ff; }
+  .tk-tag     { color: #7ee787; }
+  .tk-attr    { color: #79c0ff; }
+  .tk-punct   { color: #c9d1d9; }
+  .tk-num     { color: #79c0ff; }
+  .tk-hl      { background: rgba(255,209,102,0.15); padding: 1px 4px; border-radius: 3px; }
+
+  .compare {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin: 24px 0;
+  }
+  .compare > div {
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    overflow: hidden;
+  }
+  .compare .bad { border-color: var(--accent-3); }
+  .compare .good { border-color: var(--accent-4); }
+  .compare .label {
+    padding: 10px 16px;
+    font-family: var(--mono);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+  }
+  .compare .bad .label {
+    background: rgba(239,71,111,0.15);
+    color: var(--accent-3);
+  }
+  .compare .good .label {
+    background: rgba(6,214,160,0.15);
+    color: var(--accent-4);
+  }
+  .compare pre {
+    margin: 0;
+    border: none;
+    border-radius: 0;
+    background: var(--code-bg);
+  }
+  .compare pre::before, .compare pre::after { display: none; }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 24px 0;
+    background: var(--bg-soft);
+    border-radius: 8px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+  }
+  th, td {
+    padding: 14px 20px;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+    font-size: 14px;
+  }
+  th {
+    background: var(--bg-card);
+    color: var(--accent-2);
+    font-family: var(--mono);
+    font-size: 13px;
+    letter-spacing: 0.05em;
+  }
+  tr:last-child td { border-bottom: none; }
+  td:first-child {
+    color: var(--accent);
+    font-family: var(--mono);
+    font-size: 13px;
+  }
+
+  .callout {
+    padding: 18px 24px;
+    border-radius: 8px;
+    margin: 24px 0;
+    display: flex;
+    gap: 16px;
+    align-items: flex-start;
+  }
+  .callout-icon { font-size: 24px; flex-shrink: 0; line-height: 1; }
+  .callout-body { flex: 1; }
+  .callout-title { font-weight: 700; margin-bottom: 6px; }
+  .callout.info {
+    background: rgba(97, 218, 251, 0.08);
+    border-left: 4px solid var(--accent);
+  }
+  .callout.info .callout-title { color: var(--accent); }
+  .callout.warn {
+    background: rgba(239, 71, 111, 0.08);
+    border-left: 4px solid var(--accent-3);
+  }
+  .callout.warn .callout-title { color: var(--accent-3); }
+  .callout.tip {
+    background: rgba(6, 214, 160, 0.08);
+    border-left: 4px solid var(--accent-4);
+  }
+  .callout.tip .callout-title { color: var(--accent-4); }
+  .callout.proj {
+    background: rgba(176, 142, 255, 0.08);
+    border-left: 4px solid var(--accent-5);
+  }
+  .callout.proj .callout-title { color: var(--accent-5); }
+
+  .figure {
+    background: var(--bg-soft);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 30px 20px 20px;
+    margin: 30px 0;
+    text-align: center;
+  }
+  .figure svg { max-width: 100%; height: auto; }
+  .figure-caption {
+    margin-top: 16px;
+    font-size: 13px;
+    color: var(--text-dim);
+    font-style: italic;
+  }
+  .figure-caption strong { color: var(--accent); font-style: normal; }
+
+  /* 实时预览框 */
+  .preview {
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    margin: 16px 0;
+    overflow: hidden;
+  }
+  .preview-bar {
+    background: #f0f0f0;
+    padding: 8px 14px;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: #666;
+    border-bottom: 1px solid #ddd;
+  }
+  .preview-bar::before { content: '🌐 '; }
+  .preview-body {
+    padding: 24px;
+    color: #222;
+    font-family: var(--sans);
+  }
+  .preview-body h1, .preview-body h2, .preview-body h3, .preview-body h4 {
+    color: #222;
+    margin: 0 0 12px 0;
+    border: none;
+    padding: 0;
+    font-family: var(--sans);
+  }
+  .preview-body h1::before, .preview-body h2::before { content: ''; margin: 0; }
+  .preview-body p { color: #444; margin: 6px 0; }
+  .preview-body button {
+    padding: 8px 16px;
+    background: #61dafb;
+    color: #000;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 14px;
+    margin: 4px 4px 4px 0;
+    font-family: var(--sans);
+  }
+  .preview-body button:hover { background: #4ec5e8; }
+  .preview-body input, .preview-body select {
+    padding: 8px 12px;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+    font-size: 14px;
+    margin: 4px 4px 4px 0;
+    font-family: var(--sans);
+  }
+  .preview-body input:focus, .preview-body select:focus {
+    outline: 2px solid #61dafb;
+    outline-offset: -1px;
+  }
+  .preview-body .circuit-card {
+    border: 1px solid #ddd;
+    border-radius: 6px;
+    padding: 14px;
+    margin: 10px 0;
+    background: #fafafa;
+  }
+  .preview-body .badge {
+    display: inline-block;
+    padding: 2px 10px;
+    border-radius: 12px;
+    font-size: 12px;
+    font-weight: 600;
+    margin-left: 8px;
+  }
+  .preview-body .badge.normal { background: #d4f5e2; color: #06713c; }
+  .preview-body .badge.warning { background: #fff4cc; color: #8a6500; }
+  .preview-body .badge.critical { background: #fcd5dd; color: #b8002b; }
+  .preview-body .progress-bar {
+    height: 8px;
+    background: #eee;
+    border-radius: 4px;
+    overflow: hidden;
+    margin: 8px 0;
+  }
+  .preview-body .progress-fill { height: 100%; }
+  .preview-body strong { color: #222; }
+  .preview-body .toolbar {
+    background: #f5f5f5;
+    padding: 12px;
+    border-radius: 6px;
+    margin-bottom: 16px;
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  .preview-body .toolbar label {
+    font-size: 13px;
+    color: #555;
+    margin-right: 4px;
+  }
+  .preview-body .counter {
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px;
+    background: #f5f5f5;
+    border-radius: 6px;
+  }
+  .preview-body .counter-num {
+    font-size: 28px;
+    font-weight: 700;
+    min-width: 40px;
+    text-align: center;
+  }
+
+  .flow-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px 20px;
+    margin: 12px 0;
+  }
+  .flow-card-title {
+    font-family: var(--mono);
+    color: var(--accent);
+    font-size: 13px;
+    margin-bottom: 8px;
+    font-weight: 700;
+  }
+  .flow-card-body {
+    color: var(--text-dim);
+    font-size: 14px;
+  }
+
+  .summary {
+    background: linear-gradient(135deg, rgba(97, 218, 251, 0.08), rgba(239, 71, 111, 0.08));
+    border: 1px solid var(--accent);
+    border-radius: 12px;
+    padding: 30px 32px;
+    margin: 50px 0 30px;
+  }
+  .summary h3 {
+    color: var(--accent);
+    margin-top: 0;
+    font-family: var(--serif);
+  }
+
+  .footer-nav {
+    margin-top: 60px;
+    padding-top: 30px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    color: var(--text-dim);
+    font-family: var(--mono);
+    font-size: 13px;
+  }
+
+  /* 步骤指示 */
+  .timeline {
+    margin: 30px 0;
+    padding-left: 30px;
+    border-left: 2px solid var(--border);
+  }
+  .timeline-item {
+    margin-bottom: 24px;
+    position: relative;
+  }
+  .timeline-item::before {
+    content: '';
+    position: absolute;
+    left: -38px;
+    top: 6px;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 0 4px var(--bg);
+  }
+  .timeline-item h5 {
+    font-family: var(--mono);
+    color: var(--accent);
+    font-size: 13px;
+    margin-bottom: 6px;
+    font-weight: 700;
+  }
+  .timeline-item p {
+    color: var(--text-dim);
+    font-size: 14px;
+    margin: 0;
+  }
+
+  ::-webkit-scrollbar { width: 10px; height: 10px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 5px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--accent); }
+
+  @media (max-width: 720px) {
+    .container { padding: 40px 18px 80px; }
+    .compare { grid-template-columns: 1fr; }
+    .meta-bar { gap: 16px; font-size: 12px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+
+  <!-- ===================== HERO ===================== -->
+  <section class="hero">
+    <span class="chapter-tag">CHAPTER · 05</span>
+    <h1>State <span class="accent">与事件处理</span></h1>
+    <p class="subtitle">
+      让组件"活"起来——用户输入、按钮点击、数据更新。本章是 React 从静态展示走向动态交互的关键一步。
+    </p>
+    <div class="meta-bar">
+      <span>📖 阅读时长：<strong>约 45 分钟</strong></span>
+      <span>🎯 难度：<strong>⭐⭐⭐</strong></span>
+      <span>🏗 实战：<strong>电路搜索+排序+筛选</strong></span>
+    </div>
+  </section>
+
+  <!-- ===================== 1. 为什么需要 State ===================== -->
+  <h2>1. 为什么需要 State？</h2>
+
+  <p>
+    上一章我们用 props 把数据从父组件传给子组件，让 <em>CircuitCard</em> 显示出电路信息。但有个根本问题——<strong>页面是死的</strong>。
+  </p>
+
+  <h3>1.1 一个失败的尝试</h3>
+
+  <p>
+    假设你想给电路列表加个"刷新次数"计数器，点击按钮就 +1。用普通变量试试：
+  </p>
+
+<pre data-lang="JSX" data-file="src/App.jsx (失败版本)"><code><span class="tk-keyword">function</span> <span class="tk-func">App</span>() {
+  <span class="tk-comment">// ❌ 用普通变量保存计数</span>
+  <span class="tk-keyword">let</span> count = <span class="tk-num">0</span>;
+
+  <span class="tk-keyword">const</span> <span class="tk-func">handleClick</span> = () =&gt; {
+    count = count + <span class="tk-num">1</span>;
+    <span class="tk-func">console.log</span>(<span class="tk-string">'count 变成了:'</span>, count);  <span class="tk-comment">// 控制台能看到 1, 2, 3...</span>
+  };
+
+  <span class="tk-keyword">return</span> (
+    <span class="tk-tag">&lt;div&gt;</span>
+      <span class="tk-tag">&lt;p&gt;</span>已刷新 {count} 次<span class="tk-tag">&lt;/p&gt;</span>
+      <span class="tk-tag">&lt;button</span> <span class="tk-attr">onClick</span>={handleClick}<span class="tk-tag">&gt;</span>刷新<span class="tk-tag">&lt;/button&gt;</span>
+    <span class="tk-tag">&lt;/div&gt;</span>
+  );
+}
+</code></pre>
+
+  <p>
+    点击按钮，<strong>控制台输出在变（1、2、3...），但页面上的数字始终是 0</strong>。
+  </p>
+
+  <h3>1.2 问题根源：React 不知道数据变了</h3>
+
+  <p>
+    回顾第 1 章——React 是<strong>声明式</strong>的：你告诉它"应该长什么样"，它负责更新。但现在 <em>count</em> 是个普通 JS 变量，<strong>React 根本不知道你改了它</strong>，自然不会重新渲染。
+  </p>
+
+  <div class="figure">
+    <svg viewBox="0 0 800 320" xmlns="http://www.w3.org/2000/svg">
+      <text x="400" y="28" text-anchor="middle" fill="#e6edf3" font-family="Noto Serif SC" font-size="17" font-weight="700">普通变量 vs State 的区别</text>
+
+      <!-- 左：普通变量 -->
+      <rect x="40" y="60" width="340" height="220" rx="10" fill="rgba(239,71,111,0.05)" stroke="#ef476f" stroke-width="2"/>
+      <text x="210" y="85" text-anchor="middle" fill="#ef476f" font-family="JetBrains Mono" font-size="12" font-weight="700">❌ 普通变量 let count</text>
+
+      <rect x="65" y="105" width="290" height="40" rx="6" fill="#1c2128" stroke="#30363d"/>
+      <text x="210" y="130" text-anchor="middle" fill="#e6edf3" font-family="Noto Sans SC" font-size="12">用户点击按钮</text>
+
+      <path d="M 210 145 L 210 165" stroke="#ef476f" stroke-width="2" fill="none" marker-end="url(#a5r)"/>
+
+      <rect x="65" y="170" width="290" height="40" rx="6" fill="#1c2128" stroke="#30363d"/>
+      <text x="210" y="195" text-anchor="middle" fill="#e6edf3" font-family="Noto Sans SC" font-size="12">变量值变化（内存里）</text>
+
+      <path d="M 210 210 L 210 230" stroke="#ef476f" stroke-width="2" fill="none" marker-end="url(#a5r)"/>
+
+      <rect x="65" y="235" width="290" height="40" rx="6" fill="rgba(239,71,111,0.15)" stroke="#ef476f"/>
+      <text x="210" y="253" text-anchor="middle" fill="#ef476f" font-family="Noto Sans SC" font-size="12" font-weight="700">React 完全不知情</text>
+      <text x="210" y="268" text-anchor="middle" fill="#8b949e" font-family="Noto Sans SC" font-size="11">页面不会重新渲染</text>
+
+      <!-- 右：State -->
+      <rect x="420" y="60" width="340" height="220" rx="10" fill="rgba(6,214,160,0.05)" stroke="#06d6a0" stroke-width="2"/>
+      <text x="590" y="85" text-anchor="middle" fill="#06d6a0" font-family="JetBrains Mono" font-size="12" font-weight="700">✅ State (useState)</text>
+
+      <rect x="445" y="105" width="290" height="40" rx="6" fill="#1c2128" stroke="#30363d"/>
+      <text x="590" y="130" text-anchor="middle" fill="#e6edf3" font-family="Noto Sans SC" font-size="12">用户点击按钮</text>
+
+      <path d="M 590 145 L 590 165" stroke="#06d6a0" stroke-width="2" fill="none" marker-end="url(#a5g)"/>
+
+      <rect x="445" y="170" width="290" height="40" rx="6" fill="#1c2128" stroke="#30363d"/>
+      <text x="590" y="195" text-anchor="middle" fill="#e6edf3" font-family="Noto Sans SC" font-size="12">调用 setState 函数</text>
+
+      <path d="M 590 210 L 590 230" stroke="#06d6a0" stroke-width="2" fill="none" marker-end="url(#a5g)"/>
+
+      <rect x="445" y="235" width="290" height="40" rx="6" fill="rgba(6,214,160,0.15)" stroke="#06d6a0"/>
+      <text x="590" y="253" text-anchor="middle" fill="#06d6a0" font-family="Noto Sans SC" font-size="12" font-weight="700">React 触发重新渲染</text>
+      <text x="590" y="268" text-anchor="middle" fill="#8b949e" font-family="Noto Sans SC" font-size="11">页面同步更新</text>
+
+      <defs>
+        <marker id="a5r" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+          <polygon points="0 0, 10 3, 0 6" fill="#ef476f"/>
+        </marker>
+        <marker id="a5g" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+          <polygon points="0 0, 10 3, 0 6" fill="#06d6a0"/>
+        </marker>
+      </defs>
+    </svg>
+    <div class="figure-caption">图 5-1 · <strong>普通变量 vs State</strong>：只有 setState 才能通知 React 重新渲染</div>
+  </div>
+
+  <!-- ===================== 2. useState ===================== -->
+  <h2>2. useState：让组件拥有"记忆"</h2>
+
+  <div class="term-card">
+    <div class="term-title">📘 专业术语</div>
+    <div class="term-name">State 状态<span class="en">组件的"内部记忆"</span></div>
+    <p>
+      State 是组件<strong>内部</strong>的、<strong>会变化</strong>的、<strong>能触发重新渲染</strong>的数据。<br><br>
+      与 props 的区别：<br>
+      • <strong>Props</strong>：父组件传进来的，组件自己<strong>不能改</strong><br>
+      • <strong>State</strong>：组件自己持有的，可以<strong>调用专门的函数</strong>修改
+    </p>
+  </div>
+
+  <div class="term-card">
+    <div class="term-title">📘 专业术语</div>
+    <div class="term-name">Hook 钩子<span class="en">React Hook</span></div>
+    <p>
+      Hook 是 React 提供的一系列以 <em>use</em> 开头的特殊函数（<em>useState</em>、<em>useEffect</em>、<em>useContext</em>...），让函数组件能够"<strong>钩入</strong>" React 的各种能力（状态、生命周期等）。<br><br>
+      <strong>规则</strong>：Hook 只能在<strong>函数组件顶层</strong>调用，不能在 if、for、嵌套函数里调用。
+    </p>
+  </div>
+
+  <h3>2.1 useState 的基本用法</h3>
+
+<pre data-lang="JSX"><code><span class="tk-keyword">import</span> { useState } <span class="tk-keyword">from</span> <span class="tk-string">'react'</span>;
+
+<span class="tk-keyword">function</span> <span class="tk-func">Counter</span>() {
+  <span class="tk-comment">// ✅ useState 返回一个数组：[当前值, 修改它的函数]</span>
+  <span class="tk-comment">// 这里用解构赋值同时拿到两个值</span>
+  <span class="tk-keyword">const</span> [count, setCount] = <span class="tk-func">useState</span>(<span class="tk-num">0</span>);
+  <span class="tk-comment">//      ↑       ↑          ↑</span>
+  <span class="tk-comment">//   状态值   修改函数    初始值</span>
+
+  <span class="tk-keyword">const</span> <span class="tk-func">handleClick</span> = () =&gt; {
+    <span class="tk-func">setCount</span>(count + <span class="tk-num">1</span>);  <span class="tk-comment">// 调用 setCount 触发更新</span>
+  };
+
+  <span class="tk-keyword">return</span> (
+    <span class="tk-tag">&lt;div&gt;</span>
+      <span class="tk-tag">&lt;p&gt;</span>已刷新 {count} 次<span class="tk-tag">&lt;/p&gt;</span>
+      <span class="tk-tag">&lt;button</span> <span class="tk-attr">onClick</span>={handleClick}<span class="tk-tag">&gt;</span>刷新<span class="tk-tag">&lt;/button&gt;</span>
+    <span class="tk-tag">&lt;/div&gt;</span>
+  );
+}
+</code></pre>
+
+  <p>渲染效果（点击按钮，数字会真正变化）：</p>
+
+  <div class="preview">
+    <div class="preview-bar">localhost:5173</div>
+    <div class="preview-body">
+      <p>已刷新 0 次</p>
+      <button>刷新</button>
+    </div>
+  </div>
+
+  <h3>2.2 useState 三要素</h3>
+
+  <table>
+    <thead>
+      <tr>
+        <th>要素</th>
+        <th>说明</th>
+        <th>示例</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>初始值</td>
+        <td>组件第一次渲染时使用的值</td>
+        <td><em>useState(0)</em></td>
+      </tr>
+      <tr>
+        <td>当前值</td>
+        <td>当前最新的状态值（只读，不能直接改）</td>
+        <td><em>const [count, ...]</em></td>
+      </tr>
+      <tr>
+        <td>修改函数</td>
+        <td>调用它来更新状态，并触发重新渲染</td>
+        <td><em>setCount(1)</em></td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h3>2.3 命名约定</h3>
+
+  <p>
+    <strong>修改函数</strong>命名遵循 <em>set + 状态名</em> 的小驼峰：
+  </p>
+
+<pre data-lang="JSX"><code><span class="tk-keyword">const</span> [count, setCount] = <span class="tk-func">useState</span>(<span class="tk-num">0</span>);
+<span class="tk-keyword">const</span> [name, setName] = <span class="tk-func">useState</span>(<span class="tk-string">''</span>);
+<span class="tk-keyword">const</span> [isLoading, setIsLoading] = <span class="tk-func">useState</span>(<span class="tk-keyword">false</span>);
+<span class="tk-keyword">const</span> [circuits, setCircuits] = <span class="tk-func">useState</span>([]);
+<span class="tk-keyword">const</span> [user, setUser] = <span class="tk-func">useState</span>({ name: <span class="tk-string">''</span>, age: <span class="tk-num">0</span> });
+</code></pre>
+
+  <h3>2.4 一个组件可以有多个 State</h3>
+
+<pre data-lang="JSX"><code><span class="tk-keyword">function</span> <span class="tk-func">CircuitForm</span>() {
+  <span class="tk-comment">// 多个独立的状态，互不干扰</span>
+  <span class="tk-keyword">const</span> [name, setName] = <span class="tk-func">useState</span>(<span class="tk-string">''</span>);
+  <span class="tk-keyword">const</span> [bandwidth, setBandwidth] = <span class="tk-func">useState</span>(<span class="tk-num">100</span>);
+  <span class="tk-keyword">const</span> [type, setType] = <span class="tk-func">useState</span>(<span class="tk-string">'MSTP'</span>);
+  <span class="tk-keyword">const</span> [isSubmitting, setIsSubmitting] = <span class="tk-func">useState</span>(<span class="tk-keyword">false</span>);
+
+  <span class="tk-comment">// ... 后续逻辑</span>
+}
+</code></pre>
+
+  <!-- ===================== 3. 事件处理 ===================== -->
+  <h2>3. 事件处理：响应用户操作</h2>
+
+  <h3>3.1 事件命名：camelCase</h3>
+
+  <p>
+    React 事件名采用<strong>小驼峰</strong>命名（HTML 是全小写）：
+  </p>
+
+  <table>
+    <thead>
+      <tr>
+        <th>事件类型</th>
+        <th>HTML 写法</th>
+        <th>JSX 写法</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>点击</td>
+        <td>onclick</td>
+        <td>onClick</td>
+      </tr>
+      <tr>
+        <td>输入变化</td>
+        <td>onchange</td>
+        <td>onChange</td>
+      </tr>
+      <tr>
+        <td>表单提交</td>
+        <td>onsubmit</td>
+        <td>onSubmit</td>
+      </tr>
+      <tr>
+        <td>鼠标悬停</td>
+        <td>onmouseover</td>
+        <td>onMouseOver</td>
+      </tr>
+      <tr>
+        <td>键盘按下</td>
+        <td>onkeydown</td>
+        <td>onKeyDown</td>
+      </tr>
+      <tr>
+        <td>失去焦点</td>
+        <td>onblur</td>
+        <td>onBlur</td>
+      </tr>
+      <tr>
+        <td>双击</td>
+        <td>ondblclick</td>
+        <td>onDoubleClick</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h3>3.2 事件处理函数的三种写法</h3>
+
+  <div class="compare">
+    <div class="bad">
+      <div class="label">⚠️ 写法一：内联（仅适合简单逻辑）</div>
+<pre><code><span class="tk-tag">&lt;button</span> <span class="tk-attr">onClick</span>={() =&gt; <span class="tk-func">setCount</span>(count + <span class="tk-num">1</span>)}<span class="tk-tag">&gt;</span>
+  +1
+<span class="tk-tag">&lt;/button&gt;</span></code></pre>
+    </div>
+    <div class="good">
+      <div class="label">✅ 写法二：单独函数（推荐）</div>
+<pre><code><span class="tk-keyword">const</span> <span class="tk-func">handleClick</span> = () =&gt; {
+  <span class="tk-func">setCount</span>(count + <span class="tk-num">1</span>);
+  <span class="tk-func">console.log</span>(<span class="tk-string">'被点击了'</span>);
+};
+
+<span class="tk-tag">&lt;button</span> <span class="tk-attr">onClick</span>={handleClick}<span class="tk-tag">&gt;</span>+1<span class="tk-tag">&lt;/button&gt;</span></code></pre>
+    </div>
+  </div>
+
+  <div class="callout warn">
+    <div class="callout-icon">⚠️</div>
+    <div class="callout-body">
+      <div class="callout-title">最常见错误：多写了一对括号！</div>
+      <em>onClick={handleClick}</em> ✅ 把函数<strong>引用</strong>传给 onClick<br>
+      <em>onClick={handleClick()}</em> ❌ 立即<strong>执行</strong>函数，并把返回值传给 onClick<br><br>
+      记住：你是在告诉 React"<strong>点击发生时该调用谁</strong>"，而不是"<strong>立即调用一次</strong>"。
+    </div>
+  </div>
+
+  <h3>3.3 给事件处理函数传参</h3>
+
+  <p>
+    业务中经常需要"点击删除按钮 → 知道删除哪一条"。这时事件函数需要参数：
+  </p>
+
+<pre data-lang="JSX"><code><span class="tk-keyword">function</span> <span class="tk-func">CircuitList</span>({ circuits }) {
+  <span class="tk-keyword">const</span> <span class="tk-func">handleDelete</span> = (id) =&gt; {
+    <span class="tk-func">console.log</span>(<span class="tk-string">'删除电路 id ='</span>, id);
+    <span class="tk-comment">// 后续：调用 API 删除</span>
+  };
+
+  <span class="tk-keyword">return</span> (
+    <span class="tk-tag">&lt;div&gt;</span>
+      {circuits.<span class="tk-func">map</span>((c) =&gt; (
+        <span class="tk-tag">&lt;div</span> <span class="tk-attr">key</span>={c.id}<span class="tk-tag">&gt;</span>
+          {c.name}
+          <span class="tk-comment">{/* ✅ 用箭头函数包一层，把参数"绑定"进去 */}</span>
+          <span class="tk-tag">&lt;button</span> <span class="tk-attr">onClick</span>={() =&gt; <span class="tk-func">handleDelete</span>(c.id)}<span class="tk-tag">&gt;</span>
+            删除
+          <span class="tk-tag">&lt;/button&gt;</span>
+
+          <span class="tk-comment">{/* ❌ 不能这样写！会在渲染时立即执行所有删除 */}</span>
+          <span class="tk-comment">{/* &lt;button onClick={handleDelete(c.id)}&gt;删除&lt;/button&gt; */}</span>
+        <span class="tk-tag">&lt;/div&gt;</span>
+      ))}
+    <span class="tk-tag">&lt;/div&gt;</span>
+  );
+}
+</code></pre>
+
+  <h3>3.4 事件对象 event</h3>
+
+  <p>
+    事件处理函数会自动收到一个 <em>event</em> 对象，包含事件相关信息：
+  </p>
+
+<pre data-lang="JSX"><code><span class="tk-keyword">function</span> <span class="tk-func">SearchInput</span>() {
+  <span class="tk-comment">// e 是 React 包装过的事件对象（SyntheticEvent）</span>
+  <span class="tk-keyword">const</span> <span class="tk-func">handleChange</span> = (e) =&gt; {
+    <span class="tk-func">console.log</span>(<span class="tk-string">'输入框内容:'</span>, e.target.value);  <span class="tk-comment">// 当前输入值</span>
+    <span class="tk-func">console.log</span>(<span class="tk-string">'输入框元素:'</span>, e.target);        <span class="tk-comment">// DOM 节点</span>
+  };
+
+  <span class="tk-keyword">const</span> <span class="tk-func">handleKeyDown</span> = (e) =&gt; {
+    <span class="tk-keyword">if</span> (e.key === <span class="tk-string">'Enter'</span>) {
+      <span class="tk-func">console.log</span>(<span class="tk-string">'按了回车键'</span>);
+    }
+  };
+
+  <span class="tk-keyword">const</span> <span class="tk-func">handleSubmit</span> = (e) =&gt; {
+    e.<span class="tk-func">preventDefault</span>();  <span class="tk-comment">// 阻止默认行为（如表单提交后刷新页面）</span>
+    <span class="tk-func">console.log</span>(<span class="tk-string">'表单提交'</span>);
+  };
+
+  <span class="tk-keyword">return</span> (
+    <span class="tk-tag">&lt;form</span> <span class="tk-attr">onSubmit</span>={handleSubmit}<span class="tk-tag">&gt;</span>
+      <span class="tk-tag">&lt;input</span>
+        <span class="tk-attr">onChange</span>={handleChange}
+        <span class="tk-attr">onKeyDown</span>={handleKeyDown}
+      <span class="tk-tag">/&gt;</span>
+    <span class="tk-tag">&lt;/form&gt;</span>
+  );
+}
+</code></pre>
+
+  <!-- ===================== 4. 受控组件 ===================== -->
+  <h2>4. 受控组件：表单的正确姿势</h2>
+
+  <p>
+    HTML 里 <em>&lt;input&gt;</em>、<em>&lt;select&gt;</em>、<em>&lt;textarea&gt;</em> 自己维护值。但在 React 中，<strong>我们让 state 来管理它们的值</strong>——这叫"受控组件"。
+  </p>
+
+  <div class="term-card">
+    <div class="term-title">📘 专业术语</div>
+    <div class="term-name">受控组件<span class="en">Controlled Component</span></div>
+    <p>
+      表单元素的值由 React state 控制：<br>
+      • <em>value={state}</em>：把当前值绑定到 state<br>
+      • <em>onChange={updateState}</em>：用户输入时同步到 state<br><br>
+      这样 state 永远是"<strong>唯一真实数据源</strong>"，可以做实时校验、按钮禁用、清空内容等。
+    </p>
+  </div>
+
+  <h3>4.1 受控输入框</h3>
+
+<pre data-lang="JSX"><code><span class="tk-keyword">import</span> { useState } <span class="tk-keyword">from</span> <span class="tk-string">'react'</span>;
+
+<span class="tk-keyword">function</span> <span class="tk-func">SearchBox</span>() {
+  <span class="tk-keyword">const</span> [keyword, setKeyword] = <span class="tk-func">useState</span>(<span class="tk-string">''</span>);
+
+  <span class="tk-keyword">return</span> (
+    <span class="tk-tag">&lt;div&gt;</span>
+      <span class="tk-tag">&lt;input</span>
+        <span class="tk-attr">type</span>=<span class="tk-string">"text"</span>
+        <span class="tk-attr">value</span>={keyword}                              <span class="tk-comment">{/* ① 显示 state 的值 */}</span>
+        <span class="tk-attr">onChange</span>={(e) =&gt; <span class="tk-func">setKeyword</span>(e.target.value)} <span class="tk-comment">{/* ② 输入时更新 state */}</span>
+        <span class="tk-attr">placeholder</span>=<span class="tk-string">"输入电路名称搜索..."</span>
+      <span class="tk-tag">/&gt;</span>
+      <span class="tk-tag">&lt;p&gt;</span>当前搜索: {keyword}<span class="tk-tag">&lt;/p&gt;</span>
+      <span class="tk-tag">&lt;button</span> <span class="tk-attr">onClick</span>={() =&gt; <span class="tk-func">setKeyword</span>(<span class="tk-string">''</span>)}<span class="tk-tag">&gt;</span>清空<span class="tk-tag">&lt;/button&gt;</span>
+    <span class="tk-tag">&lt;/div&gt;</span>
+  );
+}
+</code></pre>
+
+  <p>渲染效果：</p>
+
+  <div class="preview">
+    <div class="preview-bar">localhost:5173</div>
+    <div class="preview-body">
+      <input type="text" placeholder="输入电路名称搜索..." style="width: 250px;">
+      <p>当前搜索: <em style="color: #888;">(空)</em></p>
+      <button>清空</button>
+    </div>
+  </div>
+
+  <h3>4.2 受控下拉框</h3>
+
+<pre data-lang="JSX"><code><span class="tk-keyword">function</span> <span class="tk-func">CircuitTypeFilter</span>() {
+  <span class="tk-keyword">const</span> [type, setType] = <span class="tk-func">useState</span>(<span class="tk-string">'all'</span>);
+
+  <span class="tk-keyword">return</span> (
+    <span class="tk-tag">&lt;select</span>
+      <span class="tk-attr">value</span>={type}
+      <span class="tk-attr">onChange</span>={(e) =&gt; <span class="tk-func">setType</span>(e.target.value)}
+    <span class="tk-tag">&gt;</span>
+      <span class="tk-tag">&lt;option</span> <span class="tk-attr">value</span>=<span class="tk-string">"all"</span><span class="tk-tag">&gt;</span>全部类型<span class="tk-tag">&lt;/option&gt;</span>
+      <span class="tk-tag">&lt;option</span> <span class="tk-attr">value</span>=<span class="tk-string">"MSTP"</span><span class="tk-tag">&gt;</span>MSTP<span class="tk-tag">&lt;/option&gt;</span>
+      <span class="tk-tag">&lt;option</span> <span class="tk-attr">value</span>=<span class="tk-string">"Internet"</span><span class="tk-tag">&gt;</span>Internet<span class="tk-tag">&lt;/option&gt;</span>
+    <span class="tk-tag">&lt;/select&gt;</span>
+  );
+}
+</code></pre>
+
+  <h3>4.3 受控复选框</h3>
+
+<pre data-lang="JSX"><code><span class="tk-keyword">function</span> <span class="tk-func">AlertFilter</span>() {
+  <span class="tk-keyword">const</span> [showOnlyAlerts, setShowOnlyAlerts] = <span class="tk-func">useState</span>(<span class="tk-keyword">false</span>);
+
+  <span class="tk-keyword">return</span> (
+    <span class="tk-tag">&lt;label&gt;</span>
+      <span class="tk-tag">&lt;input</span>
+        <span class="tk-attr">type</span>=<span class="tk-string">"checkbox"</span>
+        <span class="tk-attr">checked</span>={showOnlyAlerts}                       <span class="tk-comment">{/* 注意：复选框用 checked，不是 value */}</span>
+        <span class="tk-attr">onChange</span>={(e) =&gt; <span class="tk-func">setShowOnlyAlerts</span>(e.target.checked)}
+      <span class="tk-tag">/&gt;</span>
+      只显示告警电路
+    <span class="tk-tag">&lt;/label&gt;</span>
+  );
+}
+</code></pre>
+
+  <!-- ===================== 5. State 更新规则 ===================== -->
+  <h2>5. State 更新规则（重要！）</h2>
+
+  <p>
+    State 的更新有几条<strong>反直觉</strong>的规则，新手最容易在这里翻车。
+  </p>
+
+  <h3>5.1 规则①：State 是异步的</h3>
+
+  <p>
+    调用 <em>setCount</em> 后，<em>count</em> 不会立即变化——React 会在下次渲染时才用新值。
+  </p>
+
+<pre data-lang="JSX"><code><span class="tk-keyword">function</span> <span class="tk-func">Counter</span>() {
+  <span class="tk-keyword">const</span> [count, setCount] = <span class="tk-func">useState</span>(<span class="tk-num">0</span>);
+
+  <span class="tk-keyword">const</span> <span class="tk-func">handleClick</span> = () =&gt; {
+    <span class="tk-func">setCount</span>(count + <span class="tk-num">1</span>);
+    <span class="tk-func">console.log</span>(count);  <span class="tk-comment">// ❗ 仍然是旧值！比如 0</span>
+  };
+}
+</code></pre>
+
+  <p>
+    <strong>原因</strong>：React 把多个 setState 调用<strong>批量处理</strong>，统一在事件处理结束后才更新。本次函数里的 <em>count</em> 是渲染时的"快照"，不会变。
+  </p>
+
+  <h3>5.2 规则②：连续多次更新要用函数式写法</h3>
+
+  <p>
+    看这段代码——你以为会 +3，实际只 +1：
+  </p>
+
+  <div class="compare">
+    <div class="bad">
+      <div class="label">❌ 错误：依赖旧 state 累加</div>
+<pre><code><span class="tk-keyword">const</span> <span class="tk-func">handleClick</span> = () =&gt; {
+  <span class="tk-func">setCount</span>(count + <span class="tk-num">1</span>);  <span class="tk-comment">// count=0, 计划设置为 1</span>
+  <span class="tk-func">setCount</span>(count + <span class="tk-num">1</span>);  <span class="tk-comment">// count=0, 计划设置为 1</span>
+  <span class="tk-func">setCount</span>(count + <span class="tk-num">1</span>);  <span class="tk-comment">// count=0, 计划设置为 1</span>
+};
+<span class="tk-comment">// 最终结果: 1（不是 3！）</span></code></pre>
+    </div>
+    <div class="good">
+      <div class="label">✅ 正确：用回调函数获取最新值</div>
+<pre><code><span class="tk-keyword">const</span> <span class="tk-func">handleClick</span> = () =&gt; {
+  <span class="tk-func">setCount</span>((prev) =&gt; prev + <span class="tk-num">1</span>);  <span class="tk-comment">// 0 → 1</span>
+  <span class="tk-func">setCount</span>((prev) =&gt; prev + <span class="tk-num">1</span>);  <span class="tk-comment">// 1 → 2</span>
+  <span class="tk-func">setCount</span>((prev) =&gt; prev + <span class="tk-num">1</span>);  <span class="tk-comment">// 2 → 3</span>
+};
+<span class="tk-comment">// 最终结果: 3 ✅</span></code></pre>
+    </div>
+  </div>
+
+  <div class="callout tip">
+    <div class="callout-icon">💡</div>
+    <div class="callout-body">
+      <div class="callout-title">最佳实践</div>
+      只要你的新值<strong>依赖旧值</strong>，就用函数式写法 <em>setX(prev =&gt; ...)</em>。这是 React 推荐的标准做法。
+    </div>
+  </div>
+
+  <h3>5.3 规则③：state 必须"不可变"地更新</h3>
+
+  <p>
+    React 通过<strong>引用比较</strong>判断 state 是否变了。如果你直接修改对象/数组，引用没变，React <strong>不会重新渲染</strong>。
+  </p>
+
+  <h4>对象的更新</h4>
+
+  <div class="compare">
+    <div class="bad">
+      <div class="label">❌ 错误：直接修改对象</div>
+<pre><code><span class="tk-keyword">const</span> [user, setUser] = <span class="tk-func">useState</span>({
+  name: <span class="tk-string">'富江峰'</span>,
+  age: <span class="tk-num">30</span>,
+});
+
+<span class="tk-keyword">const</span> <span class="tk-func">handleClick</span> = () =&gt; {
+  user.age = <span class="tk-num">31</span>;       <span class="tk-comment">// 引用没变</span>
+  <span class="tk-func">setUser</span>(user);     <span class="tk-comment">// React 看不出变化</span>
+};</code></pre>
+    </div>
+    <div class="good">
+      <div class="label">✅ 正确：创建新对象</div>
+<pre><code><span class="tk-keyword">const</span> <span class="tk-func">handleClick</span> = () =&gt; {
+  <span class="tk-comment">// 用展开运算符复制并覆盖</span>
+  <span class="tk-func">setUser</span>({
+    ...user,        <span class="tk-comment">// 展开旧字段</span>
+    age: <span class="tk-num">31</span>,        <span class="tk-comment">// 覆盖要改的</span>
+  });
+};</code></pre>
+    </div>
+  </div>
+
+  <h4>数组的更新</h4>
+
+  <table>
+    <thead>
+      <tr>
+        <th>操作</th>
+        <th>❌ 错误（直接修改）</th>
+        <th>✅ 正确（返回新数组）</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>添加元素</td>
+        <td><em>arr.push(item)</em></td>
+        <td><em>setArr([...arr, item])</em></td>
+      </tr>
+      <tr>
+        <td>删除元素</td>
+        <td><em>arr.splice(i, 1)</em></td>
+        <td><em>setArr(arr.filter(x =&gt; x.id !== id))</em></td>
+      </tr>
+      <tr>
+        <td>修改元素</td>
+        <td><em>arr[0] = newItem</em></td>
+        <td><em>setArr(arr.map(x =&gt; x.id===id ? new : x))</em></td>
+      </tr>
+      <tr>
+        <td>排序</td>
+        <td><em>arr.sort()</em></td>
+        <td><em>setArr([...arr].sort())</em></td>
+      </tr>
+      <tr>
+        <td>清空</td>
+        <td><em>arr.length = 0</em></td>
+        <td><em>setArr([])</em></td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="callout warn">
+    <div class="callout-icon">⚠️</div>
+    <div class="callout-body">
+      <div class="callout-title">关键原则</div>
+      <em>push</em>、<em>pop</em>、<em>splice</em>、<em>sort</em>、<em>reverse</em> 等方法会<strong>修改原数组</strong>，<strong>不能用于 state</strong>。<br>
+      要用 <em>map</em>、<em>filter</em>、<em>concat</em>、<em>slice</em> 或展开运算符 <em>...</em> 这些<strong>返回新数组</strong>的方式。
+    </div>
+  </div>
+
+  <h3>5.4 完整的渲染流程</h3>
+
+  <div class="timeline">
+    <div class="timeline-item">
+      <h5>STEP 1 · 用户触发事件</h5>
+      <p>用户点击按钮、输入文字、提交表单……事件处理函数被调用</p>
+    </div>
+    <div class="timeline-item">
+      <h5>STEP 2 · 调用 setState</h5>
+      <p>事件处理函数中调用 <em>setCount(1)</em>，把"待更新的状态"加入队列</p>
+    </div>
+    <div class="timeline-item">
+      <h5>STEP 3 · React 批量处理</h5>
+      <p>本次事件处理完后，React 统一处理所有 setState 调用，确定新 state</p>
+    </div>
+    <div class="timeline-item">
+      <h5>STEP 4 · 重新渲染</h5>
+      <p>用新 state 重新调用组件函数，得到新的 JSX → 新虚拟 DOM</p>
+    </div>
+    <div class="timeline-item">
+      <h5>STEP 5 · Diff 与提交</h5>
+      <p>对比新旧虚拟 DOM，找出最小差异，更新真实 DOM</p>
+    </div>
+    <div class="timeline-item">
+      <h5>STEP 6 · 浏览器绘制</h5>
+      <p>用户看到页面变化</p>
+    </div>
+  </div>
+
+  <!-- ===================== 6. State 提升 ===================== -->
+  <h2>6. State 提升：兄弟组件如何共享数据</h2>
+
+  <p>
+    场景：搜索框（子组件 A）输入关键词，电路列表（子组件 B）要根据关键词过滤——两个兄弟组件需要共享"keyword"。
+  </p>
+
+  <p>
+    <strong>解决方案</strong>：把 state 放到它们<strong>共同的父组件</strong>里。这叫"State 提升（Lifting State Up）"。
+  </p>
+
+  <div class="figure">
+    <svg viewBox="0 0 800 320" xmlns="http://www.w3.org/2000/svg">
+      <text x="400" y="28" text-anchor="middle" fill="#e6edf3" font-family="Noto Serif SC" font-size="17" font-weight="700">State 提升：把状态放到共同父组件</text>
+
+      <!-- 父 -->
+      <rect x="280" y="60" width="240" height="80" rx="8" fill="rgba(97,218,251,0.1)" stroke="#61dafb" stroke-width="2"/>
+      <text x="400" y="86" text-anchor="middle" fill="#61dafb" font-family="JetBrains Mono" font-size="13" font-weight="700">App (父组件)</text>
+      <text x="400" y="110" text-anchor="middle" fill="#ffd166" font-family="JetBrains Mono" font-size="11">[keyword, setKeyword]</text>
+      <text x="400" y="128" text-anchor="middle" fill="#8b949e" font-family="Noto Sans SC" font-size="11">↑ 共享状态在这里</text>
+
+      <!-- 箭头 -->
+      <path d="M 320 140 L 220 200" stroke="#61dafb" stroke-width="2" fill="none" marker-end="url(#a5b)"/>
+      <text x="240" y="180" fill="#06d6a0" font-family="JetBrains Mono" font-size="10">setKeyword</text>
+
+      <path d="M 480 140 L 580 200" stroke="#61dafb" stroke-width="2" fill="none" marker-end="url(#a5b)"/>
+      <text x="540" y="180" fill="#06d6a0" font-family="JetBrains Mono" font-size="10">keyword</text>
+
+      <!-- 子 1 -->
+      <rect x="60" y="200" width="280" height="90" rx="8" fill="rgba(255,209,102,0.1)" stroke="#ffd166" stroke-width="2"/>
+      <text x="200" y="225" text-anchor="middle" fill="#ffd166" font-family="JetBrains Mono" font-size="12" font-weight="700">SearchBox (子)</text>
+      <text x="200" y="248" text-anchor="middle" fill="#8b949e" font-family="Noto Sans SC" font-size="11">用户输入 → 调用 setKeyword</text>
+      <text x="200" y="270" text-anchor="middle" fill="#06d6a0" font-family="JetBrains Mono" font-size="10">props: { onSearch }</text>
+
+      <!-- 子 2 -->
+      <rect x="460" y="200" width="280" height="90" rx="8" fill="rgba(6,214,160,0.1)" stroke="#06d6a0" stroke-width="2"/>
+      <text x="600" y="225" text-anchor="middle" fill="#06d6a0" font-family="JetBrains Mono" font-size="12" font-weight="700">CircuitList (子)</text>
+      <text x="600" y="248" text-anchor="middle" fill="#8b949e" font-family="Noto Sans SC" font-size="11">读取 keyword → 过滤显示</text>
+      <text x="600" y="270" text-anchor="middle" fill="#06d6a0" font-family="JetBrains Mono" font-size="10">props: { keyword }</text>
+
+      <defs>
+        <marker id="a5b" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+          <polygon points="0 0, 10 3, 0 6" fill="#61dafb"/>
+        </marker>
+      </defs>
+    </svg>
+    <div class="figure-caption">图 5-2 · <strong>State 提升</strong>：通过父组件中转，兄弟组件共享数据</div>
+  </div>
+
+  <h3>6.1 关键模式：父传 setter，子调用</h3>
+
+<pre data-lang="JSX" data-file="父组件 App.jsx"><code><span class="tk-keyword">function</span> <span class="tk-func">App</span>() {
+  <span class="tk-comment">// state 放在父组件</span>
+  <span class="tk-keyword">const</span> [keyword, setKeyword] = <span class="tk-func">useState</span>(<span class="tk-string">''</span>);
+
+  <span class="tk-keyword">return</span> (
+    <span class="tk-tag">&lt;div&gt;</span>
+      <span class="tk-comment">{/* 把 setter 当作 prop 传给子组件 */}</span>
+      <span class="tk-tag">&lt;SearchBox</span> <span class="tk-attr">onSearch</span>={setKeyword} <span class="tk-tag">/&gt;</span>
+
+      <span class="tk-comment">{/* 把当前值传给另一个子组件 */}</span>
+      <span class="tk-tag">&lt;CircuitList</span> <span class="tk-attr">keyword</span>={keyword} <span class="tk-tag">/&gt;</span>
+    <span class="tk-tag">&lt;/div&gt;</span>
+  );
+}
+</code></pre>
+
+<pre data-lang="JSX" data-file="子组件 SearchBox.jsx"><code><span class="tk-keyword">function</span> <span class="tk-func">SearchBox</span>({ onSearch }) {
+  <span class="tk-keyword">return</span> (
+    <span class="tk-tag">&lt;input</span>
+      <span class="tk-attr">onChange</span>={(e) =&gt; <span class="tk-func">onSearch</span>(e.target.value)}
+      <span class="tk-attr">placeholder</span>=<span class="tk-string">"搜索电路..."</span>
+    <span class="tk-tag">/&gt;</span>
+  );
+}
+</code></pre>
+
+  <!-- ===================== 7. 综合实战 ===================== -->
+  <h2>7. 综合实战：电路搜索 + 排序 + 筛选</h2>
+
+  <div class="callout proj">
+    <div class="callout-icon">🎯</div>
+    <div class="callout-body">
+      <div class="callout-title">需求规格</div>
+      在第 4 章的电路列表基础上，加上工具栏：<br>
+      ① <strong>搜索框</strong>：按电路名称模糊搜索<br>
+      ② <strong>类型筛选</strong>：MSTP / Internet / 全部<br>
+      ③ <strong>状态筛选</strong>：只显示告警电路（复选框）<br>
+      ④ <strong>排序</strong>：按使用率升序/降序切换<br>
+      ⑤ 显示当前过滤后的电路数量
+    </div>
+  </div>
+
+  <h3>7.1 数据结构</h3>
+
+<pre data-lang="JavaScript" data-file="模拟后端数据"><code><span class="tk-keyword">const</span> circuitsData = [
+  { id: <span class="tk-num">1</span>, name: <span class="tk-string">'BJ-SH-001'</span>, type: <span class="tk-string">'MSTP'</span>, bandwidth: <span class="tk-num">1000</span>, used: <span class="tk-num">450</span> },
+  { id: <span class="tk-num">2</span>, name: <span class="tk-string">'BJ-GZ-002'</span>, type: <span class="tk-string">'Internet'</span>, bandwidth: <span class="tk-num">2000</span>, used: <span class="tk-num">1620</span> },
+  { id: <span class="tk-num">3</span>, name: <span class="tk-string">'SH-GZ-003'</span>, type: <span class="tk-string">'MSTP'</span>, bandwidth: <span class="tk-num">500</span>, used: <span class="tk-num">478</span> },
+  { id: <span class="tk-num">4</span>, name: <span class="tk-string">'BJ-SZ-004'</span>, type: <span class="tk-string">'Internet'</span>, bandwidth: <span class="tk-num">1500</span>, used: <span class="tk-num">230</span> },
+  { id: <span class="tk-num">5</span>, name: <span class="tk-string">'SH-SZ-005'</span>, type: <span class="tk-string">'MSTP'</span>, bandwidth: <span class="tk-num">800</span>, used: <span class="tk-num">760</span> },
+];
+</code></pre>
+
+  <h3>7.2 完整代码</h3>
+
+<pre data-lang="JSX" data-file="src/App.jsx"><code><span class="tk-keyword">import</span> { useState } <span class="tk-keyword">from</span> <span class="tk-string">'react'</span>;
+<span class="tk-keyword">import</span> CircuitCard <span class="tk-keyword">from</span> <span class="tk-string">'./components/CircuitCard'</span>;
+
+<span class="tk-keyword">const</span> circuitsData = [
+  { id: <span class="tk-num">1</span>, name: <span class="tk-string">'BJ-SH-001'</span>, type: <span class="tk-string">'MSTP'</span>, bandwidth: <span class="tk-num">1000</span>, used: <span class="tk-num">450</span> },
+  { id: <span class="tk-num">2</span>, name: <span class="tk-string">'BJ-GZ-002'</span>, type: <span class="tk-string">'Internet'</span>, bandwidth: <span class="tk-num">2000</span>, used: <span class="tk-num">1620</span> },
+  { id: <span class="tk-num">3</span>, name: <span class="tk-string">'SH-GZ-003'</span>, type: <span class="tk-string">'MSTP'</span>, bandwidth: <span class="tk-num">500</span>, used: <span class="tk-num">478</span> },
+  { id: <span class="tk-num">4</span>, name: <span class="tk-string">'BJ-SZ-004'</span>, type: <span class="tk-string">'Internet'</span>, bandwidth: <span class="tk-num">1500</span>, used: <span class="tk-num">230</span> },
+  { id: <span class="tk-num">5</span>, name: <span class="tk-string">'SH-SZ-005'</span>, type: <span class="tk-string">'MSTP'</span>, bandwidth: <span class="tk-num">800</span>, used: <span class="tk-num">760</span> },
+];
+
+<span class="tk-keyword">function</span> <span class="tk-func">App</span>() {
+  <span class="tk-comment">// 4 个独立的状态</span>
+  <span class="tk-keyword">const</span> [keyword, setKeyword] = <span class="tk-func">useState</span>(<span class="tk-string">''</span>);
+  <span class="tk-keyword">const</span> [typeFilter, setTypeFilter] = <span class="tk-func">useState</span>(<span class="tk-string">'all'</span>);
+  <span class="tk-keyword">const</span> [onlyAlerts, setOnlyAlerts] = <span class="tk-func">useState</span>(<span class="tk-keyword">false</span>);
+  <span class="tk-keyword">const</span> [sortAsc, setSortAsc] = <span class="tk-func">useState</span>(<span class="tk-keyword">false</span>);  <span class="tk-comment">// false=降序</span>
+
+  <span class="tk-comment">// 计算"过滤+排序"后的最终列表</span>
+  <span class="tk-comment">// 注意：这里没用 useState，因为它能从其他 state 推导出来</span>
+  <span class="tk-keyword">const</span> filteredCircuits = circuitsData
+    .<span class="tk-func">filter</span>((c) =&gt; {
+      <span class="tk-comment">// 关键字过滤（不区分大小写）</span>
+      <span class="tk-keyword">const</span> matchKeyword = c.name
+        .<span class="tk-func">toLowerCase</span>()
+        .<span class="tk-func">includes</span>(keyword.<span class="tk-func">toLowerCase</span>());
+
+      <span class="tk-comment">// 类型过滤</span>
+      <span class="tk-keyword">const</span> matchType = typeFilter === <span class="tk-string">'all'</span> || c.type === typeFilter;
+
+      <span class="tk-comment">// 告警过滤</span>
+      <span class="tk-keyword">const</span> usage = c.used / c.bandwidth * <span class="tk-num">100</span>;
+      <span class="tk-keyword">const</span> matchAlert = !onlyAlerts || usage &gt;= <span class="tk-num">75</span>;
+
+      <span class="tk-keyword">return</span> matchKeyword &amp;&amp; matchType &amp;&amp; matchAlert;
+    })
+    .<span class="tk-func">sort</span>((a, b) =&gt; {
+      <span class="tk-comment">// 按使用率排序</span>
+      <span class="tk-keyword">const</span> usageA = a.used / a.bandwidth;
+      <span class="tk-keyword">const</span> usageB = b.used / b.bandwidth;
+      <span class="tk-keyword">return</span> sortAsc ? usageA - usageB : usageB - usageA;
+    });
+
+  <span class="tk-keyword">return</span> (
+    <span class="tk-tag">&lt;div&gt;</span>
+      <span class="tk-tag">&lt;h1&gt;</span>带宽运营管理平台<span class="tk-tag">&lt;/h1&gt;</span>
+
+      <span class="tk-comment">{/* === 工具栏 === */}</span>
+      <span class="tk-tag">&lt;div</span> <span class="tk-attr">className</span>=<span class="tk-string">"toolbar"</span><span class="tk-tag">&gt;</span>
+        <span class="tk-comment">{/* 搜索框 */}</span>
+        <span class="tk-tag">&lt;input</span>
+          <span class="tk-attr">type</span>=<span class="tk-string">"text"</span>
+          <span class="tk-attr">placeholder</span>=<span class="tk-string">"🔍 搜索电路名称..."</span>
+          <span class="tk-attr">value</span>={keyword}
+          <span class="tk-attr">onChange</span>={(e) =&gt; <span class="tk-func">setKeyword</span>(e.target.value)}
+        <span class="tk-tag">/&gt;</span>
+
+        <span class="tk-comment">{/* 类型筛选 */}</span>
+        <span class="tk-tag">&lt;select</span>
+          <span class="tk-attr">value</span>={typeFilter}
+          <span class="tk-attr">onChange</span>={(e) =&gt; <span class="tk-func">setTypeFilter</span>(e.target.value)}
+        <span class="tk-tag">&gt;</span>
+          <span class="tk-tag">&lt;option</span> <span class="tk-attr">value</span>=<span class="tk-string">"all"</span><span class="tk-tag">&gt;</span>全部类型<span class="tk-tag">&lt;/option&gt;</span>
+          <span class="tk-tag">&lt;option</span> <span class="tk-attr">value</span>=<span class="tk-string">"MSTP"</span><span class="tk-tag">&gt;</span>MSTP<span class="tk-tag">&lt;/option&gt;</span>
+          <span class="tk-tag">&lt;option</span> <span class="tk-attr">value</span>=<span class="tk-string">"Internet"</span><span class="tk-tag">&gt;</span>Internet<span class="tk-tag">&lt;/option&gt;</span>
+        <span class="tk-tag">&lt;/select&gt;</span>
+
+        <span class="tk-comment">{/* 告警筛选 */}</span>
+        <span class="tk-tag">&lt;label&gt;</span>
+          <span class="tk-tag">&lt;input</span>
+            <span class="tk-attr">type</span>=<span class="tk-string">"checkbox"</span>
+            <span class="tk-attr">checked</span>={onlyAlerts}
+            <span class="tk-attr">onChange</span>={(e) =&gt; <span class="tk-func">setOnlyAlerts</span>(e.target.checked)}
+          <span class="tk-tag">/&gt;</span>
+          仅告警(≥75%)
+        <span class="tk-tag">&lt;/label&gt;</span>
+
+        <span class="tk-comment">{/* 排序切换 */}</span>
+        <span class="tk-tag">&lt;button</span> <span class="tk-attr">onClick</span>={() =&gt; <span class="tk-func">setSortAsc</span>((prev) =&gt; !prev)}<span class="tk-tag">&gt;</span>
+          按使用率 {sortAsc ? <span class="tk-string">'↑升序'</span> : <span class="tk-string">'↓降序'</span>}
+        <span class="tk-tag">&lt;/button&gt;</span>
+      <span class="tk-tag">&lt;/div&gt;</span>
+
+      <span class="tk-comment">{/* === 列表 === */}</span>
+      <span class="tk-tag">&lt;p&gt;</span>找到 <span class="tk-tag">&lt;strong&gt;</span>{filteredCircuits.length}<span class="tk-tag">&lt;/strong&gt;</span> 条电路<span class="tk-tag">&lt;/p&gt;</span>
+
+      {filteredCircuits.length === <span class="tk-num">0</span> ? (
+        <span class="tk-tag">&lt;p&gt;</span>没有匹配的电路<span class="tk-tag">&lt;/p&gt;</span>
+      ) : (
+        filteredCircuits.<span class="tk-func">map</span>((c) =&gt; (
+          <span class="tk-tag">&lt;CircuitCard</span> <span class="tk-attr">key</span>={c.id} <span class="tk-attr">circuit</span>={c} <span class="tk-tag">/&gt;</span>
+        ))
+      )}
+    <span class="tk-tag">&lt;/div&gt;</span>
+  );
+}
+
+<span class="tk-keyword">export default</span> App;
+</code></pre>
+
+  <h3>7.3 渲染效果</h3>
+
+  <p>初始状态（按使用率降序）：</p>
+
+  <div class="preview">
+    <div class="preview-bar">localhost:5173</div>
+    <div class="preview-body">
+      <h1>带宽运营管理平台</h1>
+      <div class="toolbar">
+        <input type="text" placeholder="🔍 搜索电路名称..." style="width: 200px;">
+        <select>
+          <option>全部类型</option>
+          <option>MSTP</option>
+          <option>Internet</option>
+        </select>
+        <label><input type="checkbox"> 仅告警(≥75%)</label>
+        <button>按使用率 ↓降序</button>
+      </div>
+      <p>找到 <strong>5</strong> 条电路</p>
+
+      <div class="circuit-card">
+        <div><strong>SH-GZ-003</strong><span class="badge critical">危险</span></div>
+        <p>带宽规格: 500M｜已用: 478M</p>
+        <div class="progress-bar"><div class="progress-fill" style="width: 95.6%; background: #ef476f;"></div></div>
+        <p>使用率: 95.6%</p>
+      </div>
+
+      <div class="circuit-card">
+        <div><strong>SH-SZ-005</strong><span class="badge warning">告警</span></div>
+        <p>带宽规格: 800M｜已用: 760M</p>
+        <div class="progress-bar"><div class="progress-fill" style="width: 95%; background: #ef476f;"></div></div>
+        <p>使用率: 95.0%</p>
+      </div>
+
+      <div class="circuit-card">
+        <div><strong>BJ-GZ-002</strong><span class="badge warning">告警</span></div>
+        <p>带宽规格: 2000M｜已用: 1620M</p>
+        <div class="progress-bar"><div class="progress-fill" style="width: 81%; background: #ffd166;"></div></div>
+        <p>使用率: 81.0%</p>
+      </div>
+
+      <div class="circuit-card">
+        <div><strong>BJ-SH-001</strong><span class="badge normal">正常</span></div>
+        <p>带宽规格: 1000M｜已用: 450M</p>
+        <div class="progress-bar"><div class="progress-fill" style="width: 45%; background: #06d6a0;"></div></div>
+        <p>使用率: 45.0%</p>
+      </div>
+
+      <div class="circuit-card">
+        <div><strong>BJ-SZ-004</strong><span class="badge normal">正常</span></div>
+        <p>带宽规格: 1500M｜已用: 230M</p>
+        <div class="progress-bar"><div class="progress-fill" style="width: 15.3%; background: #06d6a0;"></div></div>
+        <p>使用率: 15.3%</p>
+      </div>
+    </div>
+  </div>
+
+  <p>勾选"仅告警"+ 筛选 MSTP 类型后：</p>
+
+  <div class="preview">
+    <div class="preview-bar">localhost:5173</div>
+    <div class="preview-body">
+      <h1>带宽运营管理平台</h1>
+      <div class="toolbar">
+        <input type="text" placeholder="🔍 搜索电路名称..." style="width: 200px;">
+        <select>
+          <option>MSTP</option>
+        </select>
+        <label><input type="checkbox" checked> 仅告警(≥75%)</label>
+        <button>按使用率 ↓降序</button>
+      </div>
+      <p>找到 <strong>2</strong> 条电路</p>
+
+      <div class="circuit-card">
+        <div><strong>SH-GZ-003</strong><span class="badge critical">危险</span></div>
+        <p>带宽规格: 500M｜已用: 478M</p>
+        <div class="progress-bar"><div class="progress-fill" style="width: 95.6%; background: #ef476f;"></div></div>
+        <p>使用率: 95.6%</p>
+      </div>
+
+      <div class="circuit-card">
+        <div><strong>SH-SZ-005</strong><span class="badge warning">告警</span></div>
+        <p>带宽规格: 800M｜已用: 760M</p>
+        <div class="progress-bar"><div class="progress-fill" style="width: 95%; background: #ef476f;"></div></div>
+        <p>使用率: 95.0%</p>
+      </div>
+    </div>
+  </div>
+
+  <h3>7.4 关键设计点解析</h3>
+
+  <div class="flow-card">
+    <div class="flow-card-title">① 4 个独立 State，互不干扰</div>
+    <div class="flow-card-body">
+      搜索词、类型、告警、排序——每个交互维度一个 state。任何一个变化都会触发组件重新计算 <em>filteredCircuits</em> 并重新渲染。
+    </div>
+  </div>
+
+  <div class="flow-card">
+    <div class="flow-card-title">② filteredCircuits 不是 State！</div>
+    <div class="flow-card-body">
+      它是<strong>从其他 state 推导出来的</strong>，每次渲染重新计算。<strong>不要</strong>把它放进 useState——会导致状态不同步、bug 频发。<br>
+      原则：能从其他 state 算出的，就不要单独存。
+    </div>
+  </div>
+
+  <div class="flow-card">
+    <div class="flow-card-title">③ 链式调用 filter + sort</div>
+    <div class="flow-card-body">
+      <em>filter</em> 返回新数组，<em>sort</em> 也<strong>返回的是同一引用的排序结果</strong>。但因为 <em>filter</em> 已经创建了新数组，sort 在新数组上排序是安全的——<strong>没有修改原始 circuitsData</strong>。
+    </div>
+  </div>
+
+  <div class="flow-card">
+    <div class="flow-card-title">④ 排序按钮用函数式更新</div>
+    <div class="flow-card-body">
+      <em>setSortAsc((prev) =&gt; !prev)</em> 是切换布尔值的标准写法。比 <em>setSortAsc(!sortAsc)</em> 更安全，避免连续点击时的状态不一致。
+    </div>
+  </div>
+
+  <!-- ===================== 8. State vs Props 总结 ===================== -->
+  <h2>8. State vs Props：终极对比</h2>
+
+  <table>
+    <thead>
+      <tr>
+        <th>对比项</th>
+        <th>Props</th>
+        <th>State</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>数据来源</td>
+        <td>父组件传入</td>
+        <td>组件内部声明</td>
+      </tr>
+      <tr>
+        <td>能否修改</td>
+        <td>❌ 只读</td>
+        <td>✅ 通过 setter 修改</td>
+      </tr>
+      <tr>
+        <td>修改方式</td>
+        <td>父组件改后重新传入</td>
+        <td>调用 setXxx()</td>
+      </tr>
+      <tr>
+        <td>用途</td>
+        <td>父子组件通信</td>
+        <td>组件内部交互</td>
+      </tr>
+      <tr>
+        <td>触发渲染</td>
+        <td>父组件传入新值时</td>
+        <td>调用 setter 时</td>
+      </tr>
+      <tr>
+        <td>类比</td>
+        <td>函数参数</td>
+        <td>函数内的局部记忆</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="callout tip">
+    <div class="callout-icon">🎯</div>
+    <div class="callout-body">
+      <div class="callout-title">使用决策</div>
+      • 数据是"父组件给的"或"配置类的" → 用 <strong>Props</strong><br>
+      • 数据是"用户交互产生的"或"组件内自己变的" → 用 <strong>State</strong><br>
+      • 数据可以从其他数据"算"出来 → <strong>都不用</strong>，直接计算
+    </div>
+  </div>
+
+  <!-- ===================== 章节小结 ===================== -->
+  <div class="summary">
+    <h3>📝 本章小结</h3>
+    <p>1. <strong>State</strong> 是组件内部会变化、能触发重新渲染的数据；普通变量不能！</p>
+    <p>2. <strong>useState(初始值)</strong> 返回 <em>[当前值, 修改函数]</em>，修改函数命名约定 <em>setXxx</em>。</p>
+    <p>3. <strong>事件名用小驼峰</strong>（onClick、onChange），传函数引用而不是调用。</p>
+    <p>4. <strong>受控组件</strong>：表单元素的值由 state 控制，<em>value + onChange</em> 配对使用。</p>
+    <p>5. State 三大铁律：<strong>异步</strong>、<strong>函数式更新依赖旧值</strong>、<strong>不可变更新对象/数组</strong>。</p>
+    <p>6. 兄弟组件共享数据 → <strong>state 提升</strong>到共同父组件。</p>
+    <p>7. <strong>能推导的不要存 state</strong>：filteredCircuits 从 keyword/typeFilter 等算出来即可。</p>
+    <p>8. <strong>Props 是只读输入，State 是内部记忆</strong>——这是组件能动起来的核心。</p>
+  </div>
+
+  <!-- ===================== 底部导航 ===================== -->
+  <div class="footer-nav">
+    <span>← 第 4 章 · 组件与 Props</span>
+    <span>NEXT → 第 6 章 · Hooks 详解</span>
+  </div>
+
+</div>
+
+</body>
+</html>

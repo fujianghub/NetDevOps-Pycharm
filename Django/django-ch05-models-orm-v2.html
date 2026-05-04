@@ -1,0 +1,1939 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>第5章 · Model & ORM（重制版）</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500;700;900&family=JetBrains+Mono:wght@400;500;600&family=Playfair+Display:wght@700;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg-primary: #0a0e17;
+    --bg-secondary: #111827;
+    --bg-card: #1a2235;
+    --bg-code: #0d1320;
+    --accent-green: #22d3a7;
+    --accent-blue: #3b82f6;
+    --accent-purple: #a78bfa;
+    --accent-orange: #f59e0b;
+    --accent-pink: #f472b6;
+    --accent-red: #ef4444;
+    --accent-cyan: #06b6d4;
+    --accent-yellow: #eab308;
+    --text-primary: #e2e8f0;
+    --text-secondary: #94a3b8;
+    --text-dim: #64748b;
+    --border: #1e293b;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+
+  body {
+    font-family: 'Noto Sans SC', sans-serif;
+    background: var(--bg-primary);
+    color: var(--text-primary);
+    line-height: 1.8;
+    font-size: 16px;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* ===== HERO ===== */
+  .hero {
+    position: relative;
+    min-height: 55vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    background: radial-gradient(ellipse at 30% 50%, #22d3a710 0%, transparent 60%),
+                radial-gradient(ellipse at 70% 30%, #a78bfa10 0%, transparent 60%),
+                var(--bg-primary);
+  }
+
+  .hero::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background-image:
+      repeating-linear-gradient(90deg, #22d3a706 0px, transparent 1px, transparent 80px),
+      repeating-linear-gradient(0deg, #22d3a706 0px, transparent 1px, transparent 80px);
+    animation: gridPulse 8s ease-in-out infinite;
+  }
+
+  @keyframes gridPulse {
+    0%, 100% { opacity: 0.3; }
+    50% { opacity: 0.7; }
+  }
+
+  .hero-content {
+    text-align: center;
+    z-index: 1;
+    padding: 2rem;
+    animation: fadeUp 1s ease-out;
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(30px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .hero-badge {
+    display: inline-block;
+    padding: 6px 18px;
+    border-radius: 100px;
+    background: var(--accent-green);
+    color: var(--bg-primary);
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-bottom: 1.5rem;
+  }
+
+  .hero h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(2.2rem, 5vw, 3.8rem);
+    font-weight: 900;
+    line-height: 1.15;
+    margin-bottom: 1rem;
+    background: linear-gradient(135deg, var(--accent-green), var(--accent-cyan), var(--accent-purple));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .hero p {
+    font-size: 1.1rem;
+    color: var(--text-secondary);
+    max-width: 650px;
+    margin: 0 auto;
+  }
+
+  .hero .v2-tag {
+    display: inline-block;
+    margin-top: 1rem;
+    padding: 4px 12px;
+    border-radius: 6px;
+    background: #f59e0b15;
+    border: 1px solid #f59e0b40;
+    color: var(--accent-orange);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.78rem;
+  }
+
+  .container {
+    max-width: 920px;
+    margin: 0 auto;
+    padding: 0 1.5rem 6rem;
+  }
+
+  .section {
+    margin-top: 4rem;
+    animation: fadeUp 0.6s ease-out both;
+  }
+
+  .section-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--accent-green);
+    margin-bottom: 1rem;
+  }
+
+  .section-label::before {
+    content: '';
+    width: 24px;
+    height: 2px;
+    background: var(--accent-green);
+  }
+
+  .section h2 {
+    font-size: 1.85rem;
+    font-weight: 900;
+    margin-bottom: 1.5rem;
+    color: var(--text-primary);
+  }
+
+  .section h3 {
+    font-size: 1.25rem;
+    font-weight: 700;
+    margin: 2rem 0 1rem;
+    color: var(--accent-blue);
+  }
+
+  .section h4 {
+    font-size: 1.05rem;
+    font-weight: 600;
+    margin: 1.5rem 0 0.75rem;
+    color: var(--accent-cyan);
+  }
+
+  .section p {
+    color: var(--text-secondary);
+    margin-bottom: 1rem;
+    font-weight: 300;
+  }
+
+  .section p strong {
+    color: var(--text-primary);
+    font-weight: 500;
+  }
+
+  code.inline {
+    font-family: 'JetBrains Mono', monospace;
+    background: var(--bg-code);
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-size: 0.85em;
+    color: var(--accent-orange);
+    border: 1px solid var(--border);
+  }
+
+  /* ===== CODE BLOCK ===== */
+  .code-block {
+    background: var(--bg-code);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    margin: 1.5rem 0;
+    overflow: hidden;
+  }
+
+  .code-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 16px;
+    background: #0a0f1a;
+    border-bottom: 1px solid var(--border);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.75rem;
+    color: var(--text-dim);
+  }
+
+  .code-dot { width: 10px; height: 10px; border-radius: 50%; }
+  .code-dot.r { background: #ef4444; }
+  .code-dot.y { background: #f59e0b; }
+  .code-dot.g { background: #22c55e; }
+
+  .code-block pre {
+    padding: 1.25rem 1.5rem;
+    overflow-x: auto;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.82rem;
+    line-height: 1.75;
+    color: var(--text-secondary);
+  }
+
+  .code-block pre .comment { color: #475569; font-style: italic; }
+  .code-block pre .keyword { color: var(--accent-purple); }
+  .code-block pre .string { color: var(--accent-green); }
+  .code-block pre .func { color: var(--accent-blue); }
+  .code-block pre .number { color: var(--accent-orange); }
+  .code-block pre .highlight { color: var(--accent-yellow); font-weight: 600; background: #eab30815; padding: 0 4px; border-radius: 3px; }
+  .code-block pre .prompt { color: var(--accent-green); font-weight: 600; }
+  .code-block pre .output { color: var(--text-dim); }
+  .code-block pre .sql { color: var(--accent-cyan); }
+  .code-block pre .success { color: var(--accent-green); font-weight: 600; }
+
+  /* ===== ANALOGY ===== */
+  .analogy {
+    background: linear-gradient(135deg, #22d3a708, #a78bfa08);
+    border: 1px solid #22d3a720;
+    border-radius: 14px;
+    padding: 1.5rem 1.75rem;
+    margin: 1.5rem 0;
+    position: relative;
+  }
+
+  .analogy::before {
+    content: '💡';
+    position: absolute;
+    top: -12px;
+    left: 20px;
+    font-size: 22px;
+    background: var(--bg-primary);
+    padding: 0 8px;
+  }
+
+  .analogy .analogy-title {
+    font-weight: 700;
+    font-size: 0.9rem;
+    color: var(--accent-green);
+    margin-bottom: 8px;
+  }
+
+  .analogy p { font-size: 0.92rem; }
+
+  /* ===== WARNING ===== */
+  .warning {
+    background: linear-gradient(135deg, #f59e0b08, #ef444408);
+    border: 1px solid #f59e0b30;
+    border-radius: 14px;
+    padding: 1.25rem 1.5rem;
+    margin: 1.25rem 0;
+    border-left: 3px solid var(--accent-orange);
+  }
+
+  .warning .w-title {
+    font-weight: 700;
+    font-size: 0.88rem;
+    color: var(--accent-orange);
+    margin-bottom: 6px;
+  }
+
+  .warning p { font-size: 0.88rem; margin-bottom: 0; }
+
+  /* ===== TERM CARD ===== */
+  .term-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--accent-purple);
+    border-radius: 10px;
+    padding: 1.25rem 1.5rem;
+    margin: 1.25rem 0;
+  }
+
+  .term-card .term-name {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: var(--accent-purple);
+    margin-bottom: 4px;
+  }
+
+  .term-card .term-en {
+    font-size: 0.75rem;
+    color: var(--text-dim);
+    margin-bottom: 8px;
+  }
+
+  .term-card .term-def {
+    color: var(--text-secondary);
+    font-size: 0.92rem;
+    line-height: 1.7;
+  }
+
+  /* ===== DATA TABLE ===== */
+  .data-table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    margin: 1.5rem 0;
+    border-radius: 12px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    font-size: 0.88rem;
+  }
+
+  .data-table th {
+    background: var(--bg-card);
+    padding: 12px 16px;
+    font-weight: 700;
+    color: var(--text-primary);
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+    font-size: 0.82rem;
+  }
+
+  .data-table td {
+    padding: 10px 16px;
+    color: var(--text-secondary);
+    border-bottom: 1px solid var(--border);
+    background: var(--bg-secondary);
+  }
+
+  .data-table td code {
+    font-family: 'JetBrains Mono', monospace;
+    background: var(--bg-code);
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-size: 0.82em;
+    color: var(--accent-orange);
+  }
+
+  .data-table tr:last-child td { border-bottom: none; }
+
+  /* ===== STEP CARD ===== */
+  .step-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 1.75rem;
+    margin: 1.5rem 0;
+    position: relative;
+    border-left: 4px solid var(--accent-green);
+  }
+
+  .step-card .step-num {
+    position: absolute;
+    top: -14px;
+    left: 20px;
+    background: var(--accent-green);
+    color: var(--bg-primary);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.78rem;
+    font-weight: 700;
+    padding: 4px 14px;
+    border-radius: 6px;
+    letter-spacing: 1px;
+  }
+
+  .step-card h4 {
+    margin-top: 0.25rem;
+    color: var(--text-primary);
+    font-size: 1.2rem;
+  }
+
+  /* ===== COMPARE BOX ===== */
+  .compare-box {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+    margin: 1.5rem 0;
+  }
+
+  .compare-box > div {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.2rem;
+  }
+
+  .compare-box .bad { border-left: 3px solid var(--accent-red); }
+  .compare-box .good { border-left: 3px solid var(--accent-green); }
+  .compare-box .left { border-left: 3px solid var(--accent-blue); }
+  .compare-box .right { border-left: 3px solid var(--accent-cyan); }
+
+  .compare-box .label {
+    font-size: 0.78rem;
+    font-weight: 700;
+    margin-bottom: 8px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+
+  .compare-box .bad .label { color: var(--accent-red); }
+  .compare-box .good .label { color: var(--accent-green); }
+  .compare-box .left .label { color: var(--accent-blue); }
+  .compare-box .right .label { color: var(--accent-cyan); }
+
+  .compare-box pre {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.76rem;
+    color: var(--text-secondary);
+    line-height: 1.6;
+    overflow-x: auto;
+  }
+
+  /* ===== PRACTICE ===== */
+  .practice {
+    background: var(--bg-card);
+    border: 1px solid var(--accent-orange);
+    border-radius: 14px;
+    padding: 1.75rem;
+    margin: 2rem 0;
+  }
+
+  .practice .practice-badge {
+    display: inline-block;
+    padding: 3px 12px;
+    border-radius: 6px;
+    background: var(--accent-orange);
+    color: var(--bg-primary);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    margin-bottom: 1rem;
+  }
+
+  .practice h4 {
+    font-size: 1.1rem;
+    margin-bottom: 0.75rem;
+    color: var(--text-primary);
+    margin-top: 0;
+  }
+
+  .practice ol, .practice ul {
+    padding-left: 1.5rem;
+    color: var(--text-secondary);
+    font-size: 0.92rem;
+  }
+
+  .practice li { margin-bottom: 0.5rem; }
+
+  /* ===== ORM MAPPING DIAGRAM ===== */
+  .orm-diagram {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 2rem 1.5rem;
+    margin: 1.5rem 0;
+    overflow-x: auto;
+  }
+
+  .orm-diagram svg { width: 100%; min-width: 700px; height: auto; }
+
+  /* ===== FIELD CARD ===== */
+  .field-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 1rem;
+    margin: 1.5rem 0;
+  }
+
+  .field-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.2rem;
+  }
+
+  .field-card .f-tag {
+    display: inline-block;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.75rem;
+    font-weight: 700;
+    padding: 3px 10px;
+    border-radius: 6px;
+    margin-bottom: 8px;
+    background: #22d3a720;
+    color: var(--accent-green);
+  }
+
+  .field-card .f-name {
+    font-size: 0.92rem;
+    font-weight: 700;
+    color: var(--text-primary);
+    margin-bottom: 4px;
+  }
+
+  .field-card .f-desc {
+    font-size: 0.82rem;
+    color: var(--text-secondary);
+    line-height: 1.6;
+    margin-bottom: 8px;
+  }
+
+  .field-card .f-ex {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.72rem;
+    color: var(--text-dim);
+    padding-top: 8px;
+    border-top: 1px dashed var(--border);
+  }
+
+  /* ===== CRUD GRID ===== */
+  .crud-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 1rem;
+    margin: 1.5rem 0;
+  }
+
+  .crud-card {
+    background: var(--bg-card);
+    border-radius: 12px;
+    padding: 1.25rem;
+    border-top: 3px solid var(--accent-green);
+  }
+
+  .crud-card.c { border-top-color: var(--accent-blue); }
+  .crud-card.r { border-top-color: var(--accent-green); }
+  .crud-card.u { border-top-color: var(--accent-orange); }
+  .crud-card.d { border-top-color: var(--accent-red); }
+
+  .crud-card .crud-letter {
+    font-family: 'Playfair Display', serif;
+    font-size: 2.2rem;
+    font-weight: 900;
+    line-height: 1;
+    margin-bottom: 4px;
+  }
+
+  .crud-card.c .crud-letter { color: var(--accent-blue); }
+  .crud-card.r .crud-letter { color: var(--accent-green); }
+  .crud-card.u .crud-letter { color: var(--accent-orange); }
+  .crud-card.d .crud-letter { color: var(--accent-red); }
+
+  .crud-card .crud-title {
+    font-weight: 700;
+    color: var(--text-primary);
+    margin-bottom: 6px;
+  }
+
+  .crud-card .crud-desc {
+    font-size: 0.82rem;
+    color: var(--text-secondary);
+    line-height: 1.6;
+    margin-bottom: 8px;
+  }
+
+  .crud-card .crud-tool {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.74rem;
+    color: var(--text-dim);
+    padding-top: 8px;
+    border-top: 1px dashed var(--border);
+  }
+
+  /* ===== RELATIONSHIP DIAGRAM ===== */
+  .rel-diagram {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 2rem 1.5rem;
+    margin: 1.5rem 0;
+    overflow-x: auto;
+  }
+
+  .rel-diagram svg { width: 100%; min-width: 700px; height: auto; }
+
+  /* ===== REVEAL ===== */
+  .reveal {
+    opacity: 0;
+    transform: translateY(20px);
+    transition: opacity 0.6s ease, transform 0.6s ease;
+  }
+  .reveal.visible { opacity: 1; transform: translateY(0); }
+
+  @media (max-width: 768px) {
+    .compare-box { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<!-- =================== HERO =================== -->
+<header class="hero">
+  <div class="hero-content">
+    <div class="hero-badge">Chapter 05 · Model & ORM</div>
+    <h1>Model & ORM<br>让数据真正流动</h1>
+    <p>这一章你会彻底告别假数据——学会用 Python 类定义数据表结构，理解 CRUD 四种操作，掌握 QuerySet 的链式威力。</p>
+    <div class="v2-tag">v2 · 重制版（概念边界更清晰）</div>
+  </div>
+</header>
+
+<main class="container">
+
+<!-- =================== 开篇 =================== -->
+<section class="section reveal">
+  <div class="section-label">开篇</div>
+  <h2>本章组织说明（先看这个）</h2>
+
+  <p>这一章经过重制——目录结构和上一版有重要变化，让概念边界更清晰：</p>
+
+  <div class="data-table">
+    <table style="width:100%; font-size:0.88rem;">
+      <thead>
+        <tr style="background:var(--bg-card);">
+          <th style="padding:10px 14px; text-align:left;">章节</th>
+          <th style="padding:10px 14px; text-align:left;">讲什么</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr style="background:var(--bg-secondary);"><td style="padding:8px 14px;">Section 01</td><td style="padding:8px 14px; color:var(--text-secondary);">ORM 是什么——为什么需要它</td></tr>
+        <tr style="background:var(--bg-secondary);"><td style="padding:8px 14px;">Section 02</td><td style="padding:8px 14px; color:var(--text-secondary);">定义第一个 Model（Circuit）</td></tr>
+        <tr style="background:var(--bg-secondary);"><td style="padding:8px 14px;">Section 03</td><td style="padding:8px 14px; color:var(--text-secondary);">字段类型大全</td></tr>
+        <tr style="background:var(--bg-secondary);"><td style="padding:8px 14px;">Section 04</td><td style="padding:8px 14px; color:var(--text-secondary);">迁移：让 Model 变成真表</td></tr>
+        <tr style="background:var(--bg-secondary);"><td style="padding:8px 14px;">Section 05</td><td style="padding:8px 14px; color:var(--text-secondary);">数据库配置（SQLite → PostgreSQL）</td></tr>
+        <tr style="background:var(--bg-secondary);"><td style="padding:8px 14px; color:var(--accent-orange);"><strong>Section 06 ⭐</strong></td><td style="padding:8px 14px; color:var(--text-primary);"><strong>CRUD 四件事入门（独立章节）</strong></td></tr>
+        <tr style="background:var(--bg-secondary);"><td style="padding:8px 14px; color:var(--accent-orange);"><strong>Section 07 ⭐</strong></td><td style="padding:8px 14px; color:var(--text-primary);"><strong>QuerySet 深入（专讲它的特性）</strong></td></tr>
+        <tr style="background:var(--bg-secondary);"><td style="padding:8px 14px; color:var(--accent-orange);"><strong>Section 08 ⭐</strong></td><td style="padding:8px 14px; color:var(--text-primary);"><strong>Manager / QuerySet / 实例 三者关系</strong></td></tr>
+        <tr style="background:var(--bg-secondary);"><td style="padding:8px 14px;">Section 09</td><td style="padding:8px 14px; color:var(--text-secondary);">关系字段与跨表查询</td></tr>
+        <tr style="background:var(--bg-secondary);"><td style="padding:8px 14px;">Section 10</td><td style="padding:8px 14px; color:var(--text-secondary);">View 里使用 Model</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="warning">
+    <div class="w-title">📝 修订说明</div>
+    <p>上一版把 CRUD 塞在了 QuerySet 章节下，给读者错觉"CRUD = QuerySet 能做的事"。<strong>真实的关系是：QuerySet 主要服务于 R（读）+ 批量 U/D；C（创建）和单条 U/D 由 Model 类与实例方法负责</strong>。本版把 CRUD 升格成独立章节，专门讲清楚每种操作"用什么工具"。</p>
+  </div>
+</section>
+
+<!-- =================== Section 01: ORM 是什么 =================== -->
+<section class="section reveal">
+  <div class="section-label">Section 01</div>
+  <h2>ORM 是什么？为什么要用它？</h2>
+
+  <p>直接先给你看一段对比——这也是为什么 Django ORM 是最好用的 Python 数据库工具之一。</p>
+
+  <div class="compare-box">
+    <div class="left">
+      <div class="label">传统方式：写 SQL</div>
+<pre><span style="color:#475569"># 你现在写数据库代码是这样</span>
+<span style="color:#a78bfa">import</span> psycopg2
+
+conn = psycopg2.<span style="color:#3b82f6">connect</span>(...)
+cur = conn.<span style="color:#3b82f6">cursor</span>()
+
+cur.<span style="color:#3b82f6">execute</span>(<span style="color:#22d3a7">"""
+    SELECT id, circuit_id,
+           bandwidth, provider
+    FROM circuits
+    WHERE provider = 'CMCC'
+      AND bandwidth &gt;= 1000
+    ORDER BY bandwidth DESC
+    LIMIT 10
+"""</span>)
+
+rows = cur.<span style="color:#3b82f6">fetchall</span>()
+<span style="color:#a78bfa">for</span> row <span style="color:#a78bfa">in</span> rows:
+    id, cid, bw, pv = row
+    <span style="color:#3b82f6">print</span>(cid, bw)
+
+conn.<span style="color:#3b82f6">close</span>()</pre>
+    </div>
+    <div class="right">
+      <div class="label">Django ORM</div>
+<pre><span style="color:#475569"># 同样的查询，Django 写法</span>
+<span style="color:#a78bfa">from</span> circuits.models <span style="color:#a78bfa">import</span> Circuit
+
+circuits = (
+    Circuit.objects
+        .<span style="color:#3b82f6">filter</span>(
+            provider=<span style="color:#22d3a7">"CMCC"</span>,
+            bandwidth__gte=<span style="color:#f59e0b">1000</span>
+        )
+        .<span style="color:#3b82f6">order_by</span>(<span style="color:#22d3a7">"-bandwidth"</span>)
+        [:<span style="color:#f59e0b">10</span>]
+)
+
+<span style="color:#a78bfa">for</span> c <span style="color:#a78bfa">in</span> circuits:
+    <span style="color:#3b82f6">print</span>(c.circuit_id, c.bandwidth)
+
+<span style="color:#475569"># 没有连接、游标、SQL 字符串
+# 没有手动拆包</span></pre>
+    </div>
+  </div>
+
+  <div class="term-card">
+    <div class="term-name">ORM（Object-Relational Mapping）</div>
+    <div class="term-en">对象关系映射</div>
+    <div class="term-def">把<strong>关系型数据库</strong>（表、行、列）和<strong>面向对象编程</strong>（类、对象、属性）对应起来。你用 Python 类定义表结构，用 Python 对象操作数据——ORM 框架负责在背后<strong>自动生成 SQL</strong>。</div>
+  </div>
+
+  <h3>三层映射关系</h3>
+
+  <div class="orm-diagram">
+    <svg viewBox="0 0 700 280" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <marker id="arrow1" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+          <path d="M0,0 L10,5 L0,10 z" fill="#22d3a7"/>
+        </marker>
+      </defs>
+
+      <rect x="30" y="40" width="280" height="210" rx="12" fill="#3b82f615" stroke="#3b82f6" stroke-width="1.5"/>
+      <text x="170" y="65" font-family="Noto Sans SC" font-size="13" font-weight="700" fill="#e2e8f0" text-anchor="middle">🐍 Python 世界</text>
+
+      <rect x="50" y="85" width="240" height="45" rx="8" fill="#0a0f1a" stroke="#1e293b"/>
+      <text x="170" y="105" font-family="JetBrains Mono" font-size="11" fill="#a78bfa" text-anchor="middle">class Circuit(Model):</text>
+      <text x="170" y="122" font-family="JetBrains Mono" font-size="10" fill="#94a3b8" text-anchor="middle">Python 类 (Class)</text>
+
+      <rect x="50" y="140" width="240" height="45" rx="8" fill="#0a0f1a" stroke="#1e293b"/>
+      <text x="170" y="160" font-family="JetBrains Mono" font-size="11" fill="#22d3a7" text-anchor="middle">c = Circuit(bandwidth=1000)</text>
+      <text x="170" y="177" font-family="JetBrains Mono" font-size="10" fill="#94a3b8" text-anchor="middle">对象实例 (Instance)</text>
+
+      <rect x="50" y="195" width="240" height="45" rx="8" fill="#0a0f1a" stroke="#1e293b"/>
+      <text x="170" y="215" font-family="JetBrains Mono" font-size="11" fill="#f59e0b" text-anchor="middle">c.bandwidth  # 1000</text>
+      <text x="170" y="232" font-family="JetBrains Mono" font-size="10" fill="#94a3b8" text-anchor="middle">对象属性 (Attribute)</text>
+
+      <line x1="325" y1="105" x2="390" y2="105" stroke="#22d3a7" stroke-width="2" marker-end="url(#arrow1)"/>
+      <line x1="325" y1="160" x2="390" y2="160" stroke="#22d3a7" stroke-width="2" marker-end="url(#arrow1)"/>
+      <line x1="325" y1="215" x2="390" y2="215" stroke="#22d3a7" stroke-width="2" marker-end="url(#arrow1)"/>
+
+      <text x="357" y="98" font-family="Noto Sans SC" font-size="9" fill="#22d3a7" text-anchor="middle">映射</text>
+      <text x="357" y="153" font-family="Noto Sans SC" font-size="9" fill="#22d3a7" text-anchor="middle">映射</text>
+      <text x="357" y="208" font-family="Noto Sans SC" font-size="9" fill="#22d3a7" text-anchor="middle">映射</text>
+
+      <rect x="395" y="40" width="280" height="210" rx="12" fill="#a78bfa15" stroke="#a78bfa" stroke-width="1.5"/>
+      <text x="535" y="65" font-family="Noto Sans SC" font-size="13" font-weight="700" fill="#e2e8f0" text-anchor="middle">🗄️ 数据库世界</text>
+
+      <rect x="415" y="85" width="240" height="45" rx="8" fill="#0a0f1a" stroke="#1e293b"/>
+      <text x="535" y="105" font-family="JetBrains Mono" font-size="11" fill="#a78bfa" text-anchor="middle">CREATE TABLE circuits</text>
+      <text x="535" y="122" font-family="JetBrains Mono" font-size="10" fill="#94a3b8" text-anchor="middle">数据表 (Table)</text>
+
+      <rect x="415" y="140" width="240" height="45" rx="8" fill="#0a0f1a" stroke="#1e293b"/>
+      <text x="535" y="160" font-family="JetBrains Mono" font-size="11" fill="#22d3a7" text-anchor="middle">INSERT INTO ... (1000)</text>
+      <text x="535" y="177" font-family="JetBrains Mono" font-size="10" fill="#94a3b8" text-anchor="middle">一行数据 (Row)</text>
+
+      <rect x="415" y="195" width="240" height="45" rx="8" fill="#0a0f1a" stroke="#1e293b"/>
+      <text x="535" y="215" font-family="JetBrains Mono" font-size="11" fill="#f59e0b" text-anchor="middle">bandwidth INTEGER</text>
+      <text x="535" y="232" font-family="JetBrains Mono" font-size="10" fill="#94a3b8" text-anchor="middle">字段/列 (Column)</text>
+    </svg>
+  </div>
+
+  <div class="analogy">
+    <div class="analogy-title">ORM 的价值</div>
+    <p>你有过吗？某段 SQL 写错了字段名，跑起来才报错。ORM 解决了这个——<strong>Python 类是强类型的</strong>，IDE（Cursor）会提示字段名，打错字直接标红。<br><br>
+    更大的好处：<strong>数据库无关性</strong>。同一份 Python 代码，换数据库（SQLite → PostgreSQL → MySQL）几乎不用改。</p>
+  </div>
+</section>
+
+<!-- =================== Section 02: 第一个 Model =================== -->
+<section class="section reveal">
+  <div class="section-label">Section 02</div>
+  <h2>定义你的第一个 Model</h2>
+
+  <p>Django 里一个 Model = 一张表。用你运维平台里的 <code class="inline">Circuit</code>（电路）举例。</p>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-dot r"></span><span class="code-dot y"></span><span class="code-dot g"></span>
+      <span>circuits/models.py</span>
+    </div>
+<pre><span class="keyword">from</span> django.db <span class="keyword">import</span> models
+
+
+<span class="keyword">class</span> <span class="func">Circuit</span>(models.Model):
+    <span class="string">"""电路：网络链路的基本单位"""</span>
+
+    <span class="comment"># ===== 基础信息 =====</span>
+    circuit_id = models.CharField(max_length=<span class="number">50</span>, unique=<span class="keyword">True</span>)
+    provider = models.CharField(max_length=<span class="number">50</span>)
+    bandwidth = models.IntegerField(help_text=<span class="string">"带宽（Mbps）"</span>)
+
+    <span class="comment"># ===== 可选字段 =====</span>
+    description = models.TextField(blank=<span class="keyword">True</span>)
+    site_type = models.CharField(
+        max_length=<span class="number">20</span>,
+        choices=[
+            (<span class="string">"office"</span>, <span class="string">"办公楼"</span>),
+            (<span class="string">"idc"</span>, <span class="string">"数据中心"</span>),
+            (<span class="string">"kefu"</span>, <span class="string">"客服中心"</span>),
+            (<span class="string">"pop"</span>, <span class="string">"POP 点"</span>),
+        ],
+        default=<span class="string">"office"</span>,
+    )
+
+    <span class="comment"># ===== 自动时间戳 =====</span>
+    created_at = models.DateTimeField(auto_now_add=<span class="keyword">True</span>)
+    updated_at = models.DateTimeField(auto_now=<span class="keyword">True</span>)
+
+    <span class="keyword">class</span> <span class="func">Meta</span>:
+        db_table = <span class="string">"circuits"</span>
+        ordering = [<span class="string">"-created_at"</span>]
+        verbose_name = <span class="string">"电路"</span>
+
+    <span class="keyword">def</span> <span class="func">__str__</span>(self):
+        <span class="keyword">return</span> <span class="func">f</span><span class="string">"{self.circuit_id} ({self.provider})"</span></pre>
+  </div>
+
+  <ul style="color:var(--text-secondary); padding-left:1.5rem; line-height:2; font-size:0.92rem;">
+    <li><code class="inline">class Circuit(models.Model)</code> — 继承 <code>models.Model</code>，Django 知道这是一张表</li>
+    <li><code class="inline">circuit_id = models.CharField(...)</code> — 类属性定义表的<strong>字段</strong></li>
+    <li><code class="inline">unique=True</code> — 该字段值在表中必须唯一</li>
+    <li><code class="inline">class Meta</code> — 内部类，配置整个 Model 的元信息</li>
+    <li><code class="inline">__str__</code> — 定义对象打印时显示什么</li>
+  </ul>
+
+  <div class="warning">
+    <div class="w-title">💡 没定义 id 字段？</div>
+    <p>Django 会<strong>自动给每个 Model 加一个 id 字段</strong>作为主键（AutoField，自增整数）。<code>obj.pk</code> 和 <code>obj.id</code> 是同一个东西。</p>
+  </div>
+</section>
+
+<!-- =================== Section 03: 字段类型 =================== -->
+<section class="section reveal">
+  <div class="section-label">Section 03</div>
+  <h2>常用字段类型速查</h2>
+
+  <h3>字符串 & 文本</h3>
+  <div class="field-grid">
+    <div class="field-card">
+      <span class="f-tag">CharField</span>
+      <div class="f-name">短字符串</div>
+      <div class="f-desc">必须指定 <code>max_length</code>。用于名字、ID 等</div>
+      <div class="f-ex">CharField(max_length=50)</div>
+    </div>
+
+    <div class="field-card">
+      <span class="f-tag">TextField</span>
+      <div class="f-name">长文本</div>
+      <div class="f-desc">不限长度。用于描述、备注</div>
+      <div class="f-ex">TextField(blank=True)</div>
+    </div>
+
+    <div class="field-card">
+      <span class="f-tag">EmailField</span>
+      <div class="f-name">邮箱</div>
+      <div class="f-desc">CharField 子类，自带格式验证</div>
+      <div class="f-ex">EmailField(unique=True)</div>
+    </div>
+  </div>
+
+  <h3>数字</h3>
+  <div class="field-grid">
+    <div class="field-card">
+      <span class="f-tag">IntegerField</span>
+      <div class="f-name">整数</div>
+      <div class="f-desc">范围 -2^31 到 2^31-1</div>
+      <div class="f-ex">IntegerField(default=0)</div>
+    </div>
+
+    <div class="field-card">
+      <span class="f-tag">BigIntegerField</span>
+      <div class="f-name">大整数</div>
+      <div class="f-desc">范围 -2^63 到 2^63-1。流量字节数用它</div>
+      <div class="f-ex">BigIntegerField()</div>
+    </div>
+
+    <div class="field-card">
+      <span class="f-tag">DecimalField</span>
+      <div class="f-name">精确小数</div>
+      <div class="f-desc">用于金额、利用率（不要用 FloatField！）</div>
+      <div class="f-ex">DecimalField(<br>max_digits=5,<br>decimal_places=2)</div>
+    </div>
+
+    <div class="field-card">
+      <span class="f-tag">BooleanField</span>
+      <div class="f-name">布尔值</div>
+      <div class="f-desc">True / False</div>
+      <div class="f-ex">BooleanField(default=True)</div>
+    </div>
+  </div>
+
+  <h3>日期 & 时间</h3>
+  <div class="field-grid">
+    <div class="field-card">
+      <span class="f-tag">DateField</span>
+      <div class="f-name">日期</div>
+      <div class="f-desc">只有年月日</div>
+      <div class="f-ex">DateField()</div>
+    </div>
+
+    <div class="field-card">
+      <span class="f-tag">DateTimeField</span>
+      <div class="f-name">日期时间</div>
+      <div class="f-desc">含时分秒。最常用</div>
+      <div class="f-ex">DateTimeField(<br>auto_now_add=True)</div>
+    </div>
+  </div>
+
+  <h3>关系字段（Section 09 详细讲）</h3>
+  <div class="field-grid">
+    <div class="field-card" style="border-color: var(--accent-cyan);">
+      <span class="f-tag" style="background:#06b6d420; color:var(--accent-cyan);">ForeignKey</span>
+      <div class="f-name">一对多</div>
+      <div class="f-desc">"某电路属于某个站点"</div>
+      <div class="f-ex">ForeignKey(Site,<br>on_delete=CASCADE)</div>
+    </div>
+
+    <div class="field-card" style="border-color: var(--accent-cyan);">
+      <span class="f-tag" style="background:#06b6d420; color:var(--accent-cyan);">ManyToManyField</span>
+      <div class="f-name">多对多</div>
+      <div class="f-desc">"用户有多个角色"</div>
+      <div class="f-ex">ManyToManyField(Role)</div>
+    </div>
+
+    <div class="field-card" style="border-color: var(--accent-cyan);">
+      <span class="f-tag" style="background:#06b6d420; color:var(--accent-cyan);">OneToOneField</span>
+      <div class="f-name">一对一</div>
+      <div class="f-desc">"用户有一个档案"</div>
+      <div class="f-ex">OneToOneField(User)</div>
+    </div>
+  </div>
+
+  <h3>常用通用参数</h3>
+
+  <table class="data-table">
+    <thead>
+      <tr>
+        <th>参数</th>
+        <th>作用</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr><td><code>null=True</code></td><td>允许数据库里为 NULL（数据库层）</td></tr>
+      <tr><td><code>blank=True</code></td><td>允许表单验证时为空（表单层）</td></tr>
+      <tr><td><code>default=...</code></td><td>默认值</td></tr>
+      <tr><td><code>unique=True</code></td><td>该字段值在表中唯一</td></tr>
+      <tr><td><code>choices=[...]</code></td><td>限定可选值</td></tr>
+      <tr><td><code>db_index=True</code></td><td>加索引，加速查询</td></tr>
+      <tr><td><code>auto_now_add=True</code></td><td>仅创建时自动填时间</td></tr>
+      <tr><td><code>auto_now=True</code></td><td>每次保存时自动更新时间</td></tr>
+    </tbody>
+  </table>
+
+  <div class="warning">
+    <div class="w-title">⚠️ null=True vs blank=True</div>
+    <p><strong>null</strong> 是数据库层（存不存 NULL），<strong>blank</strong> 是表单验证层（允不允许空）。<br><br>
+    惯例：<br>
+    • 字符串字段：只用 <code>blank=True</code>，不要 <code>null=True</code><br>
+    • 数字/日期/外键：两个一起用 <code>null=True, blank=True</code></p>
+  </div>
+</section>
+
+<!-- =================== Section 04: 迁移 =================== -->
+<section class="section reveal">
+  <div class="section-label">Section 04</div>
+  <h2>迁移：让 Model 变成真表</h2>
+
+  <p>定义了 Model，但数据库里还没这张表——Model 只是"设计图"。要建表得执行<strong>迁移</strong>。</p>
+
+  <div class="term-card">
+    <div class="term-name">迁移（Migration）</div>
+    <div class="term-en">Database Migration</div>
+    <div class="term-def">把 Model 变化<strong>同步到数据库</strong>的机制。Django 把差异记录成 Python 文件（迁移文件），逐步应用到数据库。迁移文件提交到 Git，确保团队成员、生产服务器的数据库结构一致。</div>
+  </div>
+
+  <h3>两步迁移命令</h3>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-dot r"></span><span class="code-dot y"></span><span class="code-dot g"></span>
+      <span>Terminal · 激活虚拟环境</span>
+    </div>
+<pre><span class="prompt">(venv) $</span> python manage.py makemigrations
+<span class="output">Migrations for 'circuits':
+  circuits/migrations/0001_initial.py
+    + Create model Circuit</span>
+
+<span class="prompt">(venv) $</span> python manage.py migrate
+<span class="output">Applying circuits.0001_initial... </span><span class="success">OK</span></pre>
+  </div>
+
+  <table class="data-table">
+    <thead>
+      <tr>
+        <th>命令</th>
+        <th>作用</th>
+        <th>影响</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr><td><code>makemigrations</code></td><td>对比 Model 和迁移历史，<strong>生成</strong>迁移文件</td><td>只写文件，不动数据库</td></tr>
+      <tr><td><code>migrate</code></td><td><strong>执行</strong>迁移文件，真正修改数据库</td><td>会改数据库</td></tr>
+      <tr><td><code>sqlmigrate circuits 0001</code></td><td>查看迁移生成的 SQL（不执行）</td><td>只读，调试用</td></tr>
+    </tbody>
+  </table>
+
+  <div class="analogy">
+    <div class="analogy-title">类比：建筑工程</div>
+    <p><code>makemigrations</code> = <strong>画施工图</strong>（记录"要拆哪堵墙"），不会真拆。<code>migrate</code> = <strong>按图施工</strong>，真改房子。先画图的好处：图纸可审查、保存、回滚、分发到其他工地。</p>
+  </div>
+</section>
+
+<!-- =================== Section 05: 数据库配置 =================== -->
+<section class="section reveal">
+  <div class="section-label">Section 05</div>
+  <h2>数据库配置</h2>
+
+  <p>开发用 SQLite（零配置），生产对接你的 Supabase PostgreSQL。</p>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-dot r"></span><span class="code-dot y"></span><span class="code-dot g"></span>
+      <span>config/settings.py · PostgreSQL 配置</span>
+    </div>
+<pre><span class="keyword">import</span> os
+
+DATABASES = {
+    <span class="string">'default'</span>: {
+        <span class="string">'ENGINE'</span>: <span class="string">'django.db.backends.postgresql'</span>,
+        <span class="string">'NAME'</span>: os.environ.<span class="func">get</span>(<span class="string">'DB_NAME'</span>),
+        <span class="string">'USER'</span>: os.environ.<span class="func">get</span>(<span class="string">'DB_USER'</span>),
+        <span class="string">'PASSWORD'</span>: os.environ.<span class="func">get</span>(<span class="string">'DB_PASSWORD'</span>),
+        <span class="string">'HOST'</span>: os.environ.<span class="func">get</span>(<span class="string">'DB_HOST'</span>),
+        <span class="string">'PORT'</span>: <span class="string">'5432'</span>,
+    }
+}</pre>
+  </div>
+
+  <p><strong>你已有 Supabase 表怎么办？</strong>用 <code class="inline">inspectdb</code> 逆向生成 Model，并且全部加 <code class="inline">managed = False</code>——这样 Django 不会迁移这些表，但能正常读写。第 10 章会详细讲。</p>
+</section>
+
+<!-- =================== Section 06: CRUD 入门（独立章节）⭐ =================== -->
+<section class="section reveal">
+  <div class="section-label">Section 06</div>
+  <h2>CRUD 四件事入门 ⭐</h2>
+
+  <p>所有数据库系统都要解决四件事：<strong>创建、读取、更新、删除</strong>，统称 CRUD。这是<strong>通用术语</strong>，不是 Django 特有的——SQL、ORM、API 设计里都用。</p>
+
+  <div class="crud-grid">
+    <div class="crud-card c">
+      <div class="crud-letter">C</div>
+      <div class="crud-title">Create · 创建</div>
+      <div class="crud-desc">在数据库里新增一条/多条记录</div>
+      <div class="crud-tool">SQL: INSERT<br>用工具：Manager / 实例</div>
+    </div>
+    <div class="crud-card r">
+      <div class="crud-letter">R</div>
+      <div class="crud-title">Read · 读取</div>
+      <div class="crud-desc">从数据库查数据出来</div>
+      <div class="crud-tool">SQL: SELECT<br>用工具：QuerySet</div>
+    </div>
+    <div class="crud-card u">
+      <div class="crud-letter">U</div>
+      <div class="crud-title">Update · 更新</div>
+      <div class="crud-desc">修改已有记录的字段</div>
+      <div class="crud-tool">SQL: UPDATE<br>用工具：实例 / QuerySet</div>
+    </div>
+    <div class="crud-card d">
+      <div class="crud-letter">D</div>
+      <div class="crud-title">Delete · 删除</div>
+      <div class="crud-desc">从数据库移除记录</div>
+      <div class="crud-tool">SQL: DELETE<br>用工具：实例 / QuerySet</div>
+    </div>
+  </div>
+
+  <div class="warning">
+    <div class="w-title">⚠️ 关键：CRUD 用的不是同一个工具</div>
+    <p>这是新手最容易误解的地方——<strong>CRUD 不全是 QuerySet 干的</strong>。Django 用三种不同工具分担这四件事：<br>
+    • <strong>C（Create）</strong> 主要用 <strong>Manager</strong>（即 <code>Model.objects</code>）<br>
+    • <strong>R（Read）</strong> 用 <strong>QuerySet</strong>（这里 QuerySet 大显身手）<br>
+    • <strong>单条 U/D</strong> 用 <strong>Model 实例</strong>的方法<br>
+    • <strong>批量 U/D</strong> 用 <strong>QuerySet</strong> 的方法<br><br>
+    Section 08 会专门把这三者关系讲透。</p>
+  </div>
+
+  <div class="step-card">
+    <span class="step-num">6.1</span>
+    <h4>C - Create（创建）</h4>
+
+    <div class="code-block">
+      <div class="code-header">
+        <span class="code-dot r"></span><span class="code-dot y"></span><span class="code-dot g"></span>
+        <span>三种创建方式</span>
+      </div>
+<pre><span class="comment"># 方式 1：一步创建（最常用）</span>
+<span class="comment"># 用 Manager（Circuit.objects）的 create 方法</span>
+c = Circuit.objects.<span class="func">create</span>(
+    circuit_id=<span class="string">"CMCC-BJ-001"</span>,
+    provider=<span class="string">"CMCC"</span>,
+    bandwidth=<span class="number">1000</span>,
+)
+
+<span class="comment"># 方式 2：分步创建（save 前可做处理）</span>
+<span class="comment"># 先实例化 → 再 save</span>
+c = <span class="func">Circuit</span>(circuit_id=<span class="string">"CMCC-BJ-002"</span>)
+c.provider = <span class="string">"CMCC"</span>
+c.bandwidth = <span class="number">500</span>
+c.<span class="func">save</span>()    <span class="comment"># 用实例的 save 方法</span>
+
+<span class="comment"># 方式 3：批量创建（性能最好）</span>
+Circuit.objects.<span class="func">bulk_create</span>([
+    <span class="func">Circuit</span>(circuit_id=<span class="string">"X-001"</span>, provider=<span class="string">"A"</span>, bandwidth=<span class="number">100</span>),
+    <span class="func">Circuit</span>(circuit_id=<span class="string">"X-002"</span>, provider=<span class="string">"B"</span>, bandwidth=<span class="number">200</span>),
+])</pre>
+    </div>
+
+    <p><strong>注意</strong>：Create 几乎不通过 QuerySet——你看不到 <code class="inline">Circuit.objects.filter(...).create(...)</code> 这种写法。</p>
+  </div>
+
+  <div class="step-card">
+    <span class="step-num">6.2</span>
+    <h4>R - Read（读取）— QuerySet 的主场</h4>
+
+    <p>Read 是 QuerySet 的核心舞台。先看入门用法，Section 07 会深入讲 QuerySet 的本质。</p>
+
+    <div class="code-block">
+      <div class="code-header">
+        <span class="code-dot r"></span><span class="code-dot y"></span><span class="code-dot g"></span>
+        <span>读取的常见操作</span>
+      </div>
+<pre><span class="comment"># 所有</span>
+Circuit.objects.<span class="func">all</span>()           <span class="comment"># 返回 QuerySet</span>
+
+<span class="comment"># 按主键取单个（找不到抛异常）</span>
+Circuit.objects.<span class="func">get</span>(pk=<span class="number">1</span>)        <span class="comment"># 返回 Model 实例</span>
+
+<span class="comment"># 按主键取单个（找不到返回 None，更安全）</span>
+Circuit.objects.<span class="func">filter</span>(pk=<span class="number">1</span>).<span class="func">first</span>()
+
+<span class="comment"># 过滤</span>
+Circuit.objects.<span class="func">filter</span>(provider=<span class="string">"CMCC"</span>)
+
+<span class="comment"># 排除</span>
+Circuit.objects.<span class="func">exclude</span>(site_type=<span class="string">"pop"</span>)
+
+<span class="comment"># 排序（- 表示倒序）</span>
+Circuit.objects.<span class="func">order_by</span>(<span class="string">"-bandwidth"</span>, <span class="string">"circuit_id"</span>)
+
+<span class="comment"># 切片（翻译成 LIMIT/OFFSET）</span>
+Circuit.objects.<span class="func">all</span>()[:<span class="number">10</span>]      <span class="comment"># 前 10 条</span>
+
+<span class="comment"># 计数</span>
+Circuit.objects.<span class="func">count</span>()
+
+<span class="comment"># 链式组合（QuerySet 最强大的特性，Section 07 详细讲）</span>
+(Circuit.objects
+    .<span class="func">filter</span>(provider=<span class="string">"CMCC"</span>)
+    .<span class="func">exclude</span>(bandwidth__lt=<span class="number">100</span>)
+    .<span class="func">order_by</span>(<span class="string">"-bandwidth"</span>)
+    [:<span class="number">5</span>])</pre>
+    </div>
+  </div>
+
+  <div class="step-card">
+    <span class="step-num">6.3</span>
+    <h4>U - Update（更新）— 单条 vs 批量</h4>
+
+    <div class="compare-box">
+      <div class="left">
+        <div class="label">单条更新：用 Model 实例</div>
+<pre><span style="color:#475569"># 三步：取 → 改 → 存</span>
+c = Circuit.objects.<span style="color:#3b82f6">get</span>(pk=<span style="color:#f59e0b">1</span>)
+c.bandwidth = <span style="color:#f59e0b">2000</span>
+c.<span style="color:#3b82f6">save</span>()
+
+<span style="color:#475569"># save() 是实例方法
+# 不是 QuerySet 方法</span>
+
+<span style="color:#475569"># 触发的 SQL：</span>
+<span style="color:#06b6d4"># UPDATE circuits
+# SET ... WHERE id = 1</span></pre>
+      </div>
+      <div class="right">
+        <div class="label">批量更新：用 QuerySet</div>
+<pre><span style="color:#475569"># 一行搞定批量</span>
+Circuit.objects.<span style="color:#3b82f6">filter</span>(
+    provider=<span style="color:#22d3a7">"CMCC"</span>
+).<span style="color:#3b82f6">update</span>(
+    site_type=<span style="color:#22d3a7">"office"</span>
+)
+
+<span style="color:#475569"># update() 是 QuerySet 方法
+# 这里 QuerySet 在做 U</span>
+
+<span style="color:#475569"># 触发的 SQL：</span>
+<span style="color:#06b6d4"># UPDATE circuits
+# SET site_type='office'
+# WHERE provider='CMCC'</span></pre>
+      </div>
+    </div>
+
+    <div class="warning">
+      <div class="w-title">⚠️ QuerySet.update() 有副作用</div>
+      <p>批量 update 不会触发 Model 的 <code>save()</code> 方法，也不会触发 <code>pre_save</code>/<code>post_save</code> 信号——速度快但绕过了"自定义保存逻辑"。如果你的 Model 在 <code>save()</code> 里有特殊处理（比如自动计算字段），批量 update 不会执行。</p>
+    </div>
+  </div>
+
+  <div class="step-card">
+    <span class="step-num">6.4</span>
+    <h4>D - Delete（删除）— 单条 vs 批量</h4>
+
+    <div class="compare-box">
+      <div class="left">
+        <div class="label">单条删除：用 Model 实例</div>
+<pre><span style="color:#475569"># 取出对象 → delete</span>
+c = Circuit.objects.<span style="color:#3b82f6">get</span>(pk=<span style="color:#f59e0b">1</span>)
+c.<span style="color:#3b82f6">delete</span>()
+
+<span style="color:#475569"># delete() 是实例方法</span></pre>
+      </div>
+      <div class="right">
+        <div class="label">批量删除：用 QuerySet</div>
+<pre><span style="color:#475569"># 谨慎！</span>
+Circuit.objects.<span style="color:#3b82f6">filter</span>(
+    bandwidth__lt=<span style="color:#f59e0b">100</span>
+).<span style="color:#3b82f6">delete</span>()
+
+<span style="color:#475569"># delete() 也是 QuerySet
+# 上的方法</span>
+
+<span style="color:#22c55e"># 一条 SQL 删一批 ⚠️</span>
+<span style="color:#ef4444"># 删除前务必再确认</span></pre>
+      </div>
+    </div>
+
+    <div class="warning">
+      <div class="w-title">🚨 永远不要写 Circuit.objects.all().delete() 测试代码</div>
+      <p>这条 SQL 会清空整张表。生产环境如果误执行——你会想直接辞职。<br><br>
+      <strong>安全习惯</strong>：删除前先 <code>print(qs.count())</code> 看看到底要删多少条；删完再 <code>print(deleted)</code> 确认。</p>
+    </div>
+  </div>
+
+  <h3>CRUD 工具速查表</h3>
+
+  <table class="data-table">
+    <thead>
+      <tr>
+        <th>操作</th>
+        <th>使用工具</th>
+        <th>例子</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr><td><strong>C</strong> 单条创建</td><td>Manager</td><td><code>Circuit.objects.create(...)</code></td></tr>
+      <tr><td><strong>C</strong> 实例创建</td><td>Model 类 → 实例 save()</td><td><code>c = Circuit(...); c.save()</code></td></tr>
+      <tr><td><strong>C</strong> 批量创建</td><td>Manager</td><td><code>Circuit.objects.bulk_create([...])</code></td></tr>
+      <tr><td><strong>R</strong> 查询</td><td><strong>QuerySet</strong></td><td><code>Circuit.objects.filter(...)</code></td></tr>
+      <tr><td><strong>R</strong> 取单条</td><td>Manager / QuerySet</td><td><code>Circuit.objects.get(pk=1)</code></td></tr>
+      <tr><td><strong>U</strong> 单条改</td><td>Model 实例 save()</td><td><code>c.bandwidth=2000; c.save()</code></td></tr>
+      <tr><td><strong>U</strong> 批量改</td><td><strong>QuerySet</strong></td><td><code>qs.update(...)</code></td></tr>
+      <tr><td><strong>D</strong> 单条删</td><td>Model 实例 delete()</td><td><code>c.delete()</code></td></tr>
+      <tr><td><strong>D</strong> 批量删</td><td><strong>QuerySet</strong></td><td><code>qs.delete()</code></td></tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- =================== Section 07: QuerySet 深入 ⭐ =================== -->
+<section class="section reveal">
+  <div class="section-label">Section 07</div>
+  <h2>QuerySet 深入 ⭐</h2>
+
+  <p>上一节你看到 QuerySet 在做什么——这一节专门讲它<strong>本身的特性</strong>：懒加载、链式、过滤表达式、聚合。这些是 QuerySet 区别于普通函数的地方。</p>
+
+  <div class="term-card">
+    <div class="term-name">QuerySet</div>
+    <div class="term-en">查询集 / 查询集合</div>
+    <div class="term-def">一个<strong>可迭代的对象</strong>，代表"从数据库取出的数据集合"。最大的特点是<strong>懒加载（Lazy）</strong>——你定义 QuerySet 时不会真去查数据库，只有真正用它（遍历、打印、转 list）时才执行 SQL。这让你能自由组合 filter/order_by/limit 等操作，最后只产生一次查询。</div>
+  </div>
+
+  <div class="step-card">
+    <span class="step-num">7.1</span>
+    <h4>特性 ① 懒加载（Lazy Evaluation）</h4>
+
+    <div class="code-block">
+      <div class="code-header">
+        <span class="code-dot r"></span><span class="code-dot y"></span><span class="code-dot g"></span>
+        <span>看清楚 QuerySet 什么时候真去查数据库</span>
+      </div>
+<pre><span class="comment"># ===== 这些都不查数据库 =====</span>
+qs = Circuit.objects.<span class="func">all</span>()                     <span class="comment"># 不查</span>
+qs = qs.<span class="func">filter</span>(provider=<span class="string">"CMCC"</span>)               <span class="comment"># 不查</span>
+qs = qs.<span class="func">exclude</span>(bandwidth__lt=<span class="number">100</span>)             <span class="comment"># 不查</span>
+qs = qs.<span class="func">order_by</span>(<span class="string">"-bandwidth"</span>)                 <span class="comment"># 不查</span>
+qs = qs[:<span class="number">10</span>]                                  <span class="comment"># 不查</span>
+
+<span class="comment"># ===== 这些会触发查询 =====</span>
+<span class="func">list</span>(qs)                                       <span class="comment"># 查 ← 转列表</span>
+<span class="func">print</span>(qs)                                      <span class="comment"># 查 ← 打印</span>
+<span class="keyword">for</span> c <span class="keyword">in</span> qs: <span class="func">print</span>(c)                        <span class="comment"># 查 ← 遍历</span>
+qs.<span class="func">count</span>()                                    <span class="comment"># 查 ← 计数</span>
+qs.<span class="func">first</span>()                                    <span class="comment"># 查 ← 取第一个</span>
+qs.<span class="func">exists</span>()                                   <span class="comment"># 查 ← 检查是否有</span>
+<span class="keyword">if</span> qs: ...                                     <span class="comment"># 查 ← 隐式 bool 转换</span></pre>
+    </div>
+
+    <div class="analogy">
+      <div class="analogy-title">懒加载的好处</div>
+      <p>你可以把 QuerySet 在函数间<strong>到处传递、自由组合</strong>，不用担心"传一次查一次"。直到最后真的需要数据时才一次性查出来。<br><br>
+      实战例子：写 View 时构造 QuerySet → 传给模板/序列化器 → 模板遍历它时才真查数据库。中间所有的 .filter().order_by() 调用全都是"在内存里搭积木"。</p>
+    </div>
+  </div>
+
+  <div class="step-card">
+    <span class="step-num">7.2</span>
+    <h4>特性 ② 链式调用</h4>
+
+    <p>每个返回 QuerySet 的方法都可以<strong>继续调下一个</strong>——这是 ORM 最优雅的设计：</p>
+
+    <div class="code-block">
+      <div class="code-header">
+        <span class="code-dot r"></span><span class="code-dot y"></span><span class="code-dot g"></span>
+        <span>链式语法</span>
+      </div>
+<pre><span class="comment"># 链式 = 一个调一个，像火车车厢连起来</span>
+result = (
+    Circuit.objects                       <span class="comment"># 起点：Manager</span>
+        .<span class="func">filter</span>(provider=<span class="string">"CMCC"</span>)              <span class="comment"># → QuerySet</span>
+        .<span class="func">exclude</span>(bandwidth__lt=<span class="number">500</span>)           <span class="comment"># → QuerySet</span>
+        .<span class="func">filter</span>(site_type__in=[<span class="string">"office"</span>, <span class="string">"idc"</span>])    <span class="comment"># → QuerySet</span>
+        .<span class="func">order_by</span>(<span class="string">"-bandwidth"</span>)             <span class="comment"># → QuerySet</span>
+        [:<span class="number">10</span>]                              <span class="comment"># → QuerySet（切片）</span>
+)
+
+<span class="comment"># 整个过程只有一条 SQL：</span>
+<span class="comment"># SELECT ... FROM circuits</span>
+<span class="comment"># WHERE provider='CMCC'</span>
+<span class="comment">#   AND bandwidth >= 500</span>
+<span class="comment">#   AND site_type IN ('office', 'idc')</span>
+<span class="comment"># ORDER BY bandwidth DESC</span>
+<span class="comment"># LIMIT 10</span></pre>
+    </div>
+  </div>
+
+  <div class="step-card">
+    <span class="step-num">7.3</span>
+    <h4>特性 ③ 查找表达式（lookup）</h4>
+
+    <p>filter 不只支持等于，用<strong>双下划线</strong>能表达各种比较和文本匹配：</p>
+
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>表达式</th>
+          <th>含义</th>
+          <th>SQL 等价</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td><code>bandwidth=1000</code></td><td>等于</td><td><code>= 1000</code></td></tr>
+        <tr><td><code>bandwidth__gt=1000</code></td><td>大于</td><td><code>&gt; 1000</code></td></tr>
+        <tr><td><code>bandwidth__gte=1000</code></td><td>大于等于</td><td><code>&gt;= 1000</code></td></tr>
+        <tr><td><code>bandwidth__lt=1000</code></td><td>小于</td><td><code>&lt; 1000</code></td></tr>
+        <tr><td><code>bandwidth__lte=1000</code></td><td>小于等于</td><td><code>&lt;= 1000</code></td></tr>
+        <tr><td><code>provider__in=["CMCC","CTCC"]</code></td><td>在列表中</td><td><code>IN (...)</code></td></tr>
+        <tr><td><code>provider__contains="Mobile"</code></td><td>包含（区分大小写）</td><td><code>LIKE '%X%'</code></td></tr>
+        <tr><td><code>provider__icontains="mobile"</code></td><td>包含（不区分大小写）</td><td><code>ILIKE '%X%'</code></td></tr>
+        <tr><td><code>circuit_id__startswith="CMCC"</code></td><td>以...开头</td><td><code>LIKE 'X%'</code></td></tr>
+        <tr><td><code>created_at__date="2026-04-23"</code></td><td>日期部分等于</td><td>取日期再比较</td></tr>
+        <tr><td><code>created_at__year=2026</code></td><td>年份等于</td><td>EXTRACT(YEAR ...)</td></tr>
+        <tr><td><code>description__isnull=True</code></td><td>是否为 NULL</td><td><code>IS NULL</code></td></tr>
+      </tbody>
+    </table>
+
+    <div class="code-block">
+      <div class="code-header">
+        <span class="code-dot r"></span><span class="code-dot y"></span><span class="code-dot g"></span>
+        <span>综合运用</span>
+      </div>
+<pre><span class="comment"># 北京（circuit_id 含 BJ）的 CMCC/CTCC 大带宽电路</span>
+Circuit.objects.<span class="func">filter</span>(
+    provider__in=[<span class="string">"CMCC"</span>, <span class="string">"CTCC"</span>],
+    bandwidth__gte=<span class="number">1000</span>,
+    circuit_id__icontains=<span class="string">"BJ"</span>,
+).<span class="func">order_by</span>(<span class="string">"-bandwidth"</span>)
+
+<span class="comment"># 今天创建的电路</span>
+<span class="keyword">from</span> django.utils <span class="keyword">import</span> timezone
+today = timezone.<span class="func">now</span>().date()
+Circuit.objects.<span class="func">filter</span>(created_at__date=today)</pre>
+    </div>
+  </div>
+
+  <div class="step-card">
+    <span class="step-num">7.4</span>
+    <h4>特性 ④ 聚合与分组</h4>
+
+    <p>QuerySet 不只是查记录——还能做<strong>统计计算</strong>：</p>
+
+    <div class="code-block">
+      <div class="code-header">
+        <span class="code-dot r"></span><span class="code-dot y"></span><span class="code-dot g"></span>
+        <span>聚合操作</span>
+      </div>
+<pre><span class="keyword">from</span> django.db.models <span class="keyword">import</span> Count, Sum, Avg, Max, Min
+
+<span class="comment"># ===== 整体聚合（aggregate）=====</span>
+Circuit.objects.<span class="func">aggregate</span>(
+    total=<span class="func">Sum</span>(<span class="string">"bandwidth"</span>),
+    avg_bw=<span class="func">Avg</span>(<span class="string">"bandwidth"</span>),
+    max_bw=<span class="func">Max</span>(<span class="string">"bandwidth"</span>),
+)
+<span class="comment"># → {"total": 15000, "avg_bw": 750, "max_bw": 5000}</span>
+
+<span class="comment"># ===== 分组聚合（annotate）=====</span>
+Circuit.objects.<span class="func">values</span>(<span class="string">"provider"</span>).<span class="func">annotate</span>(
+    count=<span class="func">Count</span>(<span class="string">"id"</span>),
+    total_bandwidth=<span class="func">Sum</span>(<span class="string">"bandwidth"</span>),
+).<span class="func">order_by</span>(<span class="string">"-total_bandwidth"</span>)
+
+<span class="comment"># → [</span>
+<span class="comment">#   {"provider": "CMCC", "count": 10, "total_bandwidth": 8000},</span>
+<span class="comment">#   {"provider": "CTCC", "count": 5,  "total_bandwidth": 4000},</span>
+<span class="comment"># ]</span></pre>
+    </div>
+
+    <div class="analogy">
+      <div class="analogy-title">aggregate vs annotate</div>
+      <p><strong>aggregate</strong>：返回一个<strong>字典</strong>，所有数据合并成一个统计结果<br>
+      <strong>annotate</strong>：返回 <strong>QuerySet</strong>，每条记录都带上聚合值（用于分组统计）<br><br>
+      记忆口诀：annotate = "annotate each row"（给每行加注解），aggregate = "整体聚合一个值"。</p>
+    </div>
+  </div>
+</section>
+
+<!-- =================== Section 08: 三者关系 ⭐ =================== -->
+<section class="section reveal">
+  <div class="section-label">Section 08</div>
+  <h2>Manager / QuerySet / Model 实例 三者关系 ⭐</h2>
+
+  <p>这是 Django ORM 里最容易混淆的概念三角。把这三者搞清楚，你写 ORM 代码就再也不会迷路。</p>
+
+  <div class="rel-diagram">
+    <svg viewBox="0 0 720 420" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <marker id="arrG7" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+          <path d="M0,0 L10,5 L0,10 z" fill="#22d3a7"/>
+        </marker>
+      </defs>
+
+      <!-- Model 类 -->
+      <rect x="280" y="20" width="160" height="80" rx="10" fill="#a78bfa15" stroke="#a78bfa" stroke-width="2"/>
+      <text x="360" y="50" font-family="Noto Sans SC" font-size="13" font-weight="700" fill="#e2e8f0" text-anchor="middle">📐 Model 类</text>
+      <text x="360" y="70" font-family="JetBrains Mono" font-size="10" fill="#94a3b8" text-anchor="middle">class Circuit(...)</text>
+      <text x="360" y="86" font-family="JetBrains Mono" font-size="9" fill="#94a3b8" text-anchor="middle">"图纸"</text>
+
+      <!-- Manager -->
+      <rect x="60" y="180" width="200" height="100" rx="10" fill="#3b82f615" stroke="#3b82f6" stroke-width="2"/>
+      <text x="160" y="208" font-family="Noto Sans SC" font-size="13" font-weight="700" fill="#e2e8f0" text-anchor="middle">📋 Manager</text>
+      <text x="160" y="226" font-family="JetBrains Mono" font-size="10" fill="#3b82f6" text-anchor="middle">Circuit.objects</text>
+      <text x="160" y="244" font-family="JetBrains Mono" font-size="9" fill="#94a3b8" text-anchor="middle">QuerySet 工厂</text>
+      <text x="160" y="260" font-family="JetBrains Mono" font-size="9" fill="#94a3b8" text-anchor="middle">所有 ORM 操作的入口</text>
+
+      <!-- QuerySet -->
+      <rect x="290" y="180" width="200" height="100" rx="10" fill="#22d3a715" stroke="#22d3a7" stroke-width="2"/>
+      <text x="390" y="208" font-family="Noto Sans SC" font-size="13" font-weight="700" fill="#e2e8f0" text-anchor="middle">🔍 QuerySet</text>
+      <text x="390" y="226" font-family="JetBrains Mono" font-size="10" fill="#22d3a7" text-anchor="middle">.filter().exclude()</text>
+      <text x="390" y="244" font-family="JetBrains Mono" font-size="9" fill="#94a3b8" text-anchor="middle">"一组待查的记录"</text>
+      <text x="390" y="260" font-family="JetBrains Mono" font-size="9" fill="#94a3b8" text-anchor="middle">支持链式 / 懒加载</text>
+
+      <!-- Instance -->
+      <rect x="520" y="180" width="200" height="100" rx="10" fill="#f59e0b15" stroke="#f59e0b" stroke-width="2"/>
+      <text x="620" y="208" font-family="Noto Sans SC" font-size="13" font-weight="700" fill="#e2e8f0" text-anchor="middle">🔧 Model 实例</text>
+      <text x="620" y="226" font-family="JetBrains Mono" font-size="10" fill="#f59e0b" text-anchor="middle">c = Circuit(...)</text>
+      <text x="620" y="244" font-family="JetBrains Mono" font-size="9" fill="#94a3b8" text-anchor="middle">"一条具体记录"</text>
+      <text x="620" y="260" font-family="JetBrains Mono" font-size="9" fill="#94a3b8" text-anchor="middle">.save() / .delete()</text>
+
+      <!-- 箭头 -->
+      <line x1="320" y1="100" x2="200" y2="180" stroke="#22d3a7" stroke-width="1.5" marker-end="url(#arrG7)"/>
+      <text x="225" y="135" font-family="JetBrains Mono" font-size="9" fill="#22d3a7" text-anchor="middle">附带 .objects</text>
+
+      <line x1="260" y1="220" x2="290" y2="220" stroke="#22d3a7" stroke-width="2" marker-end="url(#arrG7)"/>
+      <text x="275" y="210" font-family="JetBrains Mono" font-size="9" fill="#22d3a7" text-anchor="middle">.all()</text>
+      <text x="275" y="240" font-family="JetBrains Mono" font-size="9" fill="#22d3a7" text-anchor="middle">.filter()</text>
+
+      <line x1="490" y1="220" x2="520" y2="220" stroke="#22d3a7" stroke-width="2" marker-end="url(#arrG7)"/>
+      <text x="505" y="210" font-family="JetBrains Mono" font-size="9" fill="#22d3a7" text-anchor="middle">.first()</text>
+      <text x="505" y="240" font-family="JetBrains Mono" font-size="9" fill="#22d3a7" text-anchor="middle">遍历</text>
+
+      <!-- 操作能力区 -->
+      <text x="360" y="320" font-family="Noto Sans SC" font-size="12" font-weight="700" fill="#e2e8f0" text-anchor="middle">各自的操作能力</text>
+
+      <rect x="60" y="335" width="200" height="65" rx="6" fill="#3b82f608" stroke="#3b82f640"/>
+      <text x="160" y="355" font-family="Noto Sans SC" font-size="11" font-weight="600" fill="#3b82f6" text-anchor="middle">Manager 干啥</text>
+      <text x="160" y="372" font-family="JetBrains Mono" font-size="9" fill="#94a3b8" text-anchor="middle">.create() ← C</text>
+      <text x="160" y="386" font-family="JetBrains Mono" font-size="9" fill="#94a3b8" text-anchor="middle">.bulk_create() ← C</text>
+
+      <rect x="290" y="335" width="200" height="65" rx="6" fill="#22d3a708" stroke="#22d3a740"/>
+      <text x="390" y="355" font-family="Noto Sans SC" font-size="11" font-weight="600" fill="#22d3a7" text-anchor="middle">QuerySet 干啥</text>
+      <text x="390" y="372" font-family="JetBrains Mono" font-size="9" fill="#94a3b8" text-anchor="middle">所有 R（filter / get / aggregate）</text>
+      <text x="390" y="386" font-family="JetBrains Mono" font-size="9" fill="#94a3b8" text-anchor="middle">批量 U / D（.update() / .delete()）</text>
+
+      <rect x="520" y="335" width="200" height="65" rx="6" fill="#f59e0b08" stroke="#f59e0b40"/>
+      <text x="620" y="355" font-family="Noto Sans SC" font-size="11" font-weight="600" fill="#f59e0b" text-anchor="middle">实例干啥</text>
+      <text x="620" y="372" font-family="JetBrains Mono" font-size="9" fill="#94a3b8" text-anchor="middle">.save() ← C/U（单条）</text>
+      <text x="620" y="386" font-family="JetBrains Mono" font-size="9" fill="#94a3b8" text-anchor="middle">.delete() ← D（单条）</text>
+    </svg>
+  </div>
+
+  <div class="step-card">
+    <span class="step-num">8.1</span>
+    <h4>三者的"职责分工"</h4>
+
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th style="width:140px;">角色</th>
+          <th>是什么</th>
+          <th>主要负责</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Manager</strong><br><code style="font-size:0.78rem;">Circuit.objects</code></td>
+          <td>每个 Model 自动有一个 Manager（默认叫 objects）。它是 ORM 操作的<strong>总入口</strong></td>
+          <td><strong>C</strong>（创建）<br>提供 .all() 等返回 QuerySet 的方法</td>
+        </tr>
+        <tr>
+          <td><strong>QuerySet</strong><br><code style="font-size:0.78rem;">qs = .filter(...)</code></td>
+          <td>"一组未取数据的描述"。懒加载、可链式</td>
+          <td><strong>R</strong>（读取）<br>批量 <strong>U</strong> 和 <strong>D</strong></td>
+        </tr>
+        <tr>
+          <td><strong>Model 实例</strong><br><code style="font-size:0.78rem;">c = Circuit(...)</code></td>
+          <td>一条具体记录在 Python 里的对象表示</td>
+          <td>单条 <strong>C</strong>（new + save）<br>单条 <strong>U</strong>（改属性 + save）<br>单条 <strong>D</strong>（delete）</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="step-card">
+    <span class="step-num">8.2</span>
+    <h4>它们之间是怎么转换的</h4>
+
+    <div class="code-block">
+      <div class="code-header">
+        <span class="code-dot r"></span><span class="code-dot y"></span><span class="code-dot g"></span>
+        <span>从 Manager → QuerySet → 实例</span>
+      </div>
+<pre><span class="comment"># ===== 起点：Model 类（图纸）=====</span>
+Circuit                                <span class="comment"># 类</span>
+
+<span class="comment"># ===== 类附带 Manager =====</span>
+Circuit.objects                        <span class="comment"># Manager</span>
+
+<span class="comment"># ===== Manager 的某些方法返回 QuerySet =====</span>
+Circuit.objects.<span class="func">all</span>()                  <span class="comment"># → QuerySet</span>
+Circuit.objects.<span class="func">filter</span>(...)             <span class="comment"># → QuerySet</span>
+
+<span class="comment"># ===== QuerySet 的方法可以继续返回 QuerySet（链式）=====</span>
+Circuit.objects.<span class="func">filter</span>(...).<span class="func">exclude</span>(...)  <span class="comment"># → QuerySet</span>
+
+<span class="comment"># ===== 某些方法返回 Model 实例（单个对象）=====</span>
+Circuit.objects.<span class="func">get</span>(pk=<span class="number">1</span>)                <span class="comment"># → Circuit 实例</span>
+Circuit.objects.<span class="func">first</span>()                  <span class="comment"># → Circuit 实例（或 None）</span>
+Circuit.objects.<span class="func">create</span>(...)              <span class="comment"># → Circuit 实例（新建并保存）</span>
+
+<span class="comment"># ===== 也可以直接 new 实例（不入库）=====</span>
+c = <span class="func">Circuit</span>(circuit_id=<span class="string">"X"</span>)             <span class="comment"># → 实例（未入库）</span>
+c.<span class="func">save</span>()                                <span class="comment"># 入库</span>
+
+<span class="comment"># ===== 遍历 QuerySet 也能拿到一堆实例 =====</span>
+<span class="keyword">for</span> c <span class="keyword">in</span> Circuit.objects.<span class="func">all</span>():
+    <span class="func">print</span>(<span class="func">type</span>(c))                       <span class="comment"># → Circuit（实例）</span></pre>
+    </div>
+  </div>
+
+  <div class="step-card">
+    <span class="step-num">8.3</span>
+    <h4>实战判断：每种操作选谁？</h4>
+
+    <p>当你想做某个数据库操作时，先问自己：</p>
+
+    <div class="analogy">
+      <div class="analogy-title">"我是要操作一组数据，还是一个具体对象？"</div>
+      <p>
+      <strong>新建一条</strong> → <code>Circuit.objects.create(...)</code>（Manager）<br>
+      <strong>新建多条</strong> → <code>Circuit.objects.bulk_create([...])</code>（Manager）<br>
+      <strong>查一组</strong> → <code>Circuit.objects.filter(...)</code>（→ QuerySet）<br>
+      <strong>查一个</strong> → <code>Circuit.objects.get(pk=1)</code>（→ 实例）<br>
+      <strong>改一个</strong> → 取出实例 → 改属性 → <code>.save()</code><br>
+      <strong>改一批</strong> → <code>qs.update(...)</code>（QuerySet）<br>
+      <strong>删一个</strong> → <code>实例.delete()</code><br>
+      <strong>删一批</strong> → <code>qs.delete()</code>（QuerySet）<br></p>
+    </div>
+  </div>
+
+  <div class="step-card">
+    <span class="step-num">8.4</span>
+    <h4>一个整合实例</h4>
+
+    <div class="code-block">
+      <div class="code-header">
+        <span class="code-dot r"></span><span class="code-dot y"></span><span class="code-dot g"></span>
+        <span>把三者的角色都演一遍</span>
+      </div>
+<pre><span class="comment"># ============ 起点 ============</span>
+<span class="keyword">from</span> circuits.models <span class="keyword">import</span> Circuit
+<span class="comment"># Circuit 是类（Manager.objects 自动绑在它上面）</span>
+
+<span class="comment"># ============ C：用 Manager ============</span>
+c1 = Circuit.objects.<span class="func">create</span>(             <span class="comment"># Manager.create</span>
+    circuit_id=<span class="string">"CMCC-BJ-001"</span>,
+    provider=<span class="string">"CMCC"</span>,
+    bandwidth=<span class="number">1000</span>,
+)
+<span class="comment"># c1 现在是一个 Model 实例，已入库</span>
+
+<span class="comment"># ============ R：用 QuerySet ============</span>
+qs = Circuit.objects.<span class="func">filter</span>(provider=<span class="string">"CMCC"</span>)   <span class="comment"># Manager → QuerySet</span>
+qs = qs.<span class="func">exclude</span>(bandwidth__lt=<span class="number">100</span>)             <span class="comment"># QuerySet → QuerySet</span>
+qs = qs.<span class="func">order_by</span>(<span class="string">"-bandwidth"</span>)                <span class="comment"># QuerySet → QuerySet</span>
+<span class="comment"># 此时还没查数据库</span>
+
+circuits = <span class="func">list</span>(qs)                          <span class="comment"># 现在才查 → 一堆实例</span>
+
+<span class="comment"># ============ U：分两种 ============</span>
+<span class="comment"># 单条 - 用实例方法</span>
+c1.bandwidth = <span class="number">2000</span>
+c1.<span class="func">save</span>()                                  <span class="comment"># Model 实例.save()</span>
+
+<span class="comment"># 批量 - 用 QuerySet</span>
+Circuit.objects.<span class="func">filter</span>(provider=<span class="string">"CMCC"</span>).<span class="func">update</span>(<span class="comment"># QuerySet.update</span>
+    site_type=<span class="string">"office"</span>
+)
+
+<span class="comment"># ============ D：分两种 ============</span>
+<span class="comment"># 单条 - 用实例方法</span>
+c1.<span class="func">delete</span>()                                <span class="comment"># Model 实例.delete()</span>
+
+<span class="comment"># 批量 - 用 QuerySet</span>
+Circuit.objects.<span class="func">filter</span>(bandwidth__lt=<span class="number">100</span>).<span class="func">delete</span>()  <span class="comment"># QuerySet.delete</span></pre>
+    </div>
+  </div>
+
+  <div class="warning">
+    <div class="w-title">💡 一句话记住三者关系</div>
+    <p><strong>Manager 是入口，QuerySet 是查询器，实例是数据载体。</strong><br><br>
+    Manager 帮你启动操作；QuerySet 让你自由组合查询和批量处理；实例代表"已经在内存里的具体一行数据"，对它直接修改和保存。</p>
+  </div>
+</section>
+
+<!-- =================== Section 09: 关系字段 =================== -->
+<section class="section reveal">
+  <div class="section-label">Section 09</div>
+  <h2>关系字段：连接多张表</h2>
+
+  <p>真实数据不是孤立的。电路属于站点、流量数据属于电路——这些"属于"关系用<strong>外键（ForeignKey）</strong>表达。</p>
+
+  <div class="step-card">
+    <span class="step-num">9.1</span>
+    <h4>ForeignKey：一对多</h4>
+
+    <div class="code-block">
+      <div class="code-header">
+        <span class="code-dot r"></span><span class="code-dot y"></span><span class="code-dot g"></span>
+        <span>circuits/models.py</span>
+      </div>
+<pre><span class="keyword">class</span> <span class="func">Site</span>(models.Model):
+    name = models.CharField(max_length=<span class="number">100</span>, unique=<span class="keyword">True</span>)
+    address = models.CharField(max_length=<span class="number">200</span>)
+
+    <span class="keyword">def</span> <span class="func">__str__</span>(self):
+        <span class="keyword">return</span> self.name
+
+
+<span class="keyword">class</span> <span class="func">Circuit</span>(models.Model):
+    circuit_id = models.CharField(max_length=<span class="number">50</span>, unique=<span class="keyword">True</span>)
+    bandwidth = models.IntegerField()
+
+    <span class="comment"># 外键：每条电路属于一个站点</span>
+    <span class="highlight">site = models.<span class="func">ForeignKey</span>(
+        Site,
+        on_delete=models.CASCADE,
+        related_name=<span class="string">"circuits"</span>,
+    )</span></pre>
+    </div>
+
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>参数</th>
+          <th>含义</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td><code>Site</code></td><td>指向哪个 Model</td></tr>
+        <tr><td><code>on_delete=CASCADE</code></td><td>站点删除时，电路也一并删除</td></tr>
+        <tr><td><code>on_delete=PROTECT</code></td><td>有关联电路时禁止删站点</td></tr>
+        <tr><td><code>on_delete=SET_NULL</code></td><td>站点删除时电路 site 设为 NULL（需 null=True）</td></tr>
+        <tr><td><code>related_name="circuits"</code></td><td>反向关系名：<code>site.circuits.all()</code></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="step-card">
+    <span class="step-num">9.2</span>
+    <h4>双向访问</h4>
+
+    <div class="code-block">
+      <div class="code-header">
+        <span class="code-dot r"></span><span class="code-dot y"></span><span class="code-dot g"></span>
+        <span>正向 vs 反向</span>
+      </div>
+<pre><span class="comment"># 正向：从 Circuit 查 Site</span>
+c = Circuit.objects.<span class="func">get</span>(pk=<span class="number">1</span>)
+c.site                <span class="comment"># 直接拿到 Site 对象</span>
+c.site.name           <span class="comment"># "北京总部"</span>
+
+<span class="comment"># 反向：从 Site 查所有 Circuit（靠 related_name）</span>
+s = Site.objects.<span class="func">get</span>(pk=<span class="number">1</span>)
+s.circuits.<span class="func">all</span>()       <span class="comment"># 该站点的所有电路（QuerySet）</span>
+s.circuits.<span class="func">filter</span>(provider=<span class="string">"CMCC"</span>)   <span class="comment"># 还能继续 filter</span>
+s.circuits.<span class="func">count</span>()</pre>
+    </div>
+  </div>
+
+  <div class="step-card">
+    <span class="step-num">9.3</span>
+    <h4>跨表查询（双下划线穿透）</h4>
+
+    <div class="code-block">
+      <div class="code-header">
+        <span class="code-dot r"></span><span class="code-dot y"></span><span class="code-dot g"></span>
+        <span>跨外键查询</span>
+      </div>
+<pre><span class="comment"># 北京总部的所有电路</span>
+Circuit.objects.<span class="func">filter</span>(site__name=<span class="string">"北京总部"</span>)
+
+<span class="comment"># 地址含"北京"的所有电路</span>
+Circuit.objects.<span class="func">filter</span>(site__address__icontains=<span class="string">"北京"</span>)
+
+<span class="comment"># 反向：有 CMCC 电路的所有站点</span>
+Site.objects.<span class="func">filter</span>(circuits__provider=<span class="string">"CMCC"</span>).<span class="func">distinct</span>()</pre>
+    </div>
+  </div>
+
+  <div class="step-card">
+    <span class="step-num">9.4</span>
+    <h4>性能：避免 N+1 查询</h4>
+
+    <div class="compare-box">
+      <div class="bad">
+        <div class="label">❌ N+1 查询</div>
+<pre><span style="color:#475569"># 遍历电路时访问 site.name</span>
+<span style="color:#a78bfa">for</span> c <span style="color:#a78bfa">in</span> Circuit.objects.<span style="color:#3b82f6">all</span>():
+    <span style="color:#3b82f6">print</span>(c.site.name)
+    <span style="color:#ef4444"># 每次访问 c.site
+    # 都触发一次 SQL！</span>
+
+<span style="color:#475569"># 100 条电路 = 101 条 SQL ❌</span></pre>
+      </div>
+      <div class="good">
+        <div class="label">✓ select_related</div>
+<pre><span style="color:#475569"># JOIN 把 site 一起查</span>
+<span style="color:#a78bfa">for</span> c <span style="color:#a78bfa">in</span> (Circuit.objects
+              .<span style="color:#3b82f6">select_related</span>(<span style="color:#22d3a7">"site"</span>)):
+    <span style="color:#3b82f6">print</span>(c.site.name)
+    <span style="color:#22c55e"># 从缓存读，0 次 SQL</span>
+
+<span style="color:#475569"># 永远只有 1 条 SQL ✓</span></pre>
+      </div>
+    </div>
+
+    <div class="term-card">
+      <div class="term-name">N+1 查询问题</div>
+      <div class="term-en">N+1 Query Problem</div>
+      <div class="term-def">ORM 最经典的性能陷阱：查列表（1 次 SQL）+ 遍历每条取关联（N 次）= N+1 次。<strong>解决方案</strong>：<code>select_related()</code>（一对一/多对一，用 JOIN）或 <code>prefetch_related()</code>（一对多/多对多，用额外查询）。<br><br>
+      你做任何 Django 项目都要时刻警惕这个问题。</div>
+    </div>
+  </div>
+</section>
+
+<!-- =================== Section 10: View 里使用 =================== -->
+<section class="section reveal">
+  <div class="section-label">Section 10</div>
+  <h2>在 View 里使用 Model</h2>
+
+  <p>把 ORM 接回 View——你第 4 章那个用假数据的列表页，这次换成<strong>真实数据库</strong>：</p>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-dot r"></span><span class="code-dot y"></span><span class="code-dot g"></span>
+      <span>circuits/views.py · 真实数据版</span>
+    </div>
+<pre><span class="keyword">from</span> django.http <span class="keyword">import</span> JsonResponse
+<span class="keyword">from</span> django.shortcuts <span class="keyword">import</span> get_object_or_404
+<span class="keyword">from</span> .models <span class="keyword">import</span> Circuit
+
+
+<span class="keyword">def</span> <span class="func">circuit_list</span>(request):
+    <span class="comment"># 读取查询参数</span>
+    provider = request.GET.<span class="func">get</span>(<span class="string">"provider"</span>)
+    min_bw = request.GET.<span class="func">get</span>(<span class="string">"min_bandwidth"</span>)
+
+    <span class="comment"># 构造 QuerySet（注意：N+1 优化）</span>
+    qs = Circuit.objects.<span class="func">select_related</span>(<span class="string">"site"</span>).<span class="func">all</span>()
+
+    <span class="keyword">if</span> provider:
+        qs = qs.<span class="func">filter</span>(provider=provider)
+    <span class="keyword">if</span> min_bw:
+        qs = qs.<span class="func">filter</span>(bandwidth__gte=<span class="func">int</span>(min_bw))
+
+    <span class="comment"># 序列化（手动；第 8 章用 DRF 会自动化）</span>
+    data = [
+        {
+            <span class="string">"id"</span>: c.id,
+            <span class="string">"circuit_id"</span>: c.circuit_id,
+            <span class="string">"provider"</span>: c.provider,
+            <span class="string">"bandwidth"</span>: c.bandwidth,
+            <span class="string">"site_name"</span>: c.site.name <span class="keyword">if</span> c.site <span class="keyword">else</span> <span class="keyword">None</span>,
+        }
+        <span class="keyword">for</span> c <span class="keyword">in</span> qs
+    ]
+    <span class="keyword">return</span> <span class="func">JsonResponse</span>({<span class="string">"count"</span>: qs.<span class="func">count</span>(), <span class="string">"results"</span>: data})
+
+
+<span class="keyword">def</span> <span class="func">circuit_detail</span>(request, pk):
+    <span class="comment"># get_object_or_404：找不到自动 404</span>
+    c = <span class="func">get_object_or_404</span>(Circuit, pk=pk)
+    <span class="keyword">return</span> <span class="func">JsonResponse</span>({
+        <span class="string">"id"</span>: c.id,
+        <span class="string">"circuit_id"</span>: c.circuit_id,
+        <span class="string">"provider"</span>: c.provider,
+        <span class="string">"bandwidth"</span>: c.bandwidth,
+    })</pre>
+  </div>
+</section>
+
+<!-- =================== 动手练习 =================== -->
+<section class="section reveal">
+  <div class="section-label">动手实践</div>
+  <h2>巩固练习</h2>
+
+  <div class="practice">
+    <div class="practice-badge">🧪 练习 1 · 必做</div>
+    <h4>建立完整 Model + 迁移</h4>
+    <ol>
+      <li>定义 Site 和 Circuit 两个 Model（含外键关系）</li>
+      <li><code>python manage.py makemigrations</code> 看生成的迁移</li>
+      <li><code>python manage.py sqlmigrate circuits 0001</code> 看真实 SQL</li>
+      <li><code>python manage.py migrate</code> 落地到数据库</li>
+    </ol>
+  </div>
+
+  <div class="practice">
+    <div class="practice-badge">🧪 练习 2 · 区分三种工具</div>
+    <h4>对照 CRUD 表，每种操作各做一次</h4>
+    <ol>
+      <li>开 shell：<code>python manage.py shell</code></li>
+      <li><strong>C - Manager</strong>：用 <code>Circuit.objects.create(...)</code> 建 5 条</li>
+      <li><strong>C - 实例</strong>：用 <code>c = Circuit(...); c.save()</code> 建 1 条</li>
+      <li><strong>R - QuerySet</strong>：filter / exclude / order_by 链式查询，每步都 <code>print(qs.query)</code></li>
+      <li><strong>U - 实例</strong>：取一条 → 改 → save</li>
+      <li><strong>U - QuerySet</strong>：批量 update 一批电路的 site_type</li>
+      <li><strong>D - 实例</strong>：取一条 → delete</li>
+      <li>每做一步，回答自己："这是 Manager / QuerySet / 实例 哪个的方法？"</li>
+    </ol>
+  </div>
+
+  <div class="practice">
+    <div class="practice-badge">🧪 练习 3 · QuerySet 链式</div>
+    <h4>组合复杂查询</h4>
+    <ol>
+      <li>查询：CMCC 或 CTCC 运营商，带宽 ≥ 500，按带宽倒序，前 10 条</li>
+      <li>查询：北京总部站点（用外键跨表）的所有电路</li>
+      <li>查询：每个运营商的电路数 + 总带宽（aggregate + annotate）</li>
+      <li>每条都 <code>print(qs.query)</code> 看真实 SQL</li>
+      <li>对比：链式 .filter().filter() vs 一次性 filter(...) 生成的 SQL，是不是一样？</li>
+    </ol>
+  </div>
+
+  <div class="practice">
+    <div class="practice-badge">🎯 思考题</div>
+    <h4>对照你的 v5.1.0</h4>
+    <ol>
+      <li>你现在 Supabase 里的 <code>raw_traffic_data</code> 表，按 ORM 思路 Model 该怎么定义？</li>
+      <li>"为某电路查询过去 7 天每天的利用率"——用 ORM 怎么写？</li>
+      <li>你 v5.1.0 脚本"for 电路 in 电路列表 → 查 Zabbix"——这是不是 N+1？搬到 Django 后怎么用 select_related 优化？</li>
+      <li>批量更新一批电路的 site_type 时，应该用 <code>qs.update()</code> 还是 <code>for c in qs: c.save()</code>？为什么？</li>
+    </ol>
+  </div>
+</section>
+
+<!-- =================== 本章小结 =================== -->
+<section class="section reveal">
+  <div class="section-label">小结</div>
+  <h2>你现在掌握了什么</h2>
+
+  <ul style="list-style:none; padding:0; margin:1rem 0;">
+    <li style="background:var(--bg-card); border:1px solid var(--border); border-left:3px solid var(--accent-green); padding:12px 16px; margin-bottom:10px; border-radius:8px;">✓ ORM 三层映射：类↔表 / 实例↔行 / 属性↔列</li>
+    <li style="background:var(--bg-card); border:1px solid var(--border); border-left:3px solid var(--accent-green); padding:12px 16px; margin-bottom:10px; border-radius:8px;">✓ Model 定义：字段类型、参数、Meta、__str__</li>
+    <li style="background:var(--bg-card); border:1px solid var(--border); border-left:3px solid var(--accent-green); padding:12px 16px; margin-bottom:10px; border-radius:8px;">✓ 迁移机制：makemigrations + migrate 两阶段</li>
+    <li style="background:var(--bg-card); border:1px solid var(--border); border-left:3px solid var(--accent-green); padding:12px 16px; margin-bottom:10px; border-radius:8px;">✓ <strong>CRUD 四件事</strong>的本质和对应工具</li>
+    <li style="background:var(--bg-card); border:1px solid var(--border); border-left:3px solid var(--accent-green); padding:12px 16px; margin-bottom:10px; border-radius:8px;">✓ <strong>QuerySet 四大特性</strong>：懒加载 / 链式 / 查找表达式 / 聚合</li>
+    <li style="background:var(--bg-card); border:1px solid var(--border); border-left:3px solid var(--accent-green); padding:12px 16px; margin-bottom:10px; border-radius:8px;">✓ <strong>Manager / QuerySet / 实例</strong> 三者的职责分工</li>
+    <li style="background:var(--bg-card); border:1px solid var(--border); border-left:3px solid var(--accent-green); padding:12px 16px; margin-bottom:10px; border-radius:8px;">✓ ForeignKey、related_name、双向访问、跨表查询</li>
+    <li style="background:var(--bg-card); border:1px solid var(--border); border-left:3px solid var(--accent-green); padding:12px 16px; margin-bottom:10px; border-radius:8px;">✓ N+1 问题与 select_related / prefetch_related</li>
+    <li style="background:var(--bg-card); border:1px solid var(--border); border-left:3px solid var(--accent-green); padding:12px 16px; margin-bottom:10px; border-radius:8px;">✓ 在 View 里使用 ORM 真实数据</li>
+  </ul>
+
+  <div class="analogy">
+    <div class="analogy-title">下一章预告：Django Admin 后台管理</div>
+    <p>第 6 章会讲 Django 最杀手锏的功能——<strong>三行代码自动生成完整的管理后台</strong>。配合本章学的 Model，你的运维同事一天就能用上后台管理 9 张业务表。</p>
+  </div>
+</section>
+
+</main>
+
+<script>
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) entry.target.classList.add('visible');
+    });
+  }, { threshold: 0.1 });
+  document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+</script>
+
+</body>
+</html>

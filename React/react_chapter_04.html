@@ -1,0 +1,1412 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>第 4 章 · 组件与 Props</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Noto+Serif+SC:wght@400;600;900&family=Noto+Sans+SC:wght@300;400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0d1117;
+    --bg-soft: #161b22;
+    --bg-card: #1c2128;
+    --border: #30363d;
+    --text: #e6edf3;
+    --text-dim: #8b949e;
+    --accent: #61dafb;
+    --accent-2: #ffd166;
+    --accent-3: #ef476f;
+    --accent-4: #06d6a0;
+    --accent-5: #b08eff;
+    --code-bg: #0a0e14;
+    --serif: 'Noto Serif SC', serif;
+    --sans: 'Noto Sans SC', sans-serif;
+    --mono: 'JetBrains Mono', monospace;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    line-height: 1.8;
+    overflow-x: hidden;
+  }
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(97, 218, 251, 0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(97, 218, 251, 0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+  .container {
+    max-width: 980px;
+    margin: 0 auto;
+    padding: 60px 30px 100px;
+    position: relative;
+    z-index: 1;
+  }
+
+  /* HERO */
+  .hero {
+    padding: 80px 0 60px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 60px;
+  }
+  .chapter-tag {
+    display: inline-block;
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--accent);
+    letter-spacing: 0.3em;
+    margin-bottom: 24px;
+    padding: 6px 14px;
+    border: 1px solid var(--accent);
+    border-radius: 2px;
+  }
+  .hero h1 {
+    font-family: var(--serif);
+    font-weight: 900;
+    font-size: clamp(36px, 6vw, 64px);
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+    margin-bottom: 20px;
+  }
+  .hero h1 .accent {
+    background: linear-gradient(135deg, var(--accent), var(--accent-4));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .hero .subtitle {
+    font-size: 18px;
+    color: var(--text-dim);
+    max-width: 720px;
+  }
+  .meta-bar {
+    display: flex;
+    gap: 30px;
+    margin-top: 40px;
+    flex-wrap: wrap;
+    font-family: var(--mono);
+    font-size: 13px;
+    color: var(--text-dim);
+  }
+  .meta-bar span strong { color: var(--accent-2); }
+
+  h2 {
+    font-family: var(--serif);
+    font-size: 32px;
+    font-weight: 700;
+    margin: 70px 0 24px;
+    padding-bottom: 14px;
+    border-bottom: 2px solid var(--border);
+  }
+  h2::before {
+    content: '§';
+    color: var(--accent);
+    margin-right: 14px;
+    font-weight: 400;
+  }
+  h3 {
+    font-family: var(--serif);
+    font-size: 22px;
+    font-weight: 600;
+    margin: 36px 0 16px;
+    color: var(--accent-2);
+  }
+  h4 {
+    font-size: 17px;
+    font-weight: 600;
+    margin: 24px 0 12px;
+    color: var(--text);
+  }
+  p { margin-bottom: 16px; }
+  strong { color: var(--accent-2); font-weight: 600; }
+  em { color: var(--accent); font-style: normal; font-family: var(--mono); font-size: 0.95em; }
+  ul, ol { margin: 16px 0 16px 24px; }
+  li { margin-bottom: 8px; }
+
+  .term-card {
+    background: var(--bg-soft);
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--accent);
+    border-radius: 6px;
+    padding: 20px 24px;
+    margin: 24px 0;
+  }
+  .term-card .term-title {
+    font-family: var(--mono);
+    font-size: 14px;
+    color: var(--accent);
+    margin-bottom: 8px;
+    font-weight: 700;
+  }
+  .term-card .term-name {
+    font-family: var(--serif);
+    font-size: 20px;
+    font-weight: 700;
+    margin-bottom: 10px;
+  }
+  .term-card .term-name .en {
+    font-family: var(--mono);
+    font-size: 14px;
+    color: var(--text-dim);
+    margin-left: 10px;
+    font-weight: 400;
+  }
+
+  pre {
+    background: var(--code-bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 20px 24px;
+    overflow-x: auto;
+    margin: 20px 0;
+    font-family: var(--mono);
+    font-size: 14px;
+    line-height: 1.7;
+    position: relative;
+  }
+  pre::before {
+    content: attr(data-lang);
+    position: absolute;
+    top: 8px;
+    right: 14px;
+    font-size: 11px;
+    color: var(--text-dim);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+  pre[data-file]::after {
+    content: attr(data-file);
+    position: absolute;
+    top: 8px;
+    left: 14px;
+    font-size: 11px;
+    color: var(--accent-4);
+    letter-spacing: 0.05em;
+    font-family: var(--mono);
+  }
+  pre[data-file] { padding-top: 32px; }
+  code {
+    font-family: var(--mono);
+    font-size: 0.92em;
+    color: var(--accent);
+    background: rgba(97, 218, 251, 0.1);
+    padding: 2px 6px;
+    border-radius: 3px;
+  }
+  pre code {
+    background: none;
+    padding: 0;
+    color: var(--text);
+    font-size: 14px;
+  }
+
+  /* 语法高亮 */
+  .tk-comment { color: #6a737d; font-style: italic; }
+  .tk-keyword { color: #ff7b72; }
+  .tk-string  { color: #a5d6ff; }
+  .tk-func    { color: #d2a8ff; }
+  .tk-tag     { color: #7ee787; }
+  .tk-attr    { color: #79c0ff; }
+  .tk-punct   { color: #c9d1d9; }
+  .tk-num     { color: #79c0ff; }
+
+  /* 错误/正确对比 */
+  .compare {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin: 24px 0;
+  }
+  .compare > div {
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    overflow: hidden;
+  }
+  .compare .bad { border-color: var(--accent-3); }
+  .compare .good { border-color: var(--accent-4); }
+  .compare .label {
+    padding: 10px 16px;
+    font-family: var(--mono);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+  }
+  .compare .bad .label {
+    background: rgba(239,71,111,0.15);
+    color: var(--accent-3);
+  }
+  .compare .good .label {
+    background: rgba(6,214,160,0.15);
+    color: var(--accent-4);
+  }
+  .compare pre {
+    margin: 0;
+    border: none;
+    border-radius: 0;
+    background: var(--code-bg);
+  }
+  .compare pre::before { display: none; }
+  .compare pre::after { display: none; }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 24px 0;
+    background: var(--bg-soft);
+    border-radius: 8px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+  }
+  th, td {
+    padding: 14px 20px;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+    font-size: 14px;
+  }
+  th {
+    background: var(--bg-card);
+    color: var(--accent-2);
+    font-family: var(--mono);
+    font-size: 13px;
+    letter-spacing: 0.05em;
+  }
+  tr:last-child td { border-bottom: none; }
+  td:first-child {
+    color: var(--accent);
+    font-family: var(--mono);
+    font-size: 13px;
+  }
+
+  .callout {
+    padding: 18px 24px;
+    border-radius: 8px;
+    margin: 24px 0;
+    display: flex;
+    gap: 16px;
+    align-items: flex-start;
+  }
+  .callout-icon { font-size: 24px; flex-shrink: 0; line-height: 1; }
+  .callout-body { flex: 1; }
+  .callout-title { font-weight: 700; margin-bottom: 6px; }
+  .callout.info {
+    background: rgba(97, 218, 251, 0.08);
+    border-left: 4px solid var(--accent);
+  }
+  .callout.info .callout-title { color: var(--accent); }
+  .callout.warn {
+    background: rgba(239, 71, 111, 0.08);
+    border-left: 4px solid var(--accent-3);
+  }
+  .callout.warn .callout-title { color: var(--accent-3); }
+  .callout.tip {
+    background: rgba(6, 214, 160, 0.08);
+    border-left: 4px solid var(--accent-4);
+  }
+  .callout.tip .callout-title { color: var(--accent-4); }
+  .callout.proj {
+    background: rgba(176, 142, 255, 0.08);
+    border-left: 4px solid var(--accent-5);
+  }
+  .callout.proj .callout-title { color: var(--accent-5); }
+
+  .figure {
+    background: var(--bg-soft);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 30px 20px 20px;
+    margin: 30px 0;
+    text-align: center;
+  }
+  .figure svg { max-width: 100%; height: auto; }
+  .figure-caption {
+    margin-top: 16px;
+    font-size: 13px;
+    color: var(--text-dim);
+    font-style: italic;
+  }
+  .figure-caption strong { color: var(--accent); font-style: normal; }
+
+  /* 实时预览框 */
+  .preview {
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    margin: 16px 0;
+    overflow: hidden;
+  }
+  .preview-bar {
+    background: #f0f0f0;
+    padding: 8px 14px;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: #666;
+    border-bottom: 1px solid #ddd;
+  }
+  .preview-bar::before { content: '🌐 '; }
+  .preview-body {
+    padding: 24px;
+    color: #222;
+    font-family: var(--sans);
+  }
+  .preview-body h1, .preview-body h2, .preview-body h3, .preview-body h4 {
+    color: #222;
+    margin: 0 0 12px 0;
+    border: none;
+    padding: 0;
+    font-family: var(--sans);
+  }
+  .preview-body h1::before, .preview-body h2::before { content: ''; margin: 0; }
+  .preview-body p { color: #444; margin: 6px 0; }
+  .preview-body .circuit-card {
+    border: 1px solid #ddd;
+    border-radius: 6px;
+    padding: 14px;
+    margin: 10px 0;
+    background: #fafafa;
+  }
+  .preview-body .badge {
+    display: inline-block;
+    padding: 2px 10px;
+    border-radius: 12px;
+    font-size: 12px;
+    font-weight: 600;
+    margin-left: 8px;
+  }
+  .preview-body .badge.normal { background: #d4f5e2; color: #06713c; }
+  .preview-body .badge.warning { background: #fff4cc; color: #8a6500; }
+  .preview-body .badge.critical { background: #fcd5dd; color: #b8002b; }
+  .preview-body .progress-bar {
+    height: 8px;
+    background: #eee;
+    border-radius: 4px;
+    overflow: hidden;
+    margin: 8px 0;
+  }
+  .preview-body .progress-fill {
+    height: 100%;
+    transition: width 0.3s;
+  }
+
+  /* 组件树图 */
+  .tree-vis {
+    background: var(--code-bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 20px 24px;
+    font-family: var(--mono);
+    font-size: 13px;
+    line-height: 2;
+    margin: 20px 0;
+    color: var(--text);
+  }
+  .tree-vis .root { color: var(--accent); }
+  .tree-vis .branch { color: var(--accent-2); }
+  .tree-vis .leaf { color: var(--accent-4); }
+  .tree-vis .com { color: var(--text-dim); }
+
+  /* 数据流图 */
+  .flow-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px 20px;
+    margin: 12px 0;
+  }
+  .flow-card-title {
+    font-family: var(--mono);
+    color: var(--accent);
+    font-size: 13px;
+    margin-bottom: 8px;
+    font-weight: 700;
+  }
+  .flow-card-body {
+    color: var(--text-dim);
+    font-size: 14px;
+  }
+
+  .summary {
+    background: linear-gradient(135deg, rgba(97, 218, 251, 0.08), rgba(6, 214, 160, 0.08));
+    border: 1px solid var(--accent);
+    border-radius: 12px;
+    padding: 30px 32px;
+    margin: 50px 0 30px;
+  }
+  .summary h3 {
+    color: var(--accent);
+    margin-top: 0;
+    font-family: var(--serif);
+  }
+
+  .footer-nav {
+    margin-top: 60px;
+    padding-top: 30px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    color: var(--text-dim);
+    font-family: var(--mono);
+    font-size: 13px;
+  }
+
+  ::-webkit-scrollbar { width: 10px; height: 10px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 5px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--accent); }
+
+  @media (max-width: 720px) {
+    .container { padding: 40px 18px 80px; }
+    .compare { grid-template-columns: 1fr; }
+    .meta-bar { gap: 16px; font-size: 12px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+
+  <!-- ===================== HERO ===================== -->
+  <section class="hero">
+    <span class="chapter-tag">CHAPTER · 04</span>
+    <h1>组件 <span class="accent">与 Props</span></h1>
+    <p class="subtitle">
+      React 的核心是"组件化"。本章我们以带宽运营平台为例，从一个混乱的大组件开始，逐步拆解出清晰复用的小组件。
+    </p>
+    <div class="meta-bar">
+      <span>📖 阅读时长：<strong>约 40 分钟</strong></span>
+      <span>🎯 难度：<strong>⭐⭐</strong></span>
+      <span>🏗 实战：<strong>电路列表组件拆分</strong></span>
+    </div>
+  </section>
+
+  <!-- ===================== 1. 组件是什么 ===================== -->
+  <h2>1. 组件：UI 的"乐高积木"</h2>
+
+  <p>
+    回想一下你的带宽运营平台前端长什么样：顶部导航栏、左侧菜单、右上角用户头像、中间是电路列表/站点卡片/告警通知……每一块独立的 UI，都可以是一个<strong>组件</strong>。
+  </p>
+
+  <div class="term-card">
+    <div class="term-title">📘 专业术语</div>
+    <div class="term-name">组件<span class="en">Component</span></div>
+    <p>
+      在 React 中，组件就是一个<strong>返回 JSX 的 JavaScript 函数</strong>。它是 UI 的最小复用单元——既封装了"长什么样"（结构与样式），也封装了"怎么动"（交互逻辑）。<br><br>
+      <strong>命名规则</strong>：组件名必须<strong>大写开头</strong>（PascalCase，如 <em>CircuitCard</em>、<em>SiteList</em>）。
+    </p>
+  </div>
+
+  <h3>1.1 一个最简单的组件</h3>
+
+<pre data-lang="JSX" data-file="src/components/Welcome.jsx"><code><span class="tk-comment">// 组件本质就是一个返回 JSX 的函数</span>
+<span class="tk-keyword">function</span> <span class="tk-func">Welcome</span>() {
+  <span class="tk-keyword">return</span> <span class="tk-tag">&lt;h1&gt;</span>欢迎使用带宽运营管理平台<span class="tk-tag">&lt;/h1&gt;</span>;
+}
+
+<span class="tk-comment">// 导出，让其他文件可以引入</span>
+<span class="tk-keyword">export default</span> Welcome;
+</code></pre>
+
+  <p>使用这个组件：</p>
+
+<pre data-lang="JSX" data-file="src/App.jsx"><code><span class="tk-keyword">import</span> Welcome <span class="tk-keyword">from</span> <span class="tk-string">'./components/Welcome'</span>;
+
+<span class="tk-keyword">function</span> <span class="tk-func">App</span>() {
+  <span class="tk-keyword">return</span> (
+    <span class="tk-tag">&lt;div&gt;</span>
+      <span class="tk-comment">{/* 像使用 HTML 标签一样使用组件 */}</span>
+      <span class="tk-tag">&lt;Welcome</span> <span class="tk-tag">/&gt;</span>
+    <span class="tk-tag">&lt;/div&gt;</span>
+  );
+}
+</code></pre>
+
+  <h3>1.2 函数组件 vs 类组件</h3>
+
+  <p>
+    React 历史上有两种写组件的方式，但<strong>现在只用函数组件</strong>。简单了解一下区别即可：
+  </p>
+
+  <table>
+    <thead>
+      <tr>
+        <th>对比项</th>
+        <th>函数组件（现代）</th>
+        <th>类组件（已过时）</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>写法</td>
+        <td><em>function Xxx() {}</em></td>
+        <td><em>class Xxx extends Component</em></td>
+      </tr>
+      <tr>
+        <td>状态管理</td>
+        <td>Hooks（useState 等）</td>
+        <td>this.state</td>
+      </tr>
+      <tr>
+        <td>代码量</td>
+        <td>少 30-50%</td>
+        <td>啰嗦</td>
+      </tr>
+      <tr>
+        <td>性能</td>
+        <td>更好</td>
+        <td>稍逊</td>
+      </tr>
+      <tr>
+        <td>官方推荐</td>
+        <td>✅ 强烈推荐</td>
+        <td>❌ 不再推荐</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="callout warn">
+    <div class="callout-icon">⚠️</div>
+    <div class="callout-body">
+      <div class="callout-title">学习建议</div>
+      网上很多老教程还在讲类组件，遇到 <em>this.state</em>、<em>componentDidMount</em>、<em>render() {}</em> 这些写法，<strong>直接跳过</strong>。本系列教程<strong>只用函数组件</strong>。
+    </div>
+  </div>
+
+  <!-- ===================== 2. 为什么要拆组件 ===================== -->
+  <h2>2. 为什么要拆组件？带宽平台的真实场景</h2>
+
+  <p>
+    假设你的带宽运营平台首页要展示：<strong>顶部统计卡片 + 站点列表 + 电路列表 + 扩容建议</strong>。
+  </p>
+
+  <h3>2.1 不拆组件的灾难版本</h3>
+
+<pre data-lang="JSX" data-file="src/App.jsx (反面教材)"><code><span class="tk-keyword">function</span> <span class="tk-func">App</span>() {
+  <span class="tk-comment">// 一坨数据全堆在 App 里</span>
+  <span class="tk-keyword">const</span> stats = { totalSites: <span class="tk-num">120</span>, totalCircuits: <span class="tk-num">450</span>, alertCount: <span class="tk-num">8</span> };
+  <span class="tk-keyword">const</span> sites = [/* ... 100 个站点 */];
+  <span class="tk-keyword">const</span> circuits = [/* ... 450 条电路 */];
+  <span class="tk-keyword">const</span> scaleoutSuggestions = [/* ... 扩容建议 */];
+
+  <span class="tk-keyword">return</span> (
+    <span class="tk-tag">&lt;div&gt;</span>
+      <span class="tk-comment">{/* ① 顶部统计 */}</span>
+      <span class="tk-tag">&lt;div</span> <span class="tk-attr">className</span>=<span class="tk-string">"stats-bar"</span><span class="tk-tag">&gt;</span>
+        <span class="tk-tag">&lt;div&gt;</span>站点总数: {stats.totalSites}<span class="tk-tag">&lt;/div&gt;</span>
+        <span class="tk-tag">&lt;div&gt;</span>电路总数: {stats.totalCircuits}<span class="tk-tag">&lt;/div&gt;</span>
+        <span class="tk-tag">&lt;div&gt;</span>告警数量: {stats.alertCount}<span class="tk-tag">&lt;/div&gt;</span>
+      <span class="tk-tag">&lt;/div&gt;</span>
+
+      <span class="tk-comment">{/* ② 站点列表 */}</span>
+      <span class="tk-tag">&lt;h2&gt;</span>站点列表<span class="tk-tag">&lt;/h2&gt;</span>
+      <span class="tk-tag">&lt;ul&gt;</span>
+        {sites.<span class="tk-func">map</span>(s =&gt; (
+          <span class="tk-tag">&lt;li</span> <span class="tk-attr">key</span>={s.id}<span class="tk-tag">&gt;</span>{s.name} - {s.region}<span class="tk-tag">&lt;/li&gt;</span>
+        ))}
+      <span class="tk-tag">&lt;/ul&gt;</span>
+
+      <span class="tk-comment">{/* ③ 电路列表 */}</span>
+      <span class="tk-tag">&lt;h2&gt;</span>电路列表<span class="tk-tag">&lt;/h2&gt;</span>
+      <span class="tk-tag">&lt;ul&gt;</span>
+        {circuits.<span class="tk-func">map</span>(c =&gt; (
+          <span class="tk-tag">&lt;li</span> <span class="tk-attr">key</span>={c.id}<span class="tk-tag">&gt;</span>
+            {c.name} {c.bandwidth}M 已用 {c.used}M
+          <span class="tk-tag">&lt;/li&gt;</span>
+        ))}
+      <span class="tk-tag">&lt;/ul&gt;</span>
+
+      <span class="tk-comment">{/* ④ 扩容建议 */}</span>
+      <span class="tk-tag">&lt;h2&gt;</span>扩容建议<span class="tk-tag">&lt;/h2&gt;</span>
+      {<span class="tk-comment">/* ... 又一大段 */</span>}
+    <span class="tk-tag">&lt;/div&gt;</span>
+  );
+}
+</code></pre>
+
+  <p>
+    这种代码的问题：
+  </p>
+  <ul>
+    <li>📏 <strong>太长</strong>：一个文件几百行，找东西费劲</li>
+    <li>♻️ <strong>不能复用</strong>：电路列表想在另一个页面用，得复制粘贴</li>
+    <li>🐛 <strong>难维护</strong>：改一处可能影响其他无关部分</li>
+    <li>🤝 <strong>不能协作</strong>：两个人改同一个文件容易冲突</li>
+  </ul>
+
+  <h3>2.2 拆分后的清爽版本</h3>
+
+  <p>
+    把上面 4 个区块各自拆成独立组件：
+  </p>
+
+  <div class="tree-vis">
+<span class="root">App</span>  <span class="com"># 根组件，只负责"组装"</span><br>
+├── <span class="branch">StatsBar</span>           <span class="com"># 顶部统计卡片</span><br>
+├── <span class="branch">SiteList</span>           <span class="com"># 站点列表</span><br>
+│   └── <span class="leaf">SiteItem</span>        <span class="com"># 单个站点行</span><br>
+├── <span class="branch">CircuitList</span>        <span class="com"># 电路列表</span><br>
+│   └── <span class="leaf">CircuitCard</span>     <span class="com"># 单个电路卡片</span><br>
+└── <span class="branch">ScaleoutPanel</span>      <span class="com"># 扩容建议面板</span>
+  </div>
+
+<pre data-lang="JSX" data-file="src/App.jsx (拆分后)"><code><span class="tk-keyword">import</span> StatsBar <span class="tk-keyword">from</span> <span class="tk-string">'./components/StatsBar'</span>;
+<span class="tk-keyword">import</span> SiteList <span class="tk-keyword">from</span> <span class="tk-string">'./components/SiteList'</span>;
+<span class="tk-keyword">import</span> CircuitList <span class="tk-keyword">from</span> <span class="tk-string">'./components/CircuitList'</span>;
+<span class="tk-keyword">import</span> ScaleoutPanel <span class="tk-keyword">from</span> <span class="tk-string">'./components/ScaleoutPanel'</span>;
+
+<span class="tk-keyword">function</span> <span class="tk-func">App</span>() {
+  <span class="tk-keyword">return</span> (
+    <span class="tk-tag">&lt;div&gt;</span>
+      <span class="tk-tag">&lt;StatsBar</span> <span class="tk-tag">/&gt;</span>
+      <span class="tk-tag">&lt;SiteList</span> <span class="tk-tag">/&gt;</span>
+      <span class="tk-tag">&lt;CircuitList</span> <span class="tk-tag">/&gt;</span>
+      <span class="tk-tag">&lt;ScaleoutPanel</span> <span class="tk-tag">/&gt;</span>
+    <span class="tk-tag">&lt;/div&gt;</span>
+  );
+}
+</code></pre>
+
+  <p>
+    现在 App 只负责"摆位置"，每个区块的逻辑都封装在自己的组件里——<strong>这就是组件化的威力</strong>。
+  </p>
+
+  <h3>2.3 拆分原则：何时拆？</h3>
+
+  <table>
+    <thead>
+      <tr>
+        <th>信号</th>
+        <th>判断标准</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>📏 长度</td>
+        <td>组件超过 100-150 行，考虑拆分</td>
+      </tr>
+      <tr>
+        <td>🔁 复用</td>
+        <td>同样的 UI 在两处以上出现，必拆</td>
+      </tr>
+      <tr>
+        <td>🎯 单一职责</td>
+        <td>"这块 UI 是干什么的"能用一句话说清，就是一个组件</td>
+      </tr>
+      <tr>
+        <td>👁 视觉边界</td>
+        <td>设计稿上有明显的卡片/区块边界</td>
+      </tr>
+      <tr>
+        <td>🔀 状态独立</td>
+        <td>有自己独立的状态/逻辑（比如折叠展开）</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <!-- ===================== 3. Props ===================== -->
+  <h2>3. Props：组件之间传递数据</h2>
+
+  <p>
+    上一节拆出的组件还有个问题：<em>SiteList</em> 怎么知道要展示哪些站点？数据从哪来？答案是——<strong>父组件通过 Props 传给子组件</strong>。
+  </p>
+
+  <div class="term-card">
+    <div class="term-title">📘 专业术语</div>
+    <div class="term-name">Props 属性<span class="en">Properties</span></div>
+    <p>
+      Props 是父组件传递给子组件的<strong>参数</strong>。从语法上看，它就像 HTML 标签的属性；从代码上看，它就是函数的参数。<br><br>
+      <strong>核心原则</strong>：Props 是<strong>只读的</strong>——子组件只能<strong>读</strong>，绝对不能<strong>修改</strong>。这是 React 单向数据流的基石。
+    </p>
+  </div>
+
+  <h3>3.1 传 Props：从父到子</h3>
+
+<pre data-lang="JSX" data-file="父组件 App.jsx"><code><span class="tk-keyword">function</span> <span class="tk-func">App</span>() {
+  <span class="tk-keyword">const</span> circuit = {
+    id: <span class="tk-num">1</span>,
+    name: <span class="tk-string">'BJ-SH-001'</span>,
+    bandwidth: <span class="tk-num">1000</span>,
+    used: <span class="tk-num">650</span>,
+  };
+
+  <span class="tk-keyword">return</span> (
+    <span class="tk-tag">&lt;div&gt;</span>
+      <span class="tk-comment">{/* 像 HTML 属性一样传值给子组件 */}</span>
+      <span class="tk-tag">&lt;CircuitCard</span>
+        <span class="tk-attr">name</span>={circuit.name}
+        <span class="tk-attr">bandwidth</span>={circuit.bandwidth}
+        <span class="tk-attr">used</span>={circuit.used}
+      <span class="tk-tag">/&gt;</span>
+    <span class="tk-tag">&lt;/div&gt;</span>
+  );
+}
+</code></pre>
+
+  <h3>3.2 收 Props：子组件接收</h3>
+
+  <p>
+    子组件接收 props 有两种写法。<strong>推荐使用解构写法</strong>：
+  </p>
+
+  <div class="compare">
+    <div class="bad">
+      <div class="label">⚠️ 写法一：通过 props 对象（不推荐）</div>
+<pre><code><span class="tk-keyword">function</span> <span class="tk-func">CircuitCard</span>(props) {
+  <span class="tk-keyword">return</span> (
+    <span class="tk-tag">&lt;div&gt;</span>
+      <span class="tk-tag">&lt;h3&gt;</span>{props.name}<span class="tk-tag">&lt;/h3&gt;</span>
+      <span class="tk-tag">&lt;p&gt;</span>带宽: {props.bandwidth}M<span class="tk-tag">&lt;/p&gt;</span>
+      <span class="tk-tag">&lt;p&gt;</span>已用: {props.used}M<span class="tk-tag">&lt;/p&gt;</span>
+    <span class="tk-tag">&lt;/div&gt;</span>
+  );
+}</code></pre>
+    </div>
+    <div class="good">
+      <div class="label">✅ 写法二：解构（推荐！）</div>
+<pre><code><span class="tk-keyword">function</span> <span class="tk-func">CircuitCard</span>({ name, bandwidth, used }) {
+  <span class="tk-keyword">return</span> (
+    <span class="tk-tag">&lt;div&gt;</span>
+      <span class="tk-tag">&lt;h3&gt;</span>{name}<span class="tk-tag">&lt;/h3&gt;</span>
+      <span class="tk-tag">&lt;p&gt;</span>带宽: {bandwidth}M<span class="tk-tag">&lt;/p&gt;</span>
+      <span class="tk-tag">&lt;p&gt;</span>已用: {used}M<span class="tk-tag">&lt;/p&gt;</span>
+    <span class="tk-tag">&lt;/div&gt;</span>
+  );
+}</code></pre>
+    </div>
+  </div>
+
+  <div class="callout info">
+    <div class="callout-icon">🐍</div>
+    <div class="callout-body">
+      <div class="callout-title">Python 类比</div>
+      JS 的 <em>{ name, bandwidth }</em> 对象解构，类似 Python 的关键字参数解包：<br>
+      Python: <em>def func(**kwargs): name = kwargs['name']</em><br>
+      JS: <em>function func({ name }) { ... }</em><br><br>
+      解构的好处是参数一目了然，IDE 也能自动补全。
+    </div>
+  </div>
+
+  <h3>3.3 Props 可以传任何 JS 值</h3>
+
+<pre data-lang="JSX"><code><span class="tk-keyword">function</span> <span class="tk-func">App</span>() {
+  <span class="tk-keyword">const</span> circuit = { id: <span class="tk-num">1</span>, name: <span class="tk-string">'BJ-SH-001'</span> };
+
+  <span class="tk-keyword">const</span> <span class="tk-func">handleClick</span> = () =&gt; {
+    <span class="tk-func">console.log</span>(<span class="tk-string">'被点击了'</span>);
+  };
+
+  <span class="tk-keyword">return</span> (
+    <span class="tk-tag">&lt;CircuitCard</span>
+      <span class="tk-attr">name</span>=<span class="tk-string">"BJ-SH-001"</span>           <span class="tk-comment">{/* 字符串：可以省略大括号 */}</span>
+      <span class="tk-attr">bandwidth</span>={<span class="tk-num">1000</span>}            <span class="tk-comment">{/* 数字：必须大括号 */}</span>
+      <span class="tk-attr">isActive</span>={<span class="tk-keyword">true</span>}            <span class="tk-comment">{/* 布尔值 */}</span>
+      <span class="tk-attr">tags</span>={[<span class="tk-string">'核心'</span>, <span class="tk-string">'监控'</span>]}    <span class="tk-comment">{/* 数组 */}</span>
+      <span class="tk-attr">data</span>={circuit}              <span class="tk-comment">{/* 对象 */}</span>
+      <span class="tk-attr">onClick</span>={handleClick}       <span class="tk-comment">{/* 函数 */}</span>
+    <span class="tk-tag">/&gt;</span>
+  );
+}
+</code></pre>
+
+  <h3>3.4 默认值：组件没收到 prop 时怎么办？</h3>
+
+<pre data-lang="JSX"><code><span class="tk-comment">// 解构时直接给默认值（推荐）</span>
+<span class="tk-keyword">function</span> <span class="tk-func">CircuitCard</span>({
+  name,
+  bandwidth = <span class="tk-num">100</span>,        <span class="tk-comment">// 没传 bandwidth 时默认 100</span>
+  status = <span class="tk-string">'normal'</span>,     <span class="tk-comment">// 默认正常</span>
+  showProgress = <span class="tk-keyword">true</span>,   <span class="tk-comment">// 默认显示进度条</span>
+}) {
+  <span class="tk-keyword">return</span> (
+    <span class="tk-tag">&lt;div&gt;</span>
+      <span class="tk-tag">&lt;h3&gt;</span>{name}<span class="tk-tag">&lt;/h3&gt;</span>
+      <span class="tk-tag">&lt;p&gt;</span>带宽: {bandwidth}M<span class="tk-tag">&lt;/p&gt;</span>
+      {showProgress &amp;&amp; <span class="tk-tag">&lt;ProgressBar</span> <span class="tk-tag">/&gt;</span>}
+    <span class="tk-tag">&lt;/div&gt;</span>
+  );
+}
+
+<span class="tk-comment">// 使用时只传 name，其他用默认值</span>
+<span class="tk-tag">&lt;CircuitCard</span> <span class="tk-attr">name</span>=<span class="tk-string">"BJ-SH-001"</span> <span class="tk-tag">/&gt;</span>
+</code></pre>
+
+  <!-- ===================== 4. 单向数据流 ===================== -->
+  <h2>4. 单向数据流：Props 是只读的</h2>
+
+  <p>
+    React 有一条铁律：<strong>子组件不能修改父组件传来的 Props</strong>。这叫"单向数据流"。
+  </p>
+
+  <div class="figure">
+    <svg viewBox="0 0 800 320" xmlns="http://www.w3.org/2000/svg">
+      <text x="400" y="28" text-anchor="middle" fill="#e6edf3" font-family="Noto Serif SC" font-size="17" font-weight="700">单向数据流：数据像瀑布一样从上往下流</text>
+
+      <!-- 顶层 App -->
+      <rect x="320" y="60" width="160" height="56" rx="8" fill="rgba(97,218,251,0.1)" stroke="#61dafb" stroke-width="2"/>
+      <text x="400" y="82" text-anchor="middle" fill="#61dafb" font-family="JetBrains Mono" font-size="13" font-weight="700">App</text>
+      <text x="400" y="102" text-anchor="middle" fill="#8b949e" font-family="Noto Sans SC" font-size="11">顶层数据持有者</text>
+
+      <!-- 箭头向下 -->
+      <path d="M 400 116 L 400 145" stroke="#61dafb" stroke-width="2" fill="none" marker-end="url(#a4)"/>
+      <text x="430" y="135" fill="#06d6a0" font-family="JetBrains Mono" font-size="11">props ↓</text>
+
+      <!-- 中层 -->
+      <rect x="180" y="160" width="160" height="56" rx="8" fill="rgba(255,209,102,0.1)" stroke="#ffd166" stroke-width="2"/>
+      <text x="260" y="182" text-anchor="middle" fill="#ffd166" font-family="JetBrains Mono" font-size="12" font-weight="700">CircuitList</text>
+      <text x="260" y="202" text-anchor="middle" fill="#8b949e" font-family="Noto Sans SC" font-size="11">收到 circuits 数组</text>
+
+      <rect x="460" y="160" width="160" height="56" rx="8" fill="rgba(255,209,102,0.1)" stroke="#ffd166" stroke-width="2"/>
+      <text x="540" y="182" text-anchor="middle" fill="#ffd166" font-family="JetBrains Mono" font-size="12" font-weight="700">SiteList</text>
+      <text x="540" y="202" text-anchor="middle" fill="#8b949e" font-family="Noto Sans SC" font-size="11">收到 sites 数组</text>
+
+      <path d="M 320 116 L 260 156" stroke="#61dafb" stroke-width="2" fill="none" marker-end="url(#a4)"/>
+      <path d="M 480 116 L 540 156" stroke="#61dafb" stroke-width="2" fill="none" marker-end="url(#a4)"/>
+
+      <!-- 底层 -->
+      <rect x="60" y="240" width="140" height="50" rx="6" fill="rgba(6,214,160,0.1)" stroke="#06d6a0" stroke-width="2"/>
+      <text x="130" y="262" text-anchor="middle" fill="#06d6a0" font-family="JetBrains Mono" font-size="12" font-weight="700">CircuitCard</text>
+      <text x="130" y="278" text-anchor="middle" fill="#8b949e" font-family="Noto Sans SC" font-size="10">收到单个 circuit</text>
+
+      <rect x="220" y="240" width="140" height="50" rx="6" fill="rgba(6,214,160,0.1)" stroke="#06d6a0" stroke-width="2"/>
+      <text x="290" y="262" text-anchor="middle" fill="#06d6a0" font-family="JetBrains Mono" font-size="12" font-weight="700">CircuitCard</text>
+      <text x="290" y="278" text-anchor="middle" fill="#8b949e" font-family="Noto Sans SC" font-size="10">收到单个 circuit</text>
+
+      <rect x="440" y="240" width="140" height="50" rx="6" fill="rgba(6,214,160,0.1)" stroke="#06d6a0" stroke-width="2"/>
+      <text x="510" y="262" text-anchor="middle" fill="#06d6a0" font-family="JetBrains Mono" font-size="12" font-weight="700">SiteItem</text>
+      <text x="510" y="278" text-anchor="middle" fill="#8b949e" font-family="Noto Sans SC" font-size="10">收到单个 site</text>
+
+      <rect x="600" y="240" width="140" height="50" rx="6" fill="rgba(6,214,160,0.1)" stroke="#06d6a0" stroke-width="2"/>
+      <text x="670" y="262" text-anchor="middle" fill="#06d6a0" font-family="JetBrains Mono" font-size="12" font-weight="700">SiteItem</text>
+      <text x="670" y="278" text-anchor="middle" fill="#8b949e" font-family="Noto Sans SC" font-size="10">收到单个 site</text>
+
+      <path d="M 220 216 L 130 236" stroke="#ffd166" stroke-width="1.5" fill="none" marker-end="url(#a4y)"/>
+      <path d="M 290 216 L 290 236" stroke="#ffd166" stroke-width="1.5" fill="none" marker-end="url(#a4y)"/>
+      <path d="M 510 216 L 510 236" stroke="#ffd166" stroke-width="1.5" fill="none" marker-end="url(#a4y)"/>
+      <path d="M 580 216 L 670 236" stroke="#ffd166" stroke-width="1.5" fill="none" marker-end="url(#a4y)"/>
+
+      <defs>
+        <marker id="a4" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+          <polygon points="0 0, 10 3, 0 6" fill="#61dafb"/>
+        </marker>
+        <marker id="a4y" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+          <polygon points="0 0, 10 3, 0 6" fill="#ffd166"/>
+        </marker>
+      </defs>
+    </svg>
+    <div class="figure-caption">图 4-1 · <strong>单向数据流</strong>：数据从顶层组件流向叶子组件，反向不通</div>
+  </div>
+
+  <h3>4.1 为什么不能修改 Props？</h3>
+
+  <p>
+    这个限制看似严格，但有重要意义。<strong>类比你的 Zabbix 监控数据</strong>：
+  </p>
+
+  <div class="callout proj">
+    <div class="callout-icon">🔬</div>
+    <div class="callout-body">
+      <div class="callout-title">真实场景类比</div>
+      Zabbix 采集到的原始流量数据（每分钟一个采样点）只能<strong>读取</strong>，不能修改。如果某个分析模块改了源数据，下游所有报表都会出错，且<strong>难以追踪是谁改的</strong>。<br><br>
+      React 的 Props 同理——一旦允许子组件修改父组件传来的数据，bug 来源会变得无法追踪：<em>"奇怪，circuit.bandwidth 怎么变成 0 了？谁改的？"</em>
+    </div>
+  </div>
+
+  <div class="compare">
+    <div class="bad">
+      <div class="label">❌ 错误：试图修改 Props</div>
+<pre><code><span class="tk-keyword">function</span> <span class="tk-func">CircuitCard</span>({ circuit }) {
+  <span class="tk-comment">// ❌ 直接改 props，React 会警告</span>
+  circuit.used = circuit.used + <span class="tk-num">10</span>;
+
+  <span class="tk-keyword">return</span> <span class="tk-tag">&lt;div&gt;</span>{circuit.used}<span class="tk-tag">&lt;/div&gt;</span>;
+}</code></pre>
+    </div>
+    <div class="good">
+      <div class="label">✅ 正确：只读，需要变化用 state（下章学）</div>
+<pre><code><span class="tk-keyword">function</span> <span class="tk-func">CircuitCard</span>({ circuit }) {
+  <span class="tk-comment">// ✅ 基于 props 计算新值</span>
+  <span class="tk-keyword">const</span> displayUsed = circuit.used + <span class="tk-num">10</span>;
+
+  <span class="tk-keyword">return</span> <span class="tk-tag">&lt;div&gt;</span>{displayUsed}<span class="tk-tag">&lt;/div&gt;</span>;
+}</code></pre>
+    </div>
+  </div>
+
+  <!-- ===================== 5. children ===================== -->
+  <h2>5. children：组件的"插槽"</h2>
+
+  <p>
+    Props 中有一个特殊的属性叫 <em>children</em>——它<strong>自动接收组件标签内部的内容</strong>。这是组件复用的杀手锏。
+  </p>
+
+  <div class="term-card">
+    <div class="term-title">📘 专业术语</div>
+    <div class="term-name">children<span class="en">特殊 prop</span></div>
+    <p>
+      当你这样使用一个组件 <em>&lt;Card&gt;...里面内容...&lt;/Card&gt;</em>，标签之间的"...里面内容..."会以 <em>children</em> 这个特殊 prop 的形式传递给 Card 组件。<br><br>
+      这让组件像一个"<strong>容器</strong>"，里面塞什么由使用者决定。
+    </p>
+  </div>
+
+  <h3>5.1 经典场景：通用 Panel 容器</h3>
+
+  <p>
+    你的带宽平台肯定有很多"卡片式面板"：站点状态面板、电路监控面板、扩容建议面板……它们的<strong>外框样式都一样</strong>（标题栏 + 边框 + 内容区），只是内容不同。
+  </p>
+
+<pre data-lang="JSX" data-file="src/components/Panel.jsx"><code><span class="tk-comment">// 通用面板容器组件</span>
+<span class="tk-keyword">function</span> <span class="tk-func">Panel</span>({ title, children }) {
+  <span class="tk-keyword">return</span> (
+    <span class="tk-tag">&lt;div</span> <span class="tk-attr">className</span>=<span class="tk-string">"panel"</span><span class="tk-tag">&gt;</span>
+      <span class="tk-tag">&lt;div</span> <span class="tk-attr">className</span>=<span class="tk-string">"panel-header"</span><span class="tk-tag">&gt;</span>
+        <span class="tk-tag">&lt;h3&gt;</span>{title}<span class="tk-tag">&lt;/h3&gt;</span>
+      <span class="tk-tag">&lt;/div&gt;</span>
+      <span class="tk-tag">&lt;div</span> <span class="tk-attr">className</span>=<span class="tk-string">"panel-body"</span><span class="tk-tag">&gt;</span>
+        {children}  <span class="tk-comment">{/* ← 这里就是"插槽" */}</span>
+      <span class="tk-tag">&lt;/div&gt;</span>
+    <span class="tk-tag">&lt;/div&gt;</span>
+  );
+}
+
+<span class="tk-keyword">export default</span> Panel;
+</code></pre>
+
+  <p>使用这个 Panel：</p>
+
+<pre data-lang="JSX" data-file="src/App.jsx"><code><span class="tk-keyword">function</span> <span class="tk-func">App</span>() {
+  <span class="tk-keyword">return</span> (
+    <span class="tk-tag">&lt;&gt;</span>
+      <span class="tk-comment">{/* 同一个 Panel，里面塞不同内容 */}</span>
+      <span class="tk-tag">&lt;Panel</span> <span class="tk-attr">title</span>=<span class="tk-string">"今日告警"</span><span class="tk-tag">&gt;</span>
+        <span class="tk-tag">&lt;p&gt;</span>共 8 条告警，2 条严重<span class="tk-tag">&lt;/p&gt;</span>
+      <span class="tk-tag">&lt;/Panel&gt;</span>
+
+      <span class="tk-tag">&lt;Panel</span> <span class="tk-attr">title</span>=<span class="tk-string">"扩容建议"</span><span class="tk-tag">&gt;</span>
+        <span class="tk-tag">&lt;ul&gt;</span>
+          <span class="tk-tag">&lt;li&gt;</span>BJ-SH-001 建议扩容到 2000M<span class="tk-tag">&lt;/li&gt;</span>
+          <span class="tk-tag">&lt;li&gt;</span>BJ-GZ-002 建议扩容到 3000M<span class="tk-tag">&lt;/li&gt;</span>
+        <span class="tk-tag">&lt;/ul&gt;</span>
+      <span class="tk-tag">&lt;/Panel&gt;</span>
+
+      <span class="tk-tag">&lt;Panel</span> <span class="tk-attr">title</span>=<span class="tk-string">"站点统计"</span><span class="tk-tag">&gt;</span>
+        <span class="tk-tag">&lt;CircuitList</span> <span class="tk-tag">/&gt;</span>  <span class="tk-comment">{/* children 也可以是另一个组件！ */}</span>
+      <span class="tk-tag">&lt;/Panel&gt;</span>
+    <span class="tk-tag">&lt;/&gt;</span>
+  );
+}
+</code></pre>
+
+  <h3>5.2 children 可以是任何东西</h3>
+
+<pre data-lang="JSX"><code><span class="tk-comment">// 字符串作为 children</span>
+<span class="tk-tag">&lt;Panel</span> <span class="tk-attr">title</span>=<span class="tk-string">"Hello"</span><span class="tk-tag">&gt;</span>这是文字<span class="tk-tag">&lt;/Panel&gt;</span>
+
+<span class="tk-comment">// 单个 JSX 元素</span>
+<span class="tk-tag">&lt;Panel&gt;</span><span class="tk-tag">&lt;h2&gt;</span>标题<span class="tk-tag">&lt;/h2&gt;</span><span class="tk-tag">&lt;/Panel&gt;</span>
+
+<span class="tk-comment">// 多个 JSX 元素</span>
+<span class="tk-tag">&lt;Panel&gt;</span>
+  <span class="tk-tag">&lt;h2&gt;</span>标题<span class="tk-tag">&lt;/h2&gt;</span>
+  <span class="tk-tag">&lt;p&gt;</span>段落<span class="tk-tag">&lt;/p&gt;</span>
+<span class="tk-tag">&lt;/Panel&gt;</span>
+
+<span class="tk-comment">// 表达式（包括循环、条件渲染）</span>
+<span class="tk-tag">&lt;Panel&gt;</span>{circuits.<span class="tk-func">map</span>(c =&gt; <span class="tk-tag">&lt;CircuitCard</span> <span class="tk-attr">key</span>={c.id} <span class="tk-attr">data</span>={c} <span class="tk-tag">/&gt;</span>)}<span class="tk-tag">&lt;/Panel&gt;</span>
+</code></pre>
+
+  <!-- ===================== 6. 实战：电路列表组件拆分 ===================== -->
+  <h2>6. 实战：电路列表组件拆分</h2>
+
+  <p>
+    把上一章写的 <em>CircuitList</em> 改造成<strong>真实生产级别</strong>的组件结构：
+  </p>
+
+  <div class="callout proj">
+    <div class="callout-icon">🎯</div>
+    <div class="callout-body">
+      <div class="callout-title">需求规格</div>
+      基于你的带宽平台 <em>circuits</em> 表数据结构，要求：<br>
+      ① 拆分为 <em>CircuitList</em>（列表）+ <em>CircuitCard</em>（单卡片）+ <em>UsageBar</em>（进度条）三个组件<br>
+      ② 显示电路名、带宽规格、已用带宽、使用率<br>
+      ③ 根据使用率显示不同状态徽章（正常/告警/危险）<br>
+      ④ 进度条颜色随使用率变化
+    </div>
+  </div>
+
+  <h3>6.1 项目目录结构</h3>
+
+  <div class="tree-vis">
+<span class="root">src/</span><br>
+├── <span class="root">components/</span><br>
+│   ├── <span class="branch">CircuitList.jsx</span>      <span class="com"># 列表容器</span><br>
+│   ├── <span class="branch">CircuitCard.jsx</span>      <span class="com"># 单个卡片</span><br>
+│   └── <span class="leaf">UsageBar.jsx</span>          <span class="com"># 进度条（最底层）</span><br>
+├── <span class="leaf">App.jsx</span>                   <span class="com"># 根组件</span><br>
+└── <span class="leaf">main.jsx</span>                  <span class="com"># 入口</span>
+  </div>
+
+  <h3>6.2 最底层：UsageBar 进度条</h3>
+
+  <p>
+    最小的可复用单元——一个带颜色的进度条。它<strong>只关心显示</strong>，不关心是哪条电路的：
+  </p>
+
+<pre data-lang="JSX" data-file="src/components/UsageBar.jsx"><code><span class="tk-comment">// 进度条组件：纯展示，可在任何地方复用</span>
+<span class="tk-keyword">function</span> <span class="tk-func">UsageBar</span>({ percent }) {
+  <span class="tk-comment">// 根据百分比决定颜色</span>
+  <span class="tk-keyword">const</span> <span class="tk-func">getColor</span> = () =&gt; {
+    <span class="tk-keyword">if</span> (percent &gt;= <span class="tk-num">90</span>) <span class="tk-keyword">return</span> <span class="tk-string">'#ef476f'</span>;  <span class="tk-comment">// 红 - 危险</span>
+    <span class="tk-keyword">if</span> (percent &gt;= <span class="tk-num">75</span>) <span class="tk-keyword">return</span> <span class="tk-string">'#ffd166'</span>;  <span class="tk-comment">// 黄 - 告警</span>
+    <span class="tk-keyword">return</span> <span class="tk-string">'#06d6a0'</span>;                     <span class="tk-comment">// 绿 - 正常</span>
+  };
+
+  <span class="tk-keyword">return</span> (
+    <span class="tk-tag">&lt;div</span> <span class="tk-attr">style</span>={{
+      height: <span class="tk-string">'8px'</span>,
+      background: <span class="tk-string">'#eee'</span>,
+      borderRadius: <span class="tk-string">'4px'</span>,
+      overflow: <span class="tk-string">'hidden'</span>,
+    }}<span class="tk-tag">&gt;</span>
+      <span class="tk-tag">&lt;div</span> <span class="tk-attr">style</span>={{
+        height: <span class="tk-string">'100%'</span>,
+        width: <span class="tk-string">`</span>${percent}<span class="tk-string">%`</span>,
+        background: <span class="tk-func">getColor</span>(),
+        transition: <span class="tk-string">'width 0.3s'</span>,
+      }} <span class="tk-tag">/&gt;</span>
+    <span class="tk-tag">&lt;/div&gt;</span>
+  );
+}
+
+<span class="tk-keyword">export default</span> UsageBar;
+</code></pre>
+
+  <h3>6.3 中间层：CircuitCard 单个卡片</h3>
+
+<pre data-lang="JSX" data-file="src/components/CircuitCard.jsx"><code><span class="tk-keyword">import</span> UsageBar <span class="tk-keyword">from</span> <span class="tk-string">'./UsageBar'</span>;
+
+<span class="tk-comment">// 单个电路卡片：接收一条电路数据，渲染成卡片</span>
+<span class="tk-keyword">function</span> <span class="tk-func">CircuitCard</span>({ circuit }) {
+  <span class="tk-comment">// 计算使用率</span>
+  <span class="tk-keyword">const</span> percent = (circuit.used / circuit.bandwidth * <span class="tk-num">100</span>);
+
+  <span class="tk-comment">// 计算状态文本与样式</span>
+  <span class="tk-keyword">const</span> <span class="tk-func">getStatus</span> = () =&gt; {
+    <span class="tk-keyword">if</span> (percent &gt;= <span class="tk-num">90</span>) <span class="tk-keyword">return</span> { text: <span class="tk-string">'危险'</span>, level: <span class="tk-string">'critical'</span> };
+    <span class="tk-keyword">if</span> (percent &gt;= <span class="tk-num">75</span>) <span class="tk-keyword">return</span> { text: <span class="tk-string">'告警'</span>, level: <span class="tk-string">'warning'</span> };
+    <span class="tk-keyword">return</span> { text: <span class="tk-string">'正常'</span>, level: <span class="tk-string">'normal'</span> };
+  };
+
+  <span class="tk-keyword">const</span> status = <span class="tk-func">getStatus</span>();
+
+  <span class="tk-keyword">return</span> (
+    <span class="tk-tag">&lt;div</span> <span class="tk-attr">className</span>=<span class="tk-string">"circuit-card"</span><span class="tk-tag">&gt;</span>
+      <span class="tk-tag">&lt;div&gt;</span>
+        <span class="tk-tag">&lt;strong&gt;</span>{circuit.name}<span class="tk-tag">&lt;/strong&gt;</span>
+        <span class="tk-tag">&lt;span</span> <span class="tk-attr">className</span>={<span class="tk-string">`badge </span>${status.level}<span class="tk-string">`</span>}<span class="tk-tag">&gt;</span>
+          {status.text}
+        <span class="tk-tag">&lt;/span&gt;</span>
+      <span class="tk-tag">&lt;/div&gt;</span>
+      <span class="tk-tag">&lt;p&gt;</span>带宽规格: {circuit.bandwidth}M｜已用: {circuit.used}M<span class="tk-tag">&lt;/p&gt;</span>
+
+      <span class="tk-comment">{/* 复用 UsageBar 组件 */}</span>
+      <span class="tk-tag">&lt;UsageBar</span> <span class="tk-attr">percent</span>={percent} <span class="tk-tag">/&gt;</span>
+      <span class="tk-tag">&lt;p&gt;</span>使用率: {percent.<span class="tk-func">toFixed</span>(<span class="tk-num">1</span>)}%<span class="tk-tag">&lt;/p&gt;</span>
+    <span class="tk-tag">&lt;/div&gt;</span>
+  );
+}
+
+<span class="tk-keyword">export default</span> CircuitCard;
+</code></pre>
+
+  <h3>6.4 顶层：CircuitList 列表容器</h3>
+
+<pre data-lang="JSX" data-file="src/components/CircuitList.jsx"><code><span class="tk-keyword">import</span> CircuitCard <span class="tk-keyword">from</span> <span class="tk-string">'./CircuitCard'</span>;
+
+<span class="tk-comment">// 列表容器：负责遍历，把每条数据传给 CircuitCard</span>
+<span class="tk-keyword">function</span> <span class="tk-func">CircuitList</span>({ circuits, title = <span class="tk-string">'电路列表'</span> }) {
+  <span class="tk-comment">// 空状态</span>
+  <span class="tk-keyword">if</span> (!circuits || circuits.length === <span class="tk-num">0</span>) {
+    <span class="tk-keyword">return</span> <span class="tk-tag">&lt;p&gt;</span>暂无电路数据<span class="tk-tag">&lt;/p&gt;</span>;
+  }
+
+  <span class="tk-keyword">return</span> (
+    <span class="tk-tag">&lt;div&gt;</span>
+      <span class="tk-tag">&lt;h2&gt;</span>{title} (共 {circuits.length} 条)<span class="tk-tag">&lt;/h2&gt;</span>
+      {circuits.<span class="tk-func">map</span>((circuit) =&gt; (
+        <span class="tk-tag">&lt;CircuitCard</span> <span class="tk-attr">key</span>={circuit.id} <span class="tk-attr">circuit</span>={circuit} <span class="tk-tag">/&gt;</span>
+      ))}
+    <span class="tk-tag">&lt;/div&gt;</span>
+  );
+}
+
+<span class="tk-keyword">export default</span> CircuitList;
+</code></pre>
+
+  <h3>6.5 在 App 中使用</h3>
+
+<pre data-lang="JSX" data-file="src/App.jsx"><code><span class="tk-keyword">import</span> CircuitList <span class="tk-keyword">from</span> <span class="tk-string">'./components/CircuitList'</span>;
+
+<span class="tk-keyword">function</span> <span class="tk-func">App</span>() {
+  <span class="tk-comment">// 模拟从 Supabase / DRF 后端获取的数据</span>
+  <span class="tk-keyword">const</span> circuits = [
+    { id: <span class="tk-num">1</span>, name: <span class="tk-string">'BJ-SH-001'</span>, bandwidth: <span class="tk-num">1000</span>, used: <span class="tk-num">450</span> },
+    { id: <span class="tk-num">2</span>, name: <span class="tk-string">'BJ-GZ-002'</span>, bandwidth: <span class="tk-num">2000</span>, used: <span class="tk-num">1620</span> },
+    { id: <span class="tk-num">3</span>, name: <span class="tk-string">'SH-GZ-003'</span>, bandwidth: <span class="tk-num">500</span>, used: <span class="tk-num">478</span> },
+    { id: <span class="tk-num">4</span>, name: <span class="tk-string">'BJ-SZ-004'</span>, bandwidth: <span class="tk-num">1500</span>, used: <span class="tk-num">230</span> },
+  ];
+
+  <span class="tk-keyword">return</span> (
+    <span class="tk-tag">&lt;div&gt;</span>
+      <span class="tk-tag">&lt;h1&gt;</span>带宽运营管理平台<span class="tk-tag">&lt;/h1&gt;</span>
+      <span class="tk-tag">&lt;CircuitList</span> <span class="tk-attr">circuits</span>={circuits} <span class="tk-attr">title</span>=<span class="tk-string">"核心电路监控"</span> <span class="tk-tag">/&gt;</span>
+    <span class="tk-tag">&lt;/div&gt;</span>
+  );
+}
+
+<span class="tk-keyword">export default</span> App;
+</code></pre>
+
+  <h3>6.6 最终效果</h3>
+
+  <div class="preview">
+    <div class="preview-bar">localhost:5173</div>
+    <div class="preview-body">
+      <h1>带宽运营管理平台</h1>
+      <h2>核心电路监控 (共 4 条)</h2>
+
+      <div class="circuit-card">
+        <div><strong>BJ-SH-001</strong><span class="badge normal">正常</span></div>
+        <p>带宽规格: 1000M｜已用: 450M</p>
+        <div class="progress-bar"><div class="progress-fill" style="width: 45%; background: #06d6a0;"></div></div>
+        <p>使用率: 45.0%</p>
+      </div>
+
+      <div class="circuit-card">
+        <div><strong>BJ-GZ-002</strong><span class="badge warning">告警</span></div>
+        <p>带宽规格: 2000M｜已用: 1620M</p>
+        <div class="progress-bar"><div class="progress-fill" style="width: 81%; background: #ffd166;"></div></div>
+        <p>使用率: 81.0%</p>
+      </div>
+
+      <div class="circuit-card">
+        <div><strong>SH-GZ-003</strong><span class="badge critical">危险</span></div>
+        <p>带宽规格: 500M｜已用: 478M</p>
+        <div class="progress-bar"><div class="progress-fill" style="width: 95.6%; background: #ef476f;"></div></div>
+        <p>使用率: 95.6%</p>
+      </div>
+
+      <div class="circuit-card">
+        <div><strong>BJ-SZ-004</strong><span class="badge normal">正常</span></div>
+        <p>带宽规格: 1500M｜已用: 230M</p>
+        <div class="progress-bar"><div class="progress-fill" style="width: 15.3%; background: #06d6a0;"></div></div>
+        <p>使用率: 15.3%</p>
+      </div>
+    </div>
+  </div>
+
+  <h3>6.7 拆分带来了什么？</h3>
+
+  <table>
+    <thead>
+      <tr>
+        <th>能力</th>
+        <th>带来的好处</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>🔁 复用</td>
+        <td><em>UsageBar</em> 还可以用于站点带宽使用率、磁盘空间、内存占用…</td>
+      </tr>
+      <tr>
+        <td>🎯 单一职责</td>
+        <td>每个组件只做一件事：列表只管遍历，卡片只管展示，进度条只管画条</td>
+      </tr>
+      <tr>
+        <td>🧪 易测试</td>
+        <td>给 <em>UsageBar</em> 传不同 percent 就能测试所有颜色变化</td>
+      </tr>
+      <tr>
+        <td>🤝 易协作</td>
+        <td>三个文件，三个人可以并行开发互不干扰</td>
+      </tr>
+      <tr>
+        <td>🔧 易扩展</td>
+        <td>未来要在卡片上加"扩容按钮"，只改 <em>CircuitCard</em>，其他不动</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <!-- ===================== 7. 进阶 Props 技巧 ===================== -->
+  <h2>7. 进阶 Props 技巧</h2>
+
+  <h3>7.1 整体传递 vs 拆开传递</h3>
+
+  <p>
+    传一个对象有两种风格，各有适用场景：
+  </p>
+
+  <div class="compare">
+    <div class="bad">
+      <div class="label">⚠️ 拆开传：参数太多时啰嗦</div>
+<pre><code><span class="tk-tag">&lt;CircuitCard</span>
+  <span class="tk-attr">id</span>={c.id}
+  <span class="tk-attr">name</span>={c.name}
+  <span class="tk-attr">bandwidth</span>={c.bandwidth}
+  <span class="tk-attr">used</span>={c.used}
+  <span class="tk-attr">type</span>={c.type}
+  <span class="tk-attr">region</span>={c.region}
+<span class="tk-tag">/&gt;</span></code></pre>
+    </div>
+    <div class="good">
+      <div class="label">✅ 整体传：一个对象搞定</div>
+<pre><code><span class="tk-tag">&lt;CircuitCard</span> <span class="tk-attr">circuit</span>={c} <span class="tk-tag">/&gt;</span></code></pre>
+    </div>
+  </div>
+
+  <p>
+    <strong>选择标准</strong>：
+  </p>
+  <ul>
+    <li>组件用到的字段 ≤ 3 个 → 拆开传更直观</li>
+    <li>组件用到的字段 ≥ 4 个 → 整体传更清爽</li>
+    <li>组件高度耦合数据结构 → 整体传（如 CircuitCard 必须有完整的 circuit 对象）</li>
+  </ul>
+
+  <h3>7.2 展开运算符 ...</h3>
+
+  <p>
+    用 <em>...</em> 把对象的所有字段一次性展开成 Props：
+  </p>
+
+<pre data-lang="JSX"><code><span class="tk-keyword">const</span> circuit = { name: <span class="tk-string">'BJ-SH-001'</span>, bandwidth: <span class="tk-num">1000</span>, used: <span class="tk-num">650</span> };
+
+<span class="tk-comment">// 等价于 &lt;CircuitCard name={circuit.name} bandwidth={...} used={...} /&gt;</span>
+<span class="tk-tag">&lt;CircuitCard</span> {...circuit} <span class="tk-tag">/&gt;</span>
+</code></pre>
+
+  <div class="callout warn">
+    <div class="callout-icon">⚠️</div>
+    <div class="callout-body">
+      <div class="callout-title">慎用展开</div>
+      <em>...</em> 写起来爽，但<strong>降低了代码可读性</strong>——别人看不出你到底传了什么。建议只在<strong>转发 props</strong>（如包装组件）时使用。
+    </div>
+  </div>
+
+  <h3>7.3 Props 类型校验：PropTypes / TypeScript 简介</h3>
+
+  <p>
+    JavaScript 是动态类型语言。<em>circuit.bandwidth</em> 应该是数字，但实际可能传了字符串"1000"，结果 <em>used / bandwidth</em> 算出错误结果。
+  </p>
+
+  <p>
+    解决办法有两个：
+  </p>
+
+  <h4>方案 A：PropTypes（运行时检查）</h4>
+
+<pre data-lang="JSX"><code><span class="tk-keyword">import</span> PropTypes <span class="tk-keyword">from</span> <span class="tk-string">'prop-types'</span>;
+
+<span class="tk-keyword">function</span> <span class="tk-func">CircuitCard</span>({ circuit }) {
+  <span class="tk-comment">// ... 组件逻辑 ...</span>
+}
+
+<span class="tk-comment">// 声明 props 类型</span>
+CircuitCard.propTypes = {
+  circuit: PropTypes.shape({
+    id: PropTypes.<span class="tk-func">number</span>.isRequired,
+    name: PropTypes.<span class="tk-func">string</span>.isRequired,
+    bandwidth: PropTypes.<span class="tk-func">number</span>.isRequired,
+    used: PropTypes.<span class="tk-func">number</span>.isRequired,
+  }).isRequired,
+};
+
+<span class="tk-keyword">export default</span> CircuitCard;
+</code></pre>
+
+  <h4>方案 B：TypeScript（编译时检查，推荐方向）</h4>
+
+<pre data-lang="TypeScript"><code><span class="tk-comment">// 定义类型</span>
+<span class="tk-keyword">interface</span> Circuit {
+  id: number;
+  name: string;
+  bandwidth: number;
+  used: number;
+}
+
+<span class="tk-keyword">interface</span> CircuitCardProps {
+  circuit: Circuit;
+}
+
+<span class="tk-keyword">function</span> <span class="tk-func">CircuitCard</span>({ circuit }: CircuitCardProps) {
+  <span class="tk-comment">// 编辑器会自动提示 circuit 上有哪些字段</span>
+  <span class="tk-keyword">return</span> <span class="tk-tag">&lt;div&gt;</span>{circuit.name}<span class="tk-tag">&lt;/div&gt;</span>;
+}
+</code></pre>
+
+  <div class="callout tip">
+    <div class="callout-icon">💡</div>
+    <div class="callout-body">
+      <div class="callout-title">学习建议</div>
+      新手阶段先用纯 JS 入门，等熟悉 React 后再引入 TypeScript。后续章节都用纯 JS 讲解。<br>
+      你的 Django DRF 后端将来也可以通过 <em>drf-spectacular</em> 生成 TypeScript 类型定义，前后端类型保持一致。
+    </div>
+  </div>
+
+  <!-- ===================== 8. 完整组件设计原则 ===================== -->
+  <h2>8. 组件设计的 5 条核心原则</h2>
+
+  <div class="flow-card">
+    <div class="flow-card-title">① 单一职责（Single Responsibility）</div>
+    <div class="flow-card-body">一个组件只做一件事。<em>UsageBar</em> 只管画进度条，不管数据从哪来。</div>
+  </div>
+
+  <div class="flow-card">
+    <div class="flow-card-title">② 数据自上而下（Top-Down Data Flow）</div>
+    <div class="flow-card-body">数据从父组件通过 props 传给子组件，子组件不能反向修改 props。</div>
+  </div>
+
+  <div class="flow-card">
+    <div class="flow-card-title">③ 优先无状态（Prefer Stateless）</div>
+    <div class="flow-card-body">能用 props 解决就不要用 state。无状态组件更易复用和测试。</div>
+  </div>
+
+  <div class="flow-card">
+    <div class="flow-card-title">④ 命名清晰（Clear Naming）</div>
+    <div class="flow-card-body"><em>CircuitCard</em>（卡片）、<em>CircuitList</em>（列表）、<em>UsageBar</em>（条）——名字一看就知道这个组件长什么样、做什么。</div>
+  </div>
+
+  <div class="flow-card">
+    <div class="flow-card-title">⑤ 适度抽象（Right-Sized Abstraction）</div>
+    <div class="flow-card-body">不要为了拆而拆。如果一个组件只在一处用、内容也不复杂，没必要单独成文件。</div>
+  </div>
+
+  <!-- ===================== 章节小结 ===================== -->
+  <div class="summary">
+    <h3>📝 本章小结</h3>
+    <p>1. <strong>组件</strong> 是 React 的核心——本质是返回 JSX 的函数，命名首字母大写。</p>
+    <p>2. <strong>函数组件</strong>是现代 React 的主流，类组件已淘汰。</p>
+    <p>3. <strong>Props</strong> 是父组件传给子组件的参数，<strong>只读</strong>，不能修改。</p>
+    <p>4. <strong>解构写法</strong>（<em>{ name, age }</em>）+ <strong>默认值</strong>是 props 接收的最佳实践。</p>
+    <p>5. <strong>children</strong> 是特殊的 prop，承接组件标签内部的内容，是组件复用的利器。</p>
+    <p>6. 拆分组件遵循<strong>单一职责</strong>，把 <em>CircuitList</em> → <em>CircuitCard</em> → <em>UsageBar</em> 三层分离。</p>
+    <p>7. 进阶：<strong>展开运算符 ...</strong>、<strong>PropTypes 类型校验</strong>、<strong>TypeScript</strong> 是后续可选的提升方向。</p>
+  </div>
+
+  <!-- ===================== 底部导航 ===================== -->
+  <div class="footer-nav">
+    <span>← 第 3 章 · JSX 语法详解</span>
+    <span>NEXT → 第 5 章 · State 与事件处理</span>
+  </div>
+
+</div>
+
+</body>
+</html>

@@ -1,0 +1,1736 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>第 6 章 · Hooks 详解</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Noto+Serif+SC:wght@400;600;900&family=Noto+Sans+SC:wght@300;400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0d1117;
+    --bg-soft: #161b22;
+    --bg-card: #1c2128;
+    --border: #30363d;
+    --text: #e6edf3;
+    --text-dim: #8b949e;
+    --accent: #61dafb;
+    --accent-2: #ffd166;
+    --accent-3: #ef476f;
+    --accent-4: #06d6a0;
+    --accent-5: #b08eff;
+    --code-bg: #0a0e14;
+    --serif: 'Noto Serif SC', serif;
+    --sans: 'Noto Sans SC', sans-serif;
+    --mono: 'JetBrains Mono', monospace;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    line-height: 1.8;
+    overflow-x: hidden;
+  }
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(97, 218, 251, 0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(97, 218, 251, 0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+  .container {
+    max-width: 980px;
+    margin: 0 auto;
+    padding: 60px 30px 100px;
+    position: relative;
+    z-index: 1;
+  }
+
+  .hero {
+    padding: 80px 0 60px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 60px;
+  }
+  .chapter-tag {
+    display: inline-block;
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--accent);
+    letter-spacing: 0.3em;
+    margin-bottom: 24px;
+    padding: 6px 14px;
+    border: 1px solid var(--accent);
+    border-radius: 2px;
+  }
+  .hero h1 {
+    font-family: var(--serif);
+    font-weight: 900;
+    font-size: clamp(36px, 6vw, 64px);
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+    margin-bottom: 20px;
+  }
+  .hero h1 .accent {
+    background: linear-gradient(135deg, var(--accent), var(--accent-5));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .hero .subtitle {
+    font-size: 18px;
+    color: var(--text-dim);
+    max-width: 720px;
+  }
+  .meta-bar {
+    display: flex;
+    gap: 30px;
+    margin-top: 40px;
+    flex-wrap: wrap;
+    font-family: var(--mono);
+    font-size: 13px;
+    color: var(--text-dim);
+  }
+  .meta-bar span strong { color: var(--accent-2); }
+
+  h2 {
+    font-family: var(--serif);
+    font-size: 32px;
+    font-weight: 700;
+    margin: 70px 0 24px;
+    padding-bottom: 14px;
+    border-bottom: 2px solid var(--border);
+  }
+  h2::before {
+    content: '§';
+    color: var(--accent);
+    margin-right: 14px;
+    font-weight: 400;
+  }
+  h3 {
+    font-family: var(--serif);
+    font-size: 22px;
+    font-weight: 600;
+    margin: 36px 0 16px;
+    color: var(--accent-2);
+  }
+  h4 {
+    font-size: 17px;
+    font-weight: 600;
+    margin: 24px 0 12px;
+    color: var(--text);
+  }
+  p { margin-bottom: 16px; }
+  strong { color: var(--accent-2); font-weight: 600; }
+  em { color: var(--accent); font-style: normal; font-family: var(--mono); font-size: 0.95em; }
+  ul, ol { margin: 16px 0 16px 24px; }
+  li { margin-bottom: 8px; }
+
+  .term-card {
+    background: var(--bg-soft);
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--accent);
+    border-radius: 6px;
+    padding: 20px 24px;
+    margin: 24px 0;
+  }
+  .term-card .term-title {
+    font-family: var(--mono);
+    font-size: 14px;
+    color: var(--accent);
+    margin-bottom: 8px;
+    font-weight: 700;
+  }
+  .term-card .term-name {
+    font-family: var(--serif);
+    font-size: 20px;
+    font-weight: 700;
+    margin-bottom: 10px;
+  }
+  .term-card .term-name .en {
+    font-family: var(--mono);
+    font-size: 14px;
+    color: var(--text-dim);
+    margin-left: 10px;
+    font-weight: 400;
+  }
+
+  pre {
+    background: var(--code-bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 20px 24px;
+    overflow-x: auto;
+    margin: 20px 0;
+    font-family: var(--mono);
+    font-size: 14px;
+    line-height: 1.7;
+    position: relative;
+  }
+  pre::before {
+    content: attr(data-lang);
+    position: absolute;
+    top: 8px;
+    right: 14px;
+    font-size: 11px;
+    color: var(--text-dim);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+  pre[data-file]::after {
+    content: attr(data-file);
+    position: absolute;
+    top: 8px;
+    left: 14px;
+    font-size: 11px;
+    color: var(--accent-4);
+    letter-spacing: 0.05em;
+    font-family: var(--mono);
+  }
+  pre[data-file] { padding-top: 32px; }
+  code {
+    font-family: var(--mono);
+    font-size: 0.92em;
+    color: var(--accent);
+    background: rgba(97, 218, 251, 0.1);
+    padding: 2px 6px;
+    border-radius: 3px;
+  }
+  pre code {
+    background: none;
+    padding: 0;
+    color: var(--text);
+    font-size: 14px;
+  }
+
+  .tk-comment { color: #6a737d; font-style: italic; }
+  .tk-keyword { color: #ff7b72; }
+  .tk-string  { color: #a5d6ff; }
+  .tk-func    { color: #d2a8ff; }
+  .tk-tag     { color: #7ee787; }
+  .tk-attr    { color: #79c0ff; }
+  .tk-punct   { color: #c9d1d9; }
+  .tk-num     { color: #79c0ff; }
+  .tk-hl      { background: rgba(255,209,102,0.18); padding: 1px 4px; border-radius: 3px; }
+
+  .compare {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin: 24px 0;
+  }
+  .compare > div {
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    overflow: hidden;
+  }
+  .compare .bad { border-color: var(--accent-3); }
+  .compare .good { border-color: var(--accent-4); }
+  .compare .label {
+    padding: 10px 16px;
+    font-family: var(--mono);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+  }
+  .compare .bad .label {
+    background: rgba(239,71,111,0.15);
+    color: var(--accent-3);
+  }
+  .compare .good .label {
+    background: rgba(6,214,160,0.15);
+    color: var(--accent-4);
+  }
+  .compare pre {
+    margin: 0;
+    border: none;
+    border-radius: 0;
+    background: var(--code-bg);
+  }
+  .compare pre::before, .compare pre::after { display: none; }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 24px 0;
+    background: var(--bg-soft);
+    border-radius: 8px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+  }
+  th, td {
+    padding: 14px 20px;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+    font-size: 14px;
+  }
+  th {
+    background: var(--bg-card);
+    color: var(--accent-2);
+    font-family: var(--mono);
+    font-size: 13px;
+    letter-spacing: 0.05em;
+  }
+  tr:last-child td { border-bottom: none; }
+  td:first-child {
+    color: var(--accent);
+    font-family: var(--mono);
+    font-size: 13px;
+  }
+
+  .callout {
+    padding: 18px 24px;
+    border-radius: 8px;
+    margin: 24px 0;
+    display: flex;
+    gap: 16px;
+    align-items: flex-start;
+  }
+  .callout-icon { font-size: 24px; flex-shrink: 0; line-height: 1; }
+  .callout-body { flex: 1; }
+  .callout-title { font-weight: 700; margin-bottom: 6px; }
+  .callout.info {
+    background: rgba(97, 218, 251, 0.08);
+    border-left: 4px solid var(--accent);
+  }
+  .callout.info .callout-title { color: var(--accent); }
+  .callout.warn {
+    background: rgba(239, 71, 111, 0.08);
+    border-left: 4px solid var(--accent-3);
+  }
+  .callout.warn .callout-title { color: var(--accent-3); }
+  .callout.tip {
+    background: rgba(6, 214, 160, 0.08);
+    border-left: 4px solid var(--accent-4);
+  }
+  .callout.tip .callout-title { color: var(--accent-4); }
+  .callout.proj {
+    background: rgba(176, 142, 255, 0.08);
+    border-left: 4px solid var(--accent-5);
+  }
+  .callout.proj .callout-title { color: var(--accent-5); }
+
+  .figure {
+    background: var(--bg-soft);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 30px 20px 20px;
+    margin: 30px 0;
+    text-align: center;
+  }
+  .figure svg { max-width: 100%; height: auto; }
+  .figure-caption {
+    margin-top: 16px;
+    font-size: 13px;
+    color: var(--text-dim);
+    font-style: italic;
+  }
+  .figure-caption strong { color: var(--accent); font-style: normal; }
+
+  /* Hook 卡片 - 全景图 */
+  .hooks-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 16px;
+    margin: 30px 0;
+  }
+  .hook-card {
+    background: var(--bg-soft);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 18px 20px;
+    transition: all 0.3s;
+  }
+  .hook-card:hover {
+    border-color: var(--accent);
+    transform: translateY(-2px);
+  }
+  .hook-card .hook-name {
+    font-family: var(--mono);
+    color: var(--accent);
+    font-size: 15px;
+    font-weight: 700;
+    margin-bottom: 6px;
+  }
+  .hook-card .hook-tier {
+    display: inline-block;
+    font-size: 10px;
+    padding: 2px 8px;
+    border-radius: 10px;
+    margin-bottom: 8px;
+    font-family: var(--mono);
+    letter-spacing: 0.05em;
+  }
+  .hook-card .hook-tier.core {
+    background: rgba(239, 71, 111, 0.15);
+    color: var(--accent-3);
+  }
+  .hook-card .hook-tier.common {
+    background: rgba(255, 209, 102, 0.15);
+    color: var(--accent-2);
+  }
+  .hook-card .hook-tier.advanced {
+    background: rgba(176, 142, 255, 0.15);
+    color: var(--accent-5);
+  }
+  .hook-card .hook-desc {
+    font-size: 13px;
+    color: var(--text-dim);
+    line-height: 1.6;
+  }
+
+  /* 实时预览 */
+  .preview {
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    margin: 16px 0;
+    overflow: hidden;
+  }
+  .preview-bar {
+    background: #f0f0f0;
+    padding: 8px 14px;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: #666;
+    border-bottom: 1px solid #ddd;
+  }
+  .preview-bar::before { content: '🌐 '; }
+  .preview-body {
+    padding: 24px;
+    color: #222;
+    font-family: var(--sans);
+  }
+  .preview-body h1, .preview-body h2, .preview-body h3, .preview-body h4 {
+    color: #222;
+    margin: 0 0 12px 0;
+    border: none;
+    padding: 0;
+    font-family: var(--sans);
+  }
+  .preview-body h1::before, .preview-body h2::before { content: ''; margin: 0; }
+  .preview-body p { color: #444; margin: 6px 0; }
+  .preview-body button {
+    padding: 8px 16px;
+    background: #61dafb;
+    color: #000;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 14px;
+    margin: 4px 4px 4px 0;
+    font-family: var(--sans);
+  }
+  .preview-body input {
+    padding: 8px 12px;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+    font-size: 14px;
+    margin: 4px 0;
+    font-family: var(--sans);
+  }
+  .preview-body .circuit-card {
+    border: 1px solid #ddd;
+    border-radius: 6px;
+    padding: 14px;
+    margin: 10px 0;
+    background: #fafafa;
+  }
+  .preview-body .badge {
+    display: inline-block;
+    padding: 2px 10px;
+    border-radius: 12px;
+    font-size: 12px;
+    font-weight: 600;
+    margin-left: 8px;
+  }
+  .preview-body .badge.normal { background: #d4f5e2; color: #06713c; }
+  .preview-body .badge.warning { background: #fff4cc; color: #8a6500; }
+  .preview-body .badge.critical { background: #fcd5dd; color: #b8002b; }
+  .preview-body .progress-bar {
+    height: 8px;
+    background: #eee;
+    border-radius: 4px;
+    overflow: hidden;
+    margin: 8px 0;
+  }
+  .preview-body .progress-fill { height: 100%; }
+  .preview-body strong { color: #222; }
+  .preview-body .loading {
+    text-align: center;
+    padding: 40px 0;
+    color: #888;
+  }
+  .preview-body .error-msg {
+    background: #fee;
+    color: #c00;
+    padding: 12px;
+    border-radius: 4px;
+    border-left: 4px solid #c00;
+  }
+
+  .timeline {
+    margin: 30px 0;
+    padding-left: 30px;
+    border-left: 2px solid var(--border);
+  }
+  .timeline-item {
+    margin-bottom: 24px;
+    position: relative;
+  }
+  .timeline-item::before {
+    content: '';
+    position: absolute;
+    left: -38px;
+    top: 6px;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 0 4px var(--bg);
+  }
+  .timeline-item h5 {
+    font-family: var(--mono);
+    color: var(--accent);
+    font-size: 13px;
+    margin-bottom: 6px;
+    font-weight: 700;
+  }
+  .timeline-item p {
+    color: var(--text-dim);
+    font-size: 14px;
+    margin: 0;
+  }
+
+  .summary {
+    background: linear-gradient(135deg, rgba(97, 218, 251, 0.08), rgba(176, 142, 255, 0.08));
+    border: 1px solid var(--accent);
+    border-radius: 12px;
+    padding: 30px 32px;
+    margin: 50px 0 30px;
+  }
+  .summary h3 {
+    color: var(--accent);
+    margin-top: 0;
+    font-family: var(--serif);
+  }
+
+  .footer-nav {
+    margin-top: 60px;
+    padding-top: 30px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    color: var(--text-dim);
+    font-family: var(--mono);
+    font-size: 13px;
+  }
+
+  /* TOC */
+  .toc {
+    background: var(--bg-soft);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 20px 28px;
+    margin: 30px 0;
+  }
+  .toc h4 {
+    font-family: var(--mono);
+    color: var(--accent);
+    font-size: 12px;
+    letter-spacing: 0.2em;
+    margin-bottom: 12px;
+  }
+  .toc ol {
+    margin: 0 0 0 20px;
+    column-count: 2;
+    column-gap: 30px;
+  }
+  .toc ol li {
+    color: var(--text-dim);
+    font-size: 14px;
+    margin-bottom: 6px;
+    break-inside: avoid;
+  }
+
+  ::-webkit-scrollbar { width: 10px; height: 10px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 5px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--accent); }
+
+  @media (max-width: 720px) {
+    .container { padding: 40px 18px 80px; }
+    .compare { grid-template-columns: 1fr; }
+    .hooks-grid { grid-template-columns: 1fr; }
+    .toc ol { column-count: 1; }
+    .meta-bar { gap: 16px; font-size: 12px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+
+  <!-- ===================== HERO ===================== -->
+  <section class="hero">
+    <span class="chapter-tag">CHAPTER · 06</span>
+    <h1>Hooks <span class="accent">详解</span></h1>
+    <p class="subtitle">
+      Hooks 是现代 React 的核心。本章带你掌握 6 个最常用的 Hook，并实战用 useEffect 对接 Django DRF 后端，让前端真正活起来。
+    </p>
+    <div class="meta-bar">
+      <span>📖 阅读时长：<strong>约 60 分钟</strong></span>
+      <span>🎯 难度：<strong>⭐⭐⭐</strong></span>
+      <span>🏗 实战：<strong>对接 DRF 拉取电路数据</strong></span>
+    </div>
+  </section>
+
+  <!-- 目录 -->
+  <div class="toc">
+    <h4>📋 本章导航</h4>
+    <ol>
+      <li>Hooks 全景图</li>
+      <li>Hooks 的两条铁律</li>
+      <li>useEffect：副作用与生命周期</li>
+      <li>useEffect 的 3 种模式</li>
+      <li>useRef：DOM 引用与持久化变量</li>
+      <li>useMemo：缓存计算结果</li>
+      <li>useCallback：缓存函数</li>
+      <li>useContext：跨层级传值</li>
+      <li>自定义 Hook：抽取复用逻辑</li>
+      <li>实战：对接 Django DRF 后端</li>
+    </ol>
+  </div>
+
+  <!-- ===================== 1. Hooks 全景图 ===================== -->
+  <h2>1. Hooks 全景图</h2>
+
+  <p>
+    上一章我们学了 <em>useState</em>，它只是 Hook 家族中最有名的一个。React 内置了 10+ 个 Hook，按使用频率分为三档：
+  </p>
+
+  <div class="hooks-grid">
+    <div class="hook-card">
+      <div class="hook-name">useState</div>
+      <span class="hook-tier core">核心</span>
+      <div class="hook-desc">声明组件内部状态，触发重新渲染</div>
+    </div>
+    <div class="hook-card">
+      <div class="hook-name">useEffect</div>
+      <span class="hook-tier core">核心</span>
+      <div class="hook-desc">处理副作用（请求、订阅、定时器）</div>
+    </div>
+    <div class="hook-card">
+      <div class="hook-name">useRef</div>
+      <span class="hook-tier core">核心</span>
+      <div class="hook-desc">引用 DOM 节点 + 持久化数据但不触发渲染</div>
+    </div>
+    <div class="hook-card">
+      <div class="hook-name">useMemo</div>
+      <span class="hook-tier common">常用</span>
+      <div class="hook-desc">缓存计算结果，性能优化</div>
+    </div>
+    <div class="hook-card">
+      <div class="hook-name">useCallback</div>
+      <span class="hook-tier common">常用</span>
+      <div class="hook-desc">缓存函数引用，性能优化</div>
+    </div>
+    <div class="hook-card">
+      <div class="hook-name">useContext</div>
+      <span class="hook-tier common">常用</span>
+      <div class="hook-desc">跨多层组件共享数据（主题、用户信息）</div>
+    </div>
+    <div class="hook-card">
+      <div class="hook-name">useReducer</div>
+      <span class="hook-tier advanced">进阶</span>
+      <div class="hook-desc">复杂 state 逻辑的"轻量 Redux"</div>
+    </div>
+    <div class="hook-card">
+      <div class="hook-name">useLayoutEffect</div>
+      <span class="hook-tier advanced">进阶</span>
+      <div class="hook-desc">同步执行的 useEffect（DOM 测量）</div>
+    </div>
+    <div class="hook-card">
+      <div class="hook-name">useImperativeHandle</div>
+      <span class="hook-tier advanced">进阶</span>
+      <div class="hook-desc">向父组件暴露子组件的方法</div>
+    </div>
+    <div class="hook-card">
+      <div class="hook-name">use (React 19+)</div>
+      <span class="hook-tier advanced">进阶</span>
+      <div class="hook-desc">在条件中读取 Promise / Context</div>
+    </div>
+  </div>
+
+  <p>
+    本章只详讲<strong>红色（核心）+ 黄色（常用）</strong>共 6 个，这覆盖了实际项目 95% 的场景。紫色 Hook 等遇到具体需求再学即可。
+  </p>
+
+  <!-- ===================== 2. Hooks 铁律 ===================== -->
+  <h2>2. Hooks 的两条铁律</h2>
+
+  <p>
+    所有 Hook 都必须遵守以下两条规则。违反会立即报错，是 React 的硬性要求。
+  </p>
+
+  <h3>铁律 ①：只在<strong>函数顶层</strong>调用</h3>
+
+  <div class="compare">
+    <div class="bad">
+      <div class="label">❌ 错误：在条件/循环里调用</div>
+<pre><code><span class="tk-keyword">function</span> <span class="tk-func">App</span>({ user }) {
+  <span class="tk-keyword">if</span> (user) {
+    <span class="tk-comment">// ❌ 不能放在 if 里</span>
+    <span class="tk-keyword">const</span> [name, setName] = <span class="tk-func">useState</span>(<span class="tk-string">''</span>);
+  }
+
+  <span class="tk-keyword">for</span> (<span class="tk-keyword">let</span> i = <span class="tk-num">0</span>; i &lt; <span class="tk-num">3</span>; i++) {
+    <span class="tk-comment">// ❌ 不能放在循环里</span>
+    <span class="tk-func">useEffect</span>(() =&gt; {});
+  }
+}</code></pre>
+    </div>
+    <div class="good">
+      <div class="label">✅ 正确：始终在函数顶层</div>
+<pre><code><span class="tk-keyword">function</span> <span class="tk-func">App</span>({ user }) {
+  <span class="tk-comment">// ✅ 顶层无条件调用</span>
+  <span class="tk-keyword">const</span> [name, setName] = <span class="tk-func">useState</span>(<span class="tk-string">''</span>);
+  <span class="tk-func">useEffect</span>(() =&gt; {});
+
+  <span class="tk-comment">// 条件判断写在 Hook 之后</span>
+  <span class="tk-keyword">if</span> (!user) <span class="tk-keyword">return</span> <span class="tk-keyword">null</span>;
+
+  <span class="tk-keyword">return</span> <span class="tk-tag">&lt;div&gt;</span>{name}<span class="tk-tag">&lt;/div&gt;</span>;
+}</code></pre>
+    </div>
+  </div>
+
+  <div class="callout info">
+    <div class="callout-icon">💡</div>
+    <div class="callout-body">
+      <div class="callout-title">为什么？</div>
+      React 通过<strong>调用顺序</strong>识别每个 Hook 对应的状态。如果 if/for 让某次调用顺序变化，React 就会"对错号"——把 useState 的值认成 useEffect 的回调，引发灾难性 bug。
+    </div>
+  </div>
+
+  <h3>铁律 ②：只能在<strong>函数组件或自定义 Hook</strong> 中调用</h3>
+
+<pre data-lang="JSX"><code><span class="tk-comment">// ✅ 函数组件里</span>
+<span class="tk-keyword">function</span> <span class="tk-func">App</span>() {
+  <span class="tk-keyword">const</span> [n, setN] = <span class="tk-func">useState</span>(<span class="tk-num">0</span>);
+}
+
+<span class="tk-comment">// ✅ 自定义 Hook 里（必须以 use 开头）</span>
+<span class="tk-keyword">function</span> <span class="tk-func">useCounter</span>() {
+  <span class="tk-keyword">const</span> [n, setN] = <span class="tk-func">useState</span>(<span class="tk-num">0</span>);
+  <span class="tk-keyword">return</span> [n, setN];
+}
+
+<span class="tk-comment">// ❌ 普通函数里</span>
+<span class="tk-keyword">function</span> <span class="tk-func">myHelper</span>() {
+  <span class="tk-keyword">const</span> [n, setN] = <span class="tk-func">useState</span>(<span class="tk-num">0</span>);  <span class="tk-comment">// 报错</span>
+}
+
+<span class="tk-comment">// ❌ 类组件里</span>
+<span class="tk-keyword">class</span> App <span class="tk-keyword">extends</span> Component {
+  <span class="tk-func">render</span>() {
+    <span class="tk-keyword">const</span> [n, setN] = <span class="tk-func">useState</span>(<span class="tk-num">0</span>);  <span class="tk-comment">// 报错</span>
+  }
+}
+</code></pre>
+
+  <div class="callout tip">
+    <div class="callout-icon">🛠</div>
+    <div class="callout-body">
+      <div class="callout-title">ESLint 自动检查</div>
+      Vite 项目默认装了 <em>eslint-plugin-react-hooks</em>，违反这两条铁律时编辑器会立即标红。<strong>不要忽略这些警告</strong>。
+    </div>
+  </div>
+
+  <!-- ===================== 3. useEffect ===================== -->
+  <h2>3. useEffect：副作用与生命周期</h2>
+
+  <p>
+    <em>useEffect</em> 是除 <em>useState</em> 外最重要的 Hook，几乎每个组件都会用到。
+  </p>
+
+  <div class="term-card">
+    <div class="term-title">📘 专业术语</div>
+    <div class="term-name">副作用<span class="en">Side Effect</span></div>
+    <p>
+      "副作用"指组件渲染过程<strong>之外</strong>对外部世界的影响——比如：<br>
+      • 发送 HTTP 请求（调用 Django DRF API）<br>
+      • 操作 DOM（手动修改 document.title）<br>
+      • 设置定时器（setInterval、setTimeout）<br>
+      • 订阅事件（WebSocket、addEventListener）<br><br>
+      组件函数本身只能"返回 JSX"，做不了这些。<em>useEffect</em> 就是放这些代码的地方。
+    </p>
+  </div>
+
+  <h3>3.1 useEffect 的语法</h3>
+
+<pre data-lang="JSX"><code><span class="tk-keyword">import</span> { useEffect } <span class="tk-keyword">from</span> <span class="tk-string">'react'</span>;
+
+<span class="tk-func">useEffect</span>(
+  () =&gt; {
+    <span class="tk-comment">// 这里写副作用代码</span>
+    <span class="tk-func">console.log</span>(<span class="tk-string">'组件渲染完成'</span>);
+
+    <span class="tk-comment">// 可选：返回一个函数，叫"清理函数"</span>
+    <span class="tk-keyword">return</span> () =&gt; {
+      <span class="tk-func">console.log</span>(<span class="tk-string">'组件即将卸载或重新执行 effect'</span>);
+    };
+  },
+  [dep1, dep2]  <span class="tk-comment">// 依赖数组：决定 effect 何时重新执行</span>
+);
+</code></pre>
+
+  <h3>3.2 依赖数组的三种形态</h3>
+
+  <div class="figure">
+    <svg viewBox="0 0 800 320" xmlns="http://www.w3.org/2000/svg">
+      <text x="400" y="28" text-anchor="middle" fill="#e6edf3" font-family="Noto Serif SC" font-size="17" font-weight="700">useEffect 依赖数组的 3 种形态</text>
+
+      <!-- 形态 1: 不传 -->
+      <rect x="40" y="60" width="240" height="220" rx="10" fill="rgba(239,71,111,0.05)" stroke="#ef476f" stroke-width="2"/>
+      <text x="160" y="85" text-anchor="middle" fill="#ef476f" font-family="JetBrains Mono" font-size="11" font-weight="700">① 不传依赖数组</text>
+      <text x="160" y="115" text-anchor="middle" fill="#7ee787" font-family="JetBrains Mono" font-size="12">useEffect(() =&gt; {...})</text>
+
+      <rect x="60" y="135" width="200" height="36" rx="4" fill="#1c2128" stroke="#30363d"/>
+      <text x="160" y="158" text-anchor="middle" fill="#e6edf3" font-family="Noto Sans SC" font-size="12">每次渲染后都执行</text>
+
+      <text x="160" y="200" text-anchor="middle" fill="#ef476f" font-family="Noto Sans SC" font-size="11" font-weight="700">⚠️ 几乎不用</text>
+      <text x="160" y="222" text-anchor="middle" fill="#8b949e" font-family="Noto Sans SC" font-size="11">容易死循环</text>
+      <text x="160" y="242" text-anchor="middle" fill="#8b949e" font-family="Noto Sans SC" font-size="11">性能差</text>
+      <text x="160" y="262" text-anchor="middle" fill="#8b949e" font-family="Noto Sans SC" font-size="11">慎用</text>
+
+      <!-- 形态 2: 空数组 -->
+      <rect x="290" y="60" width="240" height="220" rx="10" fill="rgba(255,209,102,0.05)" stroke="#ffd166" stroke-width="2"/>
+      <text x="410" y="85" text-anchor="middle" fill="#ffd166" font-family="JetBrains Mono" font-size="11" font-weight="700">② 空数组 []</text>
+      <text x="410" y="115" text-anchor="middle" fill="#7ee787" font-family="JetBrains Mono" font-size="12">useEffect(() =&gt; {...}, [])</text>
+
+      <rect x="310" y="135" width="200" height="36" rx="4" fill="#1c2128" stroke="#30363d"/>
+      <text x="410" y="158" text-anchor="middle" fill="#e6edf3" font-family="Noto Sans SC" font-size="12">只在挂载时执行一次</text>
+
+      <text x="410" y="200" text-anchor="middle" fill="#ffd166" font-family="Noto Sans SC" font-size="11" font-weight="700">📡 初始化场景</text>
+      <text x="410" y="222" text-anchor="middle" fill="#8b949e" font-family="Noto Sans SC" font-size="11">首次拉取数据</text>
+      <text x="410" y="242" text-anchor="middle" fill="#8b949e" font-family="Noto Sans SC" font-size="11">设置定时器</text>
+      <text x="410" y="262" text-anchor="middle" fill="#8b949e" font-family="Noto Sans SC" font-size="11">订阅事件</text>
+
+      <!-- 形态 3: 有依赖 -->
+      <rect x="540" y="60" width="240" height="220" rx="10" fill="rgba(6,214,160,0.05)" stroke="#06d6a0" stroke-width="2"/>
+      <text x="660" y="85" text-anchor="middle" fill="#06d6a0" font-family="JetBrains Mono" font-size="11" font-weight="700">③ 有依赖 [a, b]</text>
+      <text x="660" y="115" text-anchor="middle" fill="#7ee787" font-family="JetBrains Mono" font-size="11">useEffect(() =&gt; {...}, [id])</text>
+
+      <rect x="560" y="135" width="200" height="36" rx="4" fill="#1c2128" stroke="#30363d"/>
+      <text x="660" y="158" text-anchor="middle" fill="#e6edf3" font-family="Noto Sans SC" font-size="12">依赖变化时执行</text>
+
+      <text x="660" y="200" text-anchor="middle" fill="#06d6a0" font-family="Noto Sans SC" font-size="11" font-weight="700">🎯 最常用</text>
+      <text x="660" y="222" text-anchor="middle" fill="#8b949e" font-family="Noto Sans SC" font-size="11">id 变化重新拉取</text>
+      <text x="660" y="242" text-anchor="middle" fill="#8b949e" font-family="Noto Sans SC" font-size="11">参数变化触发更新</text>
+      <text x="660" y="262" text-anchor="middle" fill="#8b949e" font-family="Noto Sans SC" font-size="11">智能精准触发</text>
+    </svg>
+    <div class="figure-caption">图 6-1 · <strong>依赖数组的 3 种形态</strong>：决定 effect 的执行时机</div>
+  </div>
+
+  <h4>形态 ①：不传依赖数组（每次渲染都执行）</h4>
+
+<pre data-lang="JSX"><code><span class="tk-func">useEffect</span>(() =&gt; {
+  <span class="tk-func">console.log</span>(<span class="tk-string">'每次渲染后都执行'</span>);
+});  <span class="tk-comment">// ⚠️ 没有第二个参数</span>
+</code></pre>
+
+  <h4>形态 ②：空数组 <em>[]</em>（只执行一次）</h4>
+
+<pre data-lang="JSX"><code><span class="tk-func">useEffect</span>(() =&gt; {
+  <span class="tk-comment">// 组件首次挂载（mount）时执行一次，相当于"初始化"</span>
+  <span class="tk-func">console.log</span>(<span class="tk-string">'组件加载好了，可以请求数据了'</span>);
+}, []);
+</code></pre>
+
+  <h4>形态 ③：有依赖（依赖变化时执行）</h4>
+
+<pre data-lang="JSX"><code><span class="tk-keyword">function</span> <span class="tk-func">CircuitDetail</span>({ circuitId }) {
+  <span class="tk-keyword">const</span> [data, setData] = <span class="tk-func">useState</span>(<span class="tk-keyword">null</span>);
+
+  <span class="tk-func">useEffect</span>(() =&gt; {
+    <span class="tk-comment">// 当 circuitId 变化时，重新拉取数据</span>
+    <span class="tk-func">console.log</span>(<span class="tk-string">'拉取电路:'</span>, circuitId);
+    <span class="tk-comment">// fetch(`/api/circuits/${circuitId}/`)</span>
+  }, <span class="tk-hl">[circuitId]</span>);  <span class="tk-comment">// 只要 circuitId 变化就重新执行</span>
+}
+</code></pre>
+
+  <!-- ===================== 4. useEffect 三种模式 ===================== -->
+  <h2>4. useEffect 的 3 种典型模式</h2>
+
+  <h3>4.1 模式①：组件挂载时拉取数据</h3>
+
+  <p>
+    最经典场景——组件出现时去后端拉数据。这正是你的带宽平台首页的需求：
+  </p>
+
+<pre data-lang="JSX" data-file="src/components/CircuitListPage.jsx"><code><span class="tk-keyword">import</span> { useState, useEffect } <span class="tk-keyword">from</span> <span class="tk-string">'react'</span>;
+
+<span class="tk-keyword">function</span> <span class="tk-func">CircuitListPage</span>() {
+  <span class="tk-keyword">const</span> [circuits, setCircuits] = <span class="tk-func">useState</span>([]);
+  <span class="tk-keyword">const</span> [loading, setLoading] = <span class="tk-func">useState</span>(<span class="tk-keyword">true</span>);
+
+  <span class="tk-func">useEffect</span>(() =&gt; {
+    <span class="tk-comment">// async 函数不能直接作为 effect 的回调</span>
+    <span class="tk-comment">// 在内部定义 + 立即调用</span>
+    <span class="tk-keyword">const</span> <span class="tk-func">fetchData</span> = <span class="tk-keyword">async</span> () =&gt; {
+      <span class="tk-keyword">const</span> res = <span class="tk-keyword">await</span> <span class="tk-func">fetch</span>(<span class="tk-string">'/api/circuits/'</span>);
+      <span class="tk-keyword">const</span> data = <span class="tk-keyword">await</span> res.<span class="tk-func">json</span>();
+      <span class="tk-func">setCircuits</span>(data);
+      <span class="tk-func">setLoading</span>(<span class="tk-keyword">false</span>);
+    };
+
+    <span class="tk-func">fetchData</span>();
+  }, []);  <span class="tk-comment">// 空数组：只在挂载时拉一次</span>
+
+  <span class="tk-keyword">if</span> (loading) <span class="tk-keyword">return</span> <span class="tk-tag">&lt;p&gt;</span>加载中...<span class="tk-tag">&lt;/p&gt;</span>;
+  <span class="tk-keyword">return</span> <span class="tk-tag">&lt;div&gt;</span>共 {circuits.length} 条电路<span class="tk-tag">&lt;/div&gt;</span>;
+}
+</code></pre>
+
+  <div class="callout warn">
+    <div class="callout-icon">⚠️</div>
+    <div class="callout-body">
+      <div class="callout-title">为什么 effect 不能直接是 async？</div>
+      <em>useEffect</em> 期望回调返回"清理函数"或 undefined。而 <em>async</em> 函数总是返回 Promise，会被 React 误解。<br>
+      <strong>解决</strong>：在 effect 内部定义 async 函数，再立即调用它（如上面的写法）。
+    </div>
+  </div>
+
+  <h3>4.2 模式②：依赖变化时重新执行</h3>
+
+  <p>
+    场景：用户点击不同的电路 ID，详情页要重新加载对应数据。
+  </p>
+
+<pre data-lang="JSX" data-file="src/components/CircuitDetail.jsx"><code><span class="tk-keyword">function</span> <span class="tk-func">CircuitDetail</span>({ circuitId }) {
+  <span class="tk-keyword">const</span> [circuit, setCircuit] = <span class="tk-func">useState</span>(<span class="tk-keyword">null</span>);
+
+  <span class="tk-func">useEffect</span>(() =&gt; {
+    <span class="tk-keyword">const</span> <span class="tk-func">loadData</span> = <span class="tk-keyword">async</span> () =&gt; {
+      <span class="tk-keyword">const</span> res = <span class="tk-keyword">await</span> <span class="tk-func">fetch</span>(<span class="tk-string">`/api/circuits/</span>${circuitId}<span class="tk-string">/`</span>);
+      <span class="tk-keyword">const</span> data = <span class="tk-keyword">await</span> res.<span class="tk-func">json</span>();
+      <span class="tk-func">setCircuit</span>(data);
+    };
+    <span class="tk-func">loadData</span>();
+  }, [circuitId]);  <span class="tk-comment">// circuitId 变化就重新加载</span>
+
+  <span class="tk-keyword">if</span> (!circuit) <span class="tk-keyword">return</span> <span class="tk-tag">&lt;p&gt;</span>加载中...<span class="tk-tag">&lt;/p&gt;</span>;
+  <span class="tk-keyword">return</span> <span class="tk-tag">&lt;h2&gt;</span>{circuit.name}<span class="tk-tag">&lt;/h2&gt;</span>;
+}
+</code></pre>
+
+  <h3>4.3 模式③：清理函数（订阅、定时器）</h3>
+
+  <p>
+    当 effect 创建了定时器、订阅、WebSocket 这类<strong>长期运行</strong>的资源，必须在组件卸载或 effect 重新执行时清理掉，否则会造成内存泄漏。
+  </p>
+
+<pre data-lang="JSX" data-file="src/components/RealtimeMonitor.jsx"><code><span class="tk-keyword">function</span> <span class="tk-func">RealtimeMonitor</span>() {
+  <span class="tk-keyword">const</span> [traffic, setTraffic] = <span class="tk-func">useState</span>(<span class="tk-num">0</span>);
+
+  <span class="tk-func">useEffect</span>(() =&gt; {
+    <span class="tk-comment">// 每 5 秒拉取一次最新流量</span>
+    <span class="tk-keyword">const</span> timer = <span class="tk-func">setInterval</span>(() =&gt; {
+      <span class="tk-func">fetch</span>(<span class="tk-string">'/api/traffic/current/'</span>)
+        .<span class="tk-func">then</span>(r =&gt; r.<span class="tk-func">json</span>())
+        .<span class="tk-func">then</span>(d =&gt; <span class="tk-func">setTraffic</span>(d.value));
+    }, <span class="tk-num">5000</span>);
+
+    <span class="tk-comment">// 🔑 返回清理函数</span>
+    <span class="tk-keyword">return</span> () =&gt; {
+      <span class="tk-func">clearInterval</span>(timer);
+      <span class="tk-func">console.log</span>(<span class="tk-string">'定时器已清理'</span>);
+    };
+  }, []);
+
+  <span class="tk-keyword">return</span> <span class="tk-tag">&lt;div&gt;</span>当前流量: {traffic} Mbps<span class="tk-tag">&lt;/div&gt;</span>;
+}
+</code></pre>
+
+  <h3>4.4 useEffect 的执行时机</h3>
+
+  <div class="timeline">
+    <div class="timeline-item">
+      <h5>① 组件首次挂载</h5>
+      <p>函数组件执行 → 生成 JSX → 渲染到 DOM → <strong>执行 effect 回调</strong></p>
+    </div>
+    <div class="timeline-item">
+      <h5>② 依赖变化导致重新渲染</h5>
+      <p>新一次渲染 → 渲染到 DOM → <strong>先执行清理函数</strong> → 再执行新的 effect 回调</p>
+    </div>
+    <div class="timeline-item">
+      <h5>③ 依赖未变化的重新渲染</h5>
+      <p>新一次渲染 → 渲染到 DOM → <strong>什么都不做</strong>（effect 跳过）</p>
+    </div>
+    <div class="timeline-item">
+      <h5>④ 组件卸载</h5>
+      <p>组件从 DOM 移除前 → <strong>最后一次执行清理函数</strong></p>
+    </div>
+  </div>
+
+  <!-- ===================== 5. useRef ===================== -->
+  <h2>5. useRef：DOM 引用与持久化变量</h2>
+
+  <p>
+    <em>useRef</em> 有两个看似不相关，实际是同一机制的用途。
+  </p>
+
+  <div class="term-card">
+    <div class="term-title">📘 专业术语</div>
+    <div class="term-name">useRef<span class="en">引用 / Reference</span></div>
+    <p>
+      <em>useRef(initialValue)</em> 返回一个对象 <em>{ current: initialValue }</em>。<br><br>
+      这个对象有两大特点：<br>
+      ① <strong>跨渲染保持不变</strong>：组件重新渲染时，ref 对象本身永远是同一个<br>
+      ② <strong>修改 .current 不触发渲染</strong>：和 state 不同，改 ref 不会让组件重新执行
+    </p>
+  </div>
+
+  <h3>5.1 用途①：访问 DOM 元素</h3>
+
+  <p>
+    场景：搜索框打开后<strong>自动聚焦</strong>，提升用户体验。
+  </p>
+
+<pre data-lang="JSX"><code><span class="tk-keyword">import</span> { useRef, useEffect } <span class="tk-keyword">from</span> <span class="tk-string">'react'</span>;
+
+<span class="tk-keyword">function</span> <span class="tk-func">CircuitSearch</span>() {
+  <span class="tk-comment">// 创建一个 ref，初始值为 null</span>
+  <span class="tk-keyword">const</span> inputRef = <span class="tk-func">useRef</span>(<span class="tk-keyword">null</span>);
+
+  <span class="tk-func">useEffect</span>(() =&gt; {
+    <span class="tk-comment">// 组件挂载后，input DOM 已生成</span>
+    <span class="tk-comment">// inputRef.current 就是真实的 DOM 节点</span>
+    inputRef.current.<span class="tk-func">focus</span>();  <span class="tk-comment">// 自动聚焦</span>
+  }, []);
+
+  <span class="tk-keyword">return</span> (
+    <span class="tk-tag">&lt;input</span>
+      <span class="tk-attr">ref</span>={inputRef}     <span class="tk-comment">{/* 把 ref 绑定到 DOM */}</span>
+      <span class="tk-attr">type</span>=<span class="tk-string">"text"</span>
+      <span class="tk-attr">placeholder</span>=<span class="tk-string">"搜索电路..."</span>
+    <span class="tk-tag">/&gt;</span>
+  );
+}
+</code></pre>
+
+  <h3>5.2 用途②：保存"不需要触发渲染"的值</h3>
+
+  <p>
+    场景：保存定时器 ID、WebSocket 连接、上一次的值——这些值变化时<strong>不应该</strong>触发重新渲染。
+  </p>
+
+<pre data-lang="JSX"><code><span class="tk-keyword">function</span> <span class="tk-func">AutoRefresh</span>() {
+  <span class="tk-keyword">const</span> [count, setCount] = <span class="tk-func">useState</span>(<span class="tk-num">0</span>);
+
+  <span class="tk-comment">// 用 ref 保存定时器 ID（不需要触发渲染）</span>
+  <span class="tk-keyword">const</span> timerRef = <span class="tk-func">useRef</span>(<span class="tk-keyword">null</span>);
+
+  <span class="tk-keyword">const</span> <span class="tk-func">start</span> = () =&gt; {
+    timerRef.current = <span class="tk-func">setInterval</span>(() =&gt; {
+      <span class="tk-func">setCount</span>(c =&gt; c + <span class="tk-num">1</span>);
+    }, <span class="tk-num">1000</span>);
+  };
+
+  <span class="tk-keyword">const</span> <span class="tk-func">stop</span> = () =&gt; {
+    <span class="tk-func">clearInterval</span>(timerRef.current);
+    timerRef.current = <span class="tk-keyword">null</span>;
+  };
+
+  <span class="tk-keyword">return</span> (
+    <span class="tk-tag">&lt;div&gt;</span>
+      <span class="tk-tag">&lt;p&gt;</span>已运行 {count} 秒<span class="tk-tag">&lt;/p&gt;</span>
+      <span class="tk-tag">&lt;button</span> <span class="tk-attr">onClick</span>={start}<span class="tk-tag">&gt;</span>开始<span class="tk-tag">&lt;/button&gt;</span>
+      <span class="tk-tag">&lt;button</span> <span class="tk-attr">onClick</span>={stop}<span class="tk-tag">&gt;</span>停止<span class="tk-tag">&lt;/button&gt;</span>
+    <span class="tk-tag">&lt;/div&gt;</span>
+  );
+}
+</code></pre>
+
+  <h3>5.3 useState vs useRef 对比</h3>
+
+  <table>
+    <thead>
+      <tr>
+        <th>对比项</th>
+        <th>useState</th>
+        <th>useRef</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>修改方式</td>
+        <td><em>setX(...)</em></td>
+        <td><em>ref.current = ...</em></td>
+      </tr>
+      <tr>
+        <td>触发渲染</td>
+        <td>✅ 触发</td>
+        <td>❌ 不触发</td>
+      </tr>
+      <tr>
+        <td>用途</td>
+        <td>显示在 UI 上的数据</td>
+        <td>不影响 UI 的"幕后"数据</td>
+      </tr>
+      <tr>
+        <td>典型场景</td>
+        <td>计数、表单值、列表</td>
+        <td>DOM 引用、定时器 ID、上次值</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <!-- ===================== 6. useMemo ===================== -->
+  <h2>6. useMemo：缓存计算结果</h2>
+
+  <p>
+    每次组件重新渲染，函数体内的所有代码都会重新执行——<strong>包括那些昂贵的计算</strong>。
+  </p>
+
+  <h3>6.1 问题：每次渲染都重新计算</h3>
+
+<pre data-lang="JSX"><code><span class="tk-keyword">function</span> <span class="tk-func">CircuitList</span>({ circuits }) {
+  <span class="tk-keyword">const</span> [keyword, setKeyword] = <span class="tk-func">useState</span>(<span class="tk-string">''</span>);
+
+  <span class="tk-comment">// ❌ 即使 circuits 没变，每次输入 keyword 都会重新过滤排序</span>
+  <span class="tk-keyword">const</span> filtered = circuits
+    .<span class="tk-func">filter</span>(c =&gt; <span class="tk-comment">/* 复杂过滤 */</span>)
+    .<span class="tk-func">sort</span>((a, b) =&gt; <span class="tk-comment">/* 复杂排序 */</span>);
+
+  <span class="tk-keyword">return</span> <span class="tk-tag">&lt;...&gt;</span>;
+}
+</code></pre>
+
+  <p>
+    上一章我们说"能从其他 state 算出来的就不要存 state"——这个原则没错。但当计算<strong>非常昂贵</strong>，每次渲染都重算就浪费了。
+  </p>
+
+  <h3>6.2 用 useMemo 缓存</h3>
+
+<pre data-lang="JSX"><code><span class="tk-keyword">import</span> { useMemo } <span class="tk-keyword">from</span> <span class="tk-string">'react'</span>;
+
+<span class="tk-keyword">function</span> <span class="tk-func">CircuitList</span>({ circuits }) {
+  <span class="tk-keyword">const</span> [keyword, setKeyword] = <span class="tk-func">useState</span>(<span class="tk-string">''</span>);
+
+  <span class="tk-comment">// ✅ 只有 circuits 或 keyword 变化时才重新计算</span>
+  <span class="tk-keyword">const</span> filtered = <span class="tk-func">useMemo</span>(() =&gt; {
+    <span class="tk-func">console.log</span>(<span class="tk-string">'重新计算 filtered'</span>);
+    <span class="tk-keyword">return</span> circuits
+      .<span class="tk-func">filter</span>(c =&gt; c.name.<span class="tk-func">includes</span>(keyword))
+      .<span class="tk-func">sort</span>((a, b) =&gt; b.used / b.bandwidth - a.used / a.bandwidth);
+  }, [circuits, keyword]);
+
+  <span class="tk-keyword">return</span> <span class="tk-tag">&lt;...&gt;</span>;
+}
+</code></pre>
+
+  <p>
+    语法和 <em>useEffect</em> 几乎一样：第一个参数是计算函数（要 <strong>return</strong> 一个值），第二个参数是依赖数组。
+  </p>
+
+  <div class="callout warn">
+    <div class="callout-icon">⚠️</div>
+    <div class="callout-body">
+      <div class="callout-title">不要过度使用 useMemo</div>
+      <em>useMemo</em> 本身有性能开销（要管理缓存）。只在<strong>真的昂贵</strong>的计算上用——比如：<br>
+      • 大数组的过滤/排序（&gt; 1000 项）<br>
+      • 复杂的数据转换<br>
+      • 递归计算<br><br>
+      简单的加减乘除、小列表过滤，<strong>直接计算更快</strong>。
+    </div>
+  </div>
+
+  <!-- ===================== 7. useCallback ===================== -->
+  <h2>7. useCallback：缓存函数</h2>
+
+  <p>
+    <em>useCallback</em> 是 <em>useMemo</em> 的"特例版"——专门用来缓存<strong>函数</strong>。
+  </p>
+
+  <h3>7.1 问题：每次渲染创建新函数</h3>
+
+<pre data-lang="JSX"><code><span class="tk-keyword">function</span> <span class="tk-func">App</span>() {
+  <span class="tk-keyword">const</span> [count, setCount] = <span class="tk-func">useState</span>(<span class="tk-num">0</span>);
+
+  <span class="tk-comment">// ❌ 每次渲染都创建一个新的 handleDelete 函数（引用不同）</span>
+  <span class="tk-keyword">const</span> <span class="tk-func">handleDelete</span> = (id) =&gt; {
+    <span class="tk-func">console.log</span>(<span class="tk-string">'删除'</span>, id);
+  };
+
+  <span class="tk-keyword">return</span> (
+    <span class="tk-tag">&lt;CircuitList</span> <span class="tk-attr">onDelete</span>={handleDelete} <span class="tk-tag">/&gt;</span>
+    <span class="tk-comment">{/* 即使 count 没变化，handleDelete 也是新引用 */}</span>
+    <span class="tk-comment">{/* 导致 CircuitList 不必要地重新渲染 */}</span>
+  );
+}
+</code></pre>
+
+  <h3>7.2 用 useCallback 缓存</h3>
+
+<pre data-lang="JSX"><code><span class="tk-keyword">import</span> { useCallback } <span class="tk-keyword">from</span> <span class="tk-string">'react'</span>;
+
+<span class="tk-keyword">function</span> <span class="tk-func">App</span>() {
+  <span class="tk-keyword">const</span> [count, setCount] = <span class="tk-func">useState</span>(<span class="tk-num">0</span>);
+
+  <span class="tk-comment">// ✅ 函数引用保持不变（除非依赖变化）</span>
+  <span class="tk-keyword">const</span> handleDelete = <span class="tk-func">useCallback</span>((id) =&gt; {
+    <span class="tk-func">console.log</span>(<span class="tk-string">'删除'</span>, id);
+  }, []);  <span class="tk-comment">// 没有依赖，永远是同一个函数</span>
+
+  <span class="tk-keyword">return</span> <span class="tk-tag">&lt;CircuitList</span> <span class="tk-attr">onDelete</span>={handleDelete} <span class="tk-tag">/&gt;</span>;
+}
+</code></pre>
+
+  <h3>7.3 useMemo vs useCallback 对比</h3>
+
+<pre data-lang="JSX"><code><span class="tk-comment">// 这两个等价</span>
+<span class="tk-keyword">const</span> fn1 = <span class="tk-func">useCallback</span>(() =&gt; { <span class="tk-func">doSomething</span>() }, [dep]);
+<span class="tk-keyword">const</span> fn2 = <span class="tk-func">useMemo</span>(() =&gt; () =&gt; { <span class="tk-func">doSomething</span>() }, [dep]);
+<span class="tk-comment">//             ↑ 注意：返回的是函数</span>
+</code></pre>
+
+  <p>
+    简单记：<strong><em>useMemo</em> 缓存值，<em>useCallback</em> 缓存函数</strong>。
+  </p>
+
+  <!-- ===================== 8. useContext ===================== -->
+  <h2>8. useContext：跨层级传值</h2>
+
+  <p>
+    场景：你的带宽平台有当前登录用户信息（user.name、user.role），<strong>几乎所有组件</strong>都要用。
+  </p>
+
+  <p>
+    用 props 一层层传？组件树深的时候就是噩梦——这叫"<strong>props drilling</strong>"（属性钻孔）。
+  </p>
+
+  <div class="figure">
+    <svg viewBox="0 0 800 320" xmlns="http://www.w3.org/2000/svg">
+      <text x="400" y="28" text-anchor="middle" fill="#e6edf3" font-family="Noto Serif SC" font-size="17" font-weight="700">props drilling vs Context</text>
+
+      <!-- 左：props drilling -->
+      <rect x="40" y="60" width="340" height="240" rx="10" fill="rgba(239,71,111,0.05)" stroke="#ef476f" stroke-width="2"/>
+      <text x="210" y="85" text-anchor="middle" fill="#ef476f" font-family="JetBrains Mono" font-size="11" font-weight="700">❌ Props 层层传递</text>
+
+      <rect x="150" y="100" width="120" height="32" rx="4" fill="#1c2128" stroke="#61dafb"/>
+      <text x="210" y="120" text-anchor="middle" fill="#61dafb" font-family="JetBrains Mono" font-size="11">App {user}</text>
+      <path d="M 210 132 L 210 148" stroke="#ef476f" stroke-width="1.5" marker-end="url(#a6r)"/>
+
+      <rect x="150" y="150" width="120" height="32" rx="4" fill="#1c2128" stroke="#ffd166"/>
+      <text x="210" y="170" text-anchor="middle" fill="#ffd166" font-family="JetBrains Mono" font-size="11">Layout (转发)</text>
+      <path d="M 210 182 L 210 198" stroke="#ef476f" stroke-width="1.5" marker-end="url(#a6r)"/>
+
+      <rect x="150" y="200" width="120" height="32" rx="4" fill="#1c2128" stroke="#ffd166"/>
+      <text x="210" y="220" text-anchor="middle" fill="#ffd166" font-family="JetBrains Mono" font-size="11">Header (转发)</text>
+      <path d="M 210 232 L 210 248" stroke="#ef476f" stroke-width="1.5" marker-end="url(#a6r)"/>
+
+      <rect x="150" y="250" width="120" height="32" rx="4" fill="#1c2128" stroke="#06d6a0"/>
+      <text x="210" y="270" text-anchor="middle" fill="#06d6a0" font-family="JetBrains Mono" font-size="11">UserBadge (用)</text>
+
+      <text x="210" y="290" text-anchor="middle" fill="#8b949e" font-family="Noto Sans SC" font-size="10">中间组件被迫接收并转发</text>
+
+      <!-- 右：Context -->
+      <rect x="420" y="60" width="340" height="240" rx="10" fill="rgba(6,214,160,0.05)" stroke="#06d6a0" stroke-width="2"/>
+      <text x="590" y="85" text-anchor="middle" fill="#06d6a0" font-family="JetBrains Mono" font-size="11" font-weight="700">✅ Context 直达</text>
+
+      <rect x="530" y="100" width="120" height="32" rx="4" fill="#1c2128" stroke="#61dafb"/>
+      <text x="590" y="120" text-anchor="middle" fill="#61dafb" font-family="JetBrains Mono" font-size="11">App.Provider</text>
+
+      <rect x="530" y="150" width="120" height="32" rx="4" fill="#1c2128" stroke="#30363d"/>
+      <text x="590" y="170" text-anchor="middle" fill="#8b949e" font-family="JetBrains Mono" font-size="11">Layout</text>
+
+      <rect x="530" y="200" width="120" height="32" rx="4" fill="#1c2128" stroke="#30363d"/>
+      <text x="590" y="220" text-anchor="middle" fill="#8b949e" font-family="JetBrains Mono" font-size="11">Header</text>
+
+      <rect x="530" y="250" width="120" height="32" rx="4" fill="#1c2128" stroke="#06d6a0"/>
+      <text x="590" y="270" text-anchor="middle" fill="#06d6a0" font-family="JetBrains Mono" font-size="11">UserBadge</text>
+
+      <!-- Context 直达箭头 -->
+      <path d="M 460 116 Q 420 200 460 270" stroke="#06d6a0" stroke-width="2" fill="none" stroke-dasharray="4 3" marker-end="url(#a6g)"/>
+      <text x="430" y="200" fill="#06d6a0" font-family="JetBrains Mono" font-size="9">直达</text>
+
+      <text x="590" y="290" text-anchor="middle" fill="#8b949e" font-family="Noto Sans SC" font-size="10">中间组件无需关心</text>
+
+      <defs>
+        <marker id="a6r" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+          <polygon points="0 0, 10 3, 0 6" fill="#ef476f"/>
+        </marker>
+        <marker id="a6g" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+          <polygon points="0 0, 10 3, 0 6" fill="#06d6a0"/>
+        </marker>
+      </defs>
+    </svg>
+    <div class="figure-caption">图 6-2 · <strong>Context 解决 props drilling</strong>：跨任意层级直达需要的组件</div>
+  </div>
+
+  <h3>8.1 三步走：创建 → 提供 → 使用</h3>
+
+  <h4>步骤 1：创建 Context</h4>
+
+<pre data-lang="JSX" data-file="src/context/UserContext.js"><code><span class="tk-keyword">import</span> { createContext } <span class="tk-keyword">from</span> <span class="tk-string">'react'</span>;
+
+<span class="tk-comment">// 创建一个 Context，初始值可以为 null</span>
+<span class="tk-keyword">export const</span> UserContext = <span class="tk-func">createContext</span>(<span class="tk-keyword">null</span>);
+</code></pre>
+
+  <h4>步骤 2：在顶层提供数据（Provider）</h4>
+
+<pre data-lang="JSX" data-file="src/App.jsx"><code><span class="tk-keyword">import</span> { useState } <span class="tk-keyword">from</span> <span class="tk-string">'react'</span>;
+<span class="tk-keyword">import</span> { UserContext } <span class="tk-keyword">from</span> <span class="tk-string">'./context/UserContext'</span>;
+<span class="tk-keyword">import</span> Layout <span class="tk-keyword">from</span> <span class="tk-string">'./components/Layout'</span>;
+
+<span class="tk-keyword">function</span> <span class="tk-func">App</span>() {
+  <span class="tk-keyword">const</span> [user, setUser] = <span class="tk-func">useState</span>({
+    name: <span class="tk-string">'富江峰'</span>,
+    role: <span class="tk-string">'admin'</span>,
+  });
+
+  <span class="tk-keyword">return</span> (
+    <span class="tk-comment">{/* 用 Provider 包裹整个应用，value 是要共享的数据 */}</span>
+    <span class="tk-tag">&lt;UserContext.Provider</span> <span class="tk-attr">value</span>={user}<span class="tk-tag">&gt;</span>
+      <span class="tk-tag">&lt;Layout</span> <span class="tk-tag">/&gt;</span>
+    <span class="tk-tag">&lt;/UserContext.Provider&gt;</span>
+  );
+}
+</code></pre>
+
+  <h4>步骤 3：在任意子组件中使用</h4>
+
+<pre data-lang="JSX" data-file="src/components/UserBadge.jsx"><code><span class="tk-keyword">import</span> { useContext } <span class="tk-keyword">from</span> <span class="tk-string">'react'</span>;
+<span class="tk-keyword">import</span> { UserContext } <span class="tk-keyword">from</span> <span class="tk-string">'../context/UserContext'</span>;
+
+<span class="tk-keyword">function</span> <span class="tk-func">UserBadge</span>() {
+  <span class="tk-comment">// 直接拿到 user，不管中间隔了多少层</span>
+  <span class="tk-keyword">const</span> user = <span class="tk-func">useContext</span>(UserContext);
+
+  <span class="tk-keyword">return</span> (
+    <span class="tk-tag">&lt;div&gt;</span>
+      👤 {user.name} ({user.role})
+    <span class="tk-tag">&lt;/div&gt;</span>
+  );
+}
+</code></pre>
+
+  <div class="callout tip">
+    <div class="callout-icon">🎯</div>
+    <div class="callout-body">
+      <div class="callout-title">Context 适用场景</div>
+      • 当前登录用户信息<br>
+      • 主题（深色/浅色模式）<br>
+      • 多语言（i18n）<br>
+      • 全局配置（API Base URL 等）<br><br>
+      <strong>不要</strong>滥用 Context 传所有数据——大型应用通常用 <em>Zustand</em>、<em>Redux Toolkit</em> 等专门的状态管理库。
+    </div>
+  </div>
+
+  <!-- ===================== 9. 自定义 Hook ===================== -->
+  <h2>9. 自定义 Hook：抽取复用逻辑</h2>
+
+  <p>
+    Hook 最强大的能力——<strong>你自己也可以写 Hook</strong>，把复杂逻辑封装成一行调用。
+  </p>
+
+  <h3>9.1 什么时候需要自定义 Hook？</h3>
+
+  <p>
+    当你发现两个或更多组件中有<strong>重复的状态逻辑</strong>，就应该抽取成自定义 Hook。
+  </p>
+
+  <p>
+    比如带宽平台里：电路列表、站点列表、扩容建议列表——它们都需要"<strong>从 API 拉数据 + 加载状态 + 错误处理</strong>"。如果每个组件都重写一遍，又啰嗦又容易出错。
+  </p>
+
+  <h3>9.2 命名规则与本质</h3>
+
+  <div class="callout info">
+    <div class="callout-icon">📋</div>
+    <div class="callout-body">
+      <div class="callout-title">自定义 Hook 的两条规则</div>
+      ① 函数名必须以 <strong><em>use</em></strong> 开头（让 React 和 ESLint 识别它是 Hook）<br>
+      ② 内部可以使用其他 Hook（useState、useEffect 等）<br><br>
+      <strong>本质</strong>：自定义 Hook 就是一个普通函数，只是约定了它"内部用了 Hook"。
+    </div>
+  </div>
+
+  <h3>9.3 实战：封装 useFetch</h3>
+
+<pre data-lang="JSX" data-file="src/hooks/useFetch.js"><code><span class="tk-keyword">import</span> { useState, useEffect } <span class="tk-keyword">from</span> <span class="tk-string">'react'</span>;
+
+<span class="tk-comment">// 一个通用的"拉数据" Hook</span>
+<span class="tk-keyword">export function</span> <span class="tk-func">useFetch</span>(url) {
+  <span class="tk-keyword">const</span> [data, setData] = <span class="tk-func">useState</span>(<span class="tk-keyword">null</span>);
+  <span class="tk-keyword">const</span> [loading, setLoading] = <span class="tk-func">useState</span>(<span class="tk-keyword">true</span>);
+  <span class="tk-keyword">const</span> [error, setError] = <span class="tk-func">useState</span>(<span class="tk-keyword">null</span>);
+
+  <span class="tk-func">useEffect</span>(() =&gt; {
+    <span class="tk-comment">// url 变化时重置状态</span>
+    <span class="tk-func">setLoading</span>(<span class="tk-keyword">true</span>);
+    <span class="tk-func">setError</span>(<span class="tk-keyword">null</span>);
+
+    <span class="tk-keyword">const</span> <span class="tk-func">load</span> = <span class="tk-keyword">async</span> () =&gt; {
+      <span class="tk-keyword">try</span> {
+        <span class="tk-keyword">const</span> res = <span class="tk-keyword">await</span> <span class="tk-func">fetch</span>(url);
+        <span class="tk-keyword">if</span> (!res.ok) <span class="tk-keyword">throw new</span> <span class="tk-func">Error</span>(<span class="tk-string">`HTTP </span>${res.status}<span class="tk-string">`</span>);
+        <span class="tk-keyword">const</span> json = <span class="tk-keyword">await</span> res.<span class="tk-func">json</span>();
+        <span class="tk-func">setData</span>(json);
+      } <span class="tk-keyword">catch</span> (e) {
+        <span class="tk-func">setError</span>(e.message);
+      } <span class="tk-keyword">finally</span> {
+        <span class="tk-func">setLoading</span>(<span class="tk-keyword">false</span>);
+      }
+    };
+
+    <span class="tk-func">load</span>();
+  }, [url]);
+
+  <span class="tk-keyword">return</span> { data, loading, error };
+}
+</code></pre>
+
+  <h3>9.4 使用自定义 Hook</h3>
+
+  <p>
+    现在多个组件都能<strong>一行代码搞定数据请求</strong>：
+  </p>
+
+<pre data-lang="JSX" data-file="src/components/CircuitList.jsx"><code><span class="tk-keyword">import</span> { useFetch } <span class="tk-keyword">from</span> <span class="tk-string">'../hooks/useFetch'</span>;
+
+<span class="tk-keyword">function</span> <span class="tk-func">CircuitList</span>() {
+  <span class="tk-keyword">const</span> { data, loading, error } = <span class="tk-func">useFetch</span>(<span class="tk-string">'/api/circuits/'</span>);
+
+  <span class="tk-keyword">if</span> (loading) <span class="tk-keyword">return</span> <span class="tk-tag">&lt;p&gt;</span>加载中...<span class="tk-tag">&lt;/p&gt;</span>;
+  <span class="tk-keyword">if</span> (error) <span class="tk-keyword">return</span> <span class="tk-tag">&lt;p&gt;</span>错误：{error}<span class="tk-tag">&lt;/p&gt;</span>;
+
+  <span class="tk-keyword">return</span> (
+    <span class="tk-tag">&lt;ul&gt;</span>
+      {data.<span class="tk-func">map</span>(c =&gt; <span class="tk-tag">&lt;li</span> <span class="tk-attr">key</span>={c.id}<span class="tk-tag">&gt;</span>{c.name}<span class="tk-tag">&lt;/li&gt;</span>)}
+    <span class="tk-tag">&lt;/ul&gt;</span>
+  );
+}
+
+<span class="tk-comment">// 站点列表也只需要一行</span>
+<span class="tk-keyword">function</span> <span class="tk-func">SiteList</span>() {
+  <span class="tk-keyword">const</span> { data, loading, error } = <span class="tk-func">useFetch</span>(<span class="tk-string">'/api/sites/'</span>);
+  <span class="tk-comment">// ... 同样的渲染逻辑</span>
+}
+</code></pre>
+
+  <p>
+    <strong>这就是 Hook 的威力</strong>：把"加载 + 错误 + 数据"三件套从一团乱麻变成一行函数调用。
+  </p>
+
+  <!-- ===================== 10. 实战 ===================== -->
+  <h2>10. 实战：对接 Django DRF 后端</h2>
+
+  <div class="callout proj">
+    <div class="callout-icon">🎯</div>
+    <div class="callout-body">
+      <div class="callout-title">完整需求</div>
+      给上一章的电路列表对接你的<strong>真实后端</strong>：<br>
+      ① 用 <em>useEffect</em> 在组件挂载时调用 <em>http://localhost:8001/api/circuits/</em><br>
+      ② 处理 loading / error / 空数据三种状态<br>
+      ③ 用 <em>useRef</em> 让搜索框自动聚焦<br>
+      ④ 用 <em>useMemo</em> 缓存过滤结果<br>
+      ⑤ 提供"刷新"按钮重新拉取数据
+    </div>
+  </div>
+
+  <h3>10.1 后端约定</h3>
+
+  <p>
+    假设你的 Django DRF 端点返回如下结构（标准 DRF ListView）：
+  </p>
+
+<pre data-lang="JSON" data-file="GET /api/circuits/"><code>[
+  {
+    <span class="tk-string">"id"</span>: <span class="tk-num">1</span>,
+    <span class="tk-string">"name"</span>: <span class="tk-string">"BJ-SH-001"</span>,
+    <span class="tk-string">"type"</span>: <span class="tk-string">"MSTP"</span>,
+    <span class="tk-string">"bandwidth"</span>: <span class="tk-num">1000</span>,
+    <span class="tk-string">"used"</span>: <span class="tk-num">450</span>
+  },
+  {
+    <span class="tk-string">"id"</span>: <span class="tk-num">2</span>,
+    <span class="tk-string">"name"</span>: <span class="tk-string">"BJ-GZ-002"</span>,
+    <span class="tk-string">"type"</span>: <span class="tk-string">"Internet"</span>,
+    <span class="tk-string">"bandwidth"</span>: <span class="tk-num">2000</span>,
+    <span class="tk-string">"used"</span>: <span class="tk-num">1620</span>
+  }
+]
+</code></pre>
+
+  <h3>10.2 配置 Vite 代理（关键！）</h3>
+
+  <p>
+    前端在 <em>localhost:5173</em>，后端在 <em>localhost:8001</em>——直接 fetch 会被浏览器<strong>跨域策略 CORS</strong> 拦截。
+  </p>
+
+  <p>
+    <strong>开发期最佳实践</strong>：让 Vite 代理 <em>/api</em> 请求到后端，前后端"看起来"在同一域名下。
+  </p>
+
+<pre data-lang="JavaScript" data-file="vite.config.js"><code><span class="tk-keyword">import</span> { defineConfig } <span class="tk-keyword">from</span> <span class="tk-string">'vite'</span>;
+<span class="tk-keyword">import</span> react <span class="tk-keyword">from</span> <span class="tk-string">'@vitejs/plugin-react'</span>;
+
+<span class="tk-keyword">export default</span> <span class="tk-func">defineConfig</span>({
+  plugins: [<span class="tk-func">react</span>()],
+  server: {
+    proxy: {
+      <span class="tk-comment">// 所有以 /api 开头的请求转发到 Django 后端</span>
+      <span class="tk-string">'/api'</span>: {
+        target: <span class="tk-string">'http://localhost:8001'</span>,  <span class="tk-comment">// 你的 Django 端口</span>
+        changeOrigin: <span class="tk-keyword">true</span>,
+      },
+    },
+  },
+});
+</code></pre>
+
+  <p>
+    配置后，前端代码里写 <em>fetch('/api/circuits/')</em>，浏览器会请求 <em>localhost:5173/api/circuits/</em>，Vite 自动转发到 <em>localhost:8001/api/circuits/</em>。
+  </p>
+
+  <h3>10.3 完整组件代码</h3>
+
+<pre data-lang="JSX" data-file="src/App.jsx"><code><span class="tk-keyword">import</span> { useState, useEffect, useRef, useMemo } <span class="tk-keyword">from</span> <span class="tk-string">'react'</span>;
+<span class="tk-keyword">import</span> CircuitCard <span class="tk-keyword">from</span> <span class="tk-string">'./components/CircuitCard'</span>;
+
+<span class="tk-keyword">function</span> <span class="tk-func">App</span>() {
+  <span class="tk-comment">// === 状态 ===</span>
+  <span class="tk-keyword">const</span> [circuits, setCircuits] = <span class="tk-func">useState</span>([]);
+  <span class="tk-keyword">const</span> [loading, setLoading] = <span class="tk-func">useState</span>(<span class="tk-keyword">true</span>);
+  <span class="tk-keyword">const</span> [error, setError] = <span class="tk-func">useState</span>(<span class="tk-keyword">null</span>);
+  <span class="tk-keyword">const</span> [keyword, setKeyword] = <span class="tk-func">useState</span>(<span class="tk-string">''</span>);
+  <span class="tk-keyword">const</span> [refreshTick, setRefreshTick] = <span class="tk-func">useState</span>(<span class="tk-num">0</span>);  <span class="tk-comment">// 触发刷新</span>
+
+  <span class="tk-comment">// === DOM 引用 ===</span>
+  <span class="tk-keyword">const</span> searchInputRef = <span class="tk-func">useRef</span>(<span class="tk-keyword">null</span>);
+
+  <span class="tk-comment">// === Effect ①: 自动聚焦搜索框（仅挂载时）===</span>
+  <span class="tk-func">useEffect</span>(() =&gt; {
+    searchInputRef.current?.<span class="tk-func">focus</span>();
+  }, []);
+
+  <span class="tk-comment">// === Effect ②: 拉取数据 ===</span>
+  <span class="tk-func">useEffect</span>(() =&gt; {
+    <span class="tk-keyword">const</span> <span class="tk-func">loadCircuits</span> = <span class="tk-keyword">async</span> () =&gt; {
+      <span class="tk-func">setLoading</span>(<span class="tk-keyword">true</span>);
+      <span class="tk-func">setError</span>(<span class="tk-keyword">null</span>);
+      <span class="tk-keyword">try</span> {
+        <span class="tk-keyword">const</span> res = <span class="tk-keyword">await</span> <span class="tk-func">fetch</span>(<span class="tk-string">'/api/circuits/'</span>);
+        <span class="tk-keyword">if</span> (!res.ok) <span class="tk-keyword">throw new</span> <span class="tk-func">Error</span>(<span class="tk-string">`HTTP </span>${res.status}<span class="tk-string">`</span>);
+        <span class="tk-keyword">const</span> data = <span class="tk-keyword">await</span> res.<span class="tk-func">json</span>();
+        <span class="tk-func">setCircuits</span>(data);
+      } <span class="tk-keyword">catch</span> (e) {
+        <span class="tk-func">setError</span>(e.message);
+      } <span class="tk-keyword">finally</span> {
+        <span class="tk-func">setLoading</span>(<span class="tk-keyword">false</span>);
+      }
+    };
+    <span class="tk-func">loadCircuits</span>();
+  }, [refreshTick]);  <span class="tk-comment">// 点击刷新按钮时重新执行</span>
+
+  <span class="tk-comment">// === useMemo: 缓存过滤结果 ===</span>
+  <span class="tk-keyword">const</span> filteredCircuits = <span class="tk-func">useMemo</span>(() =&gt; {
+    <span class="tk-keyword">return</span> circuits.<span class="tk-func">filter</span>((c) =&gt;
+      c.name.<span class="tk-func">toLowerCase</span>().<span class="tk-func">includes</span>(keyword.<span class="tk-func">toLowerCase</span>())
+    );
+  }, [circuits, keyword]);
+
+  <span class="tk-comment">// === 事件处理 ===</span>
+  <span class="tk-keyword">const</span> <span class="tk-func">handleRefresh</span> = () =&gt; {
+    <span class="tk-func">setRefreshTick</span>((t) =&gt; t + <span class="tk-num">1</span>);  <span class="tk-comment">// 自增触发 effect 重跑</span>
+  };
+
+  <span class="tk-comment">// === 渲染 ===</span>
+  <span class="tk-keyword">return</span> (
+    <span class="tk-tag">&lt;div&gt;</span>
+      <span class="tk-tag">&lt;h1&gt;</span>带宽运营管理平台<span class="tk-tag">&lt;/h1&gt;</span>
+
+      <span class="tk-comment">{/* 工具栏 */}</span>
+      <span class="tk-tag">&lt;div&gt;</span>
+        <span class="tk-tag">&lt;input</span>
+          <span class="tk-attr">ref</span>={searchInputRef}
+          <span class="tk-attr">type</span>=<span class="tk-string">"text"</span>
+          <span class="tk-attr">placeholder</span>=<span class="tk-string">"🔍 搜索电路..."</span>
+          <span class="tk-attr">value</span>={keyword}
+          <span class="tk-attr">onChange</span>={(e) =&gt; <span class="tk-func">setKeyword</span>(e.target.value)}
+        <span class="tk-tag">/&gt;</span>
+        <span class="tk-tag">&lt;button</span> <span class="tk-attr">onClick</span>={handleRefresh} <span class="tk-attr">disabled</span>={loading}<span class="tk-tag">&gt;</span>
+          {loading ? <span class="tk-string">'加载中...'</span> : <span class="tk-string">'🔄 刷新'</span>}
+        <span class="tk-tag">&lt;/button&gt;</span>
+      <span class="tk-tag">&lt;/div&gt;</span>
+
+      <span class="tk-comment">{/* 三种状态分支渲染 */}</span>
+      {loading &amp;&amp; <span class="tk-tag">&lt;p&gt;</span>加载电路数据中...<span class="tk-tag">&lt;/p&gt;</span>}
+
+      {error &amp;&amp; (
+        <span class="tk-tag">&lt;div</span> <span class="tk-attr">className</span>=<span class="tk-string">"error-msg"</span><span class="tk-tag">&gt;</span>
+          ❌ 加载失败：{error}
+          <span class="tk-tag">&lt;button</span> <span class="tk-attr">onClick</span>={handleRefresh}<span class="tk-tag">&gt;</span>重试<span class="tk-tag">&lt;/button&gt;</span>
+        <span class="tk-tag">&lt;/div&gt;</span>
+      )}
+
+      {!loading &amp;&amp; !error &amp;&amp; (
+        <span class="tk-tag">&lt;&gt;</span>
+          <span class="tk-tag">&lt;p&gt;</span>找到 <span class="tk-tag">&lt;strong&gt;</span>{filteredCircuits.length}<span class="tk-tag">&lt;/strong&gt;</span> 条电路<span class="tk-tag">&lt;/p&gt;</span>
+          {filteredCircuits.length === <span class="tk-num">0</span> ? (
+            <span class="tk-tag">&lt;p&gt;</span>没有匹配的电路<span class="tk-tag">&lt;/p&gt;</span>
+          ) : (
+            filteredCircuits.<span class="tk-func">map</span>((c) =&gt; (
+              <span class="tk-tag">&lt;CircuitCard</span> <span class="tk-attr">key</span>={c.id} <span class="tk-attr">circuit</span>={c} <span class="tk-tag">/&gt;</span>
+            ))
+          )}
+        <span class="tk-tag">&lt;/&gt;</span>
+      )}
+    <span class="tk-tag">&lt;/div&gt;</span>
+  );
+}
+
+<span class="tk-keyword">export default</span> App;
+</code></pre>
+
+  <h3>10.4 三种渲染状态</h3>
+
+  <p><strong>状态 1：加载中</strong></p>
+  <div class="preview">
+    <div class="preview-bar">localhost:5173</div>
+    <div class="preview-body">
+      <h1>带宽运营管理平台</h1>
+      <input type="text" placeholder="🔍 搜索电路..." style="width: 200px;" disabled>
+      <button disabled>加载中...</button>
+      <p class="loading">⏳ 加载电路数据中...</p>
+    </div>
+  </div>
+
+  <p><strong>状态 2：加载成功</strong></p>
+  <div class="preview">
+    <div class="preview-bar">localhost:5173</div>
+    <div class="preview-body">
+      <h1>带宽运营管理平台</h1>
+      <input type="text" placeholder="🔍 搜索电路..." style="width: 200px;">
+      <button>🔄 刷新</button>
+      <p>找到 <strong>2</strong> 条电路</p>
+      <div class="circuit-card">
+        <div><strong>BJ-SH-001</strong><span class="badge normal">正常</span></div>
+        <p>带宽规格: 1000M｜已用: 450M</p>
+        <div class="progress-bar"><div class="progress-fill" style="width: 45%; background: #06d6a0;"></div></div>
+        <p>使用率: 45.0%</p>
+      </div>
+      <div class="circuit-card">
+        <div><strong>BJ-GZ-002</strong><span class="badge warning">告警</span></div>
+        <p>带宽规格: 2000M｜已用: 1620M</p>
+        <div class="progress-bar"><div class="progress-fill" style="width: 81%; background: #ffd166;"></div></div>
+        <p>使用率: 81.0%</p>
+      </div>
+    </div>
+  </div>
+
+  <p><strong>状态 3：请求失败</strong></p>
+  <div class="preview">
+    <div class="preview-bar">localhost:5173</div>
+    <div class="preview-body">
+      <h1>带宽运营管理平台</h1>
+      <input type="text" placeholder="🔍 搜索电路..." style="width: 200px;">
+      <button>🔄 刷新</button>
+      <div class="error-msg">
+        ❌ 加载失败：HTTP 500
+        <button style="background: #c00; color: white; margin-left: 10px;">重试</button>
+      </div>
+    </div>
+  </div>
+
+  <h3>10.5 用 useFetch 重构（更优雅）</h3>
+
+  <p>
+    把第 9 节的 <em>useFetch</em> 用进来，组件代码大幅缩短：
+  </p>
+
+<pre data-lang="JSX" data-file="src/App.jsx (重构版)"><code><span class="tk-keyword">import</span> { useState, useRef, useEffect, useMemo } <span class="tk-keyword">from</span> <span class="tk-string">'react'</span>;
+<span class="tk-keyword">import</span> { useFetch } <span class="tk-keyword">from</span> <span class="tk-string">'./hooks/useFetch'</span>;
+<span class="tk-keyword">import</span> CircuitCard <span class="tk-keyword">from</span> <span class="tk-string">'./components/CircuitCard'</span>;
+
+<span class="tk-keyword">function</span> <span class="tk-func">App</span>() {
+  <span class="tk-keyword">const</span> [keyword, setKeyword] = <span class="tk-func">useState</span>(<span class="tk-string">''</span>);
+  <span class="tk-keyword">const</span> searchInputRef = <span class="tk-func">useRef</span>(<span class="tk-keyword">null</span>);
+
+  <span class="tk-comment">// 一行搞定数据请求</span>
+  <span class="tk-keyword">const</span> { data: circuits, loading, error } = <span class="tk-func">useFetch</span>(<span class="tk-string">'/api/circuits/'</span>);
+
+  <span class="tk-func">useEffect</span>(() =&gt; {
+    searchInputRef.current?.<span class="tk-func">focus</span>();
+  }, []);
+
+  <span class="tk-keyword">const</span> filtered = <span class="tk-func">useMemo</span>(() =&gt; {
+    <span class="tk-keyword">if</span> (!circuits) <span class="tk-keyword">return</span> [];
+    <span class="tk-keyword">return</span> circuits.<span class="tk-func">filter</span>((c) =&gt;
+      c.name.<span class="tk-func">toLowerCase</span>().<span class="tk-func">includes</span>(keyword.<span class="tk-func">toLowerCase</span>())
+    );
+  }, [circuits, keyword]);
+
+  <span class="tk-keyword">if</span> (loading) <span class="tk-keyword">return</span> <span class="tk-tag">&lt;p&gt;</span>加载中...<span class="tk-tag">&lt;/p&gt;</span>;
+  <span class="tk-keyword">if</span> (error) <span class="tk-keyword">return</span> <span class="tk-tag">&lt;p&gt;</span>错误：{error}<span class="tk-tag">&lt;/p&gt;</span>;
+
+  <span class="tk-keyword">return</span> (
+    <span class="tk-tag">&lt;div&gt;</span>
+      <span class="tk-tag">&lt;h1&gt;</span>带宽运营管理平台<span class="tk-tag">&lt;/h1&gt;</span>
+      <span class="tk-tag">&lt;input</span>
+        <span class="tk-attr">ref</span>={searchInputRef}
+        <span class="tk-attr">value</span>={keyword}
+        <span class="tk-attr">onChange</span>={(e) =&gt; <span class="tk-func">setKeyword</span>(e.target.value)}
+      <span class="tk-tag">/&gt;</span>
+      {filtered.<span class="tk-func">map</span>((c) =&gt; <span class="tk-tag">&lt;CircuitCard</span> <span class="tk-attr">key</span>={c.id} <span class="tk-attr">circuit</span>={c} <span class="tk-tag">/&gt;</span>)}
+    <span class="tk-tag">&lt;/div&gt;</span>
+  );
+}
+</code></pre>
+
+  <h3>10.6 当前方案的局限与未来方向</h3>
+
+  <div class="callout info">
+    <div class="callout-icon">🚀</div>
+    <div class="callout-body">
+      <div class="callout-title">生产级数据获取方案</div>
+      手写 <em>useFetch</em> 适合学习。在真实项目中，推荐用专业库：<br>
+      • <strong>TanStack Query</strong>（旧名 React Query）：自动缓存、重试、轮询、乐观更新<br>
+      • <strong>SWR</strong>：Vercel 出品，更轻量<br>
+      • <strong>Axios</strong> + <strong>useFetch</strong>：自己组合，配合拦截器处理 token<br><br>
+      第 9 章我们会专门讲 axios 与后端对接的最佳实践。
+    </div>
+  </div>
+
+  <!-- ===================== 章节小结 ===================== -->
+  <div class="summary">
+    <h3>📝 本章小结</h3>
+    <p>1. <strong>Hook 是函数组件的能力扩展点</strong>，必须在<strong>函数顶层</strong>调用，不能放在 if/for 里。</p>
+    <p>2. <strong>useEffect</strong> 处理副作用，依赖数组的 3 种形态：<em>不传</em>（每次执行）、<em>[]</em>（一次）、<em>[deps]</em>（依赖变化时）。</p>
+    <p>3. effect 中不能直接 async，要在内部定义 async 函数再调用；定时器、订阅必须返回<strong>清理函数</strong>。</p>
+    <p>4. <strong>useRef</strong> 双重身份：①引用 DOM 元素，②保存"不触发渲染"的值（如定时器 ID）。</p>
+    <p>5. <strong>useMemo</strong> 缓存值，<strong>useCallback</strong> 缓存函数——只在真的昂贵时使用，不要过度优化。</p>
+    <p>6. <strong>useContext</strong> 解决 props drilling，适合用户、主题、配置等全局数据。</p>
+    <p>7. <strong>自定义 Hook</strong>（以 use 开头）抽取复用逻辑，是 Hook 体系最强大的能力。</p>
+    <p>8. 实战：用 <em>useEffect</em> + Vite proxy 对接 Django DRF，处理 loading/error/data 三状态是标准模式。</p>
+  </div>
+
+  <!-- ===================== 底部导航 ===================== -->
+  <div class="footer-nav">
+    <span>← 第 5 章 · State 与事件处理</span>
+    <span>NEXT → 第 7 章 · 组件通信与状态管理</span>
+  </div>
+
+</div>
+
+</body>
+</html>

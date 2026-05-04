@@ -1,0 +1,2521 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>第 10 章 · 项目实战 - 带宽运营管理平台</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Noto+Serif+SC:wght@400;600;900&family=Noto+Sans+SC:wght@300;400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0d1117;
+    --bg-soft: #161b22;
+    --bg-card: #1c2128;
+    --border: #30363d;
+    --text: #e6edf3;
+    --text-dim: #8b949e;
+    --accent: #61dafb;
+    --accent-2: #ffd166;
+    --accent-3: #ef476f;
+    --accent-4: #06d6a0;
+    --accent-5: #b08eff;
+    --code-bg: #0a0e14;
+    --serif: 'Noto Serif SC', serif;
+    --sans: 'Noto Sans SC', sans-serif;
+    --mono: 'JetBrains Mono', monospace;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    line-height: 1.8;
+    overflow-x: hidden;
+  }
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(97, 218, 251, 0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(97, 218, 251, 0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+  .container {
+    max-width: 1080px;
+    margin: 0 auto;
+    padding: 60px 30px 100px;
+    position: relative;
+    z-index: 1;
+  }
+
+  .hero {
+    padding: 80px 0 60px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 60px;
+    position: relative;
+  }
+  .hero-finale {
+    position: absolute;
+    top: 30px;
+    right: 0;
+    padding: 8px 18px;
+    background: linear-gradient(135deg, var(--accent-3), var(--accent-2));
+    color: var(--bg);
+    font-family: var(--mono);
+    font-weight: 700;
+    font-size: 12px;
+    letter-spacing: 0.2em;
+    border-radius: 4px;
+    transform: rotate(3deg);
+    box-shadow: 0 4px 12px rgba(239, 71, 111, 0.3);
+  }
+  .chapter-tag {
+    display: inline-block;
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--accent);
+    letter-spacing: 0.3em;
+    margin-bottom: 24px;
+    padding: 6px 14px;
+    border: 1px solid var(--accent);
+    border-radius: 2px;
+  }
+  .hero h1 {
+    font-family: var(--serif);
+    font-weight: 900;
+    font-size: clamp(40px, 7vw, 72px);
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+    margin-bottom: 20px;
+  }
+  .hero h1 .accent {
+    background: linear-gradient(135deg, var(--accent), var(--accent-2), var(--accent-3));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .hero .subtitle {
+    font-size: 19px;
+    color: var(--text-dim);
+    max-width: 760px;
+    margin-top: 16px;
+  }
+  .meta-bar {
+    display: flex;
+    gap: 30px;
+    margin-top: 40px;
+    flex-wrap: wrap;
+    font-family: var(--mono);
+    font-size: 13px;
+    color: var(--text-dim);
+  }
+  .meta-bar span strong { color: var(--accent-2); }
+
+  .badge-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin: 24px 0;
+  }
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 12px;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    font-family: var(--mono);
+    font-size: 12px;
+  }
+  .badge-key { color: var(--text-dim); }
+  .badge-val { color: var(--accent-4); font-weight: 700; }
+
+  h2 {
+    font-family: var(--serif);
+    font-size: 32px;
+    font-weight: 700;
+    margin: 70px 0 24px;
+    padding-bottom: 14px;
+    border-bottom: 2px solid var(--border);
+  }
+  h2::before {
+    content: '§';
+    color: var(--accent);
+    margin-right: 14px;
+    font-weight: 400;
+  }
+  h3 {
+    font-family: var(--serif);
+    font-size: 22px;
+    font-weight: 600;
+    margin: 36px 0 16px;
+    color: var(--accent-2);
+  }
+  h4 {
+    font-size: 17px;
+    font-weight: 600;
+    margin: 24px 0 12px;
+    color: var(--text);
+  }
+  p { margin-bottom: 16px; }
+  strong { color: var(--accent-2); font-weight: 600; }
+  em { color: var(--accent); font-style: normal; font-family: var(--mono); font-size: 0.95em; }
+  ul, ol { margin: 16px 0 16px 24px; }
+  li { margin-bottom: 8px; }
+
+  .term-card {
+    background: var(--bg-soft);
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--accent);
+    border-radius: 6px;
+    padding: 20px 24px;
+    margin: 24px 0;
+  }
+  .term-card .term-title {
+    font-family: var(--mono);
+    font-size: 14px;
+    color: var(--accent);
+    margin-bottom: 8px;
+    font-weight: 700;
+  }
+  .term-card .term-name {
+    font-family: var(--serif);
+    font-size: 20px;
+    font-weight: 700;
+    margin-bottom: 10px;
+  }
+  .term-card .term-name .en {
+    font-family: var(--mono);
+    font-size: 14px;
+    color: var(--text-dim);
+    margin-left: 10px;
+    font-weight: 400;
+  }
+
+  pre {
+    background: var(--code-bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 20px 24px;
+    overflow-x: auto;
+    margin: 20px 0;
+    font-family: var(--mono);
+    font-size: 13px;
+    line-height: 1.7;
+    position: relative;
+  }
+  pre::before {
+    content: attr(data-lang);
+    position: absolute;
+    top: 8px;
+    right: 14px;
+    font-size: 11px;
+    color: var(--text-dim);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+  pre[data-file]::after {
+    content: attr(data-file);
+    position: absolute;
+    top: 8px;
+    left: 14px;
+    font-size: 11px;
+    color: var(--accent-4);
+    letter-spacing: 0.05em;
+    font-family: var(--mono);
+  }
+  pre[data-file] { padding-top: 32px; }
+  code {
+    font-family: var(--mono);
+    font-size: 0.92em;
+    color: var(--accent);
+    background: rgba(97, 218, 251, 0.1);
+    padding: 2px 6px;
+    border-radius: 3px;
+  }
+  pre code {
+    background: none;
+    padding: 0;
+    color: var(--text);
+    font-size: 13px;
+  }
+
+  .tk-comment { color: #6a737d; font-style: italic; }
+  .tk-keyword { color: #ff7b72; }
+  .tk-string  { color: #a5d6ff; }
+  .tk-func    { color: #d2a8ff; }
+  .tk-tag     { color: #7ee787; }
+  .tk-attr    { color: #79c0ff; }
+  .tk-punct   { color: #c9d1d9; }
+  .tk-num     { color: #79c0ff; }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 24px 0;
+    background: var(--bg-soft);
+    border-radius: 8px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+  }
+  th, td {
+    padding: 14px 20px;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+    font-size: 14px;
+  }
+  th {
+    background: var(--bg-card);
+    color: var(--accent-2);
+    font-family: var(--mono);
+    font-size: 13px;
+    letter-spacing: 0.05em;
+  }
+  tr:last-child td { border-bottom: none; }
+  td:first-child {
+    color: var(--accent);
+    font-family: var(--mono);
+    font-size: 13px;
+  }
+
+  .callout {
+    padding: 18px 24px;
+    border-radius: 8px;
+    margin: 24px 0;
+    display: flex;
+    gap: 16px;
+    align-items: flex-start;
+  }
+  .callout-icon { font-size: 24px; flex-shrink: 0; line-height: 1; }
+  .callout-body { flex: 1; }
+  .callout-title { font-weight: 700; margin-bottom: 6px; }
+  .callout.info {
+    background: rgba(97, 218, 251, 0.08);
+    border-left: 4px solid var(--accent);
+  }
+  .callout.info .callout-title { color: var(--accent); }
+  .callout.warn {
+    background: rgba(239, 71, 111, 0.08);
+    border-left: 4px solid var(--accent-3);
+  }
+  .callout.warn .callout-title { color: var(--accent-3); }
+  .callout.tip {
+    background: rgba(6, 214, 160, 0.08);
+    border-left: 4px solid var(--accent-4);
+  }
+  .callout.tip .callout-title { color: var(--accent-4); }
+  .callout.proj {
+    background: rgba(176, 142, 255, 0.08);
+    border-left: 4px solid var(--accent-5);
+  }
+  .callout.proj .callout-title { color: var(--accent-5); }
+
+  .figure {
+    background: var(--bg-soft);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 30px 20px 20px;
+    margin: 30px 0;
+    text-align: center;
+  }
+  .figure svg { max-width: 100%; height: auto; }
+  .figure-caption {
+    margin-top: 16px;
+    font-size: 13px;
+    color: var(--text-dim);
+    font-style: italic;
+  }
+  .figure-caption strong { color: var(--accent); font-style: normal; }
+
+  /* 终端 */
+  .terminal {
+    background: #010409;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    margin: 20px 0;
+    overflow: hidden;
+  }
+  .terminal-header {
+    background: #161b22;
+    padding: 10px 16px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    border-bottom: 1px solid var(--border);
+  }
+  .terminal-dot {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+  }
+  .terminal-dot.r { background: #ff5f57; }
+  .terminal-dot.y { background: #febc2e; }
+  .terminal-dot.g { background: #28c840; }
+  .terminal-title {
+    margin-left: 12px;
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--text-dim);
+  }
+  .terminal-body {
+    padding: 18px 22px;
+    font-family: var(--mono);
+    font-size: 13px;
+    line-height: 1.8;
+    color: var(--text);
+    overflow-x: auto;
+  }
+  .terminal-body .prompt { color: var(--accent-4); }
+  .terminal-body .cmd { color: var(--accent); }
+  .terminal-body .out { color: var(--text-dim); }
+  .terminal-body .ok { color: var(--accent-4); }
+  .terminal-body .warn { color: var(--accent-2); }
+  .terminal-body .err { color: var(--accent-3); }
+  .terminal-body .comment { color: #6a737d; font-style: italic; }
+
+  /* TOC */
+  .toc {
+    background: var(--bg-soft);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 20px 28px;
+    margin: 30px 0;
+  }
+  .toc h4 {
+    font-family: var(--mono);
+    color: var(--accent);
+    font-size: 12px;
+    letter-spacing: 0.2em;
+    margin-bottom: 12px;
+  }
+  .toc ol {
+    margin: 0 0 0 20px;
+    column-count: 2;
+    column-gap: 30px;
+  }
+  .toc ol li {
+    color: var(--text-dim);
+    font-size: 14px;
+    margin-bottom: 6px;
+    break-inside: avoid;
+  }
+
+  /* 项目结构树 */
+  .tree {
+    background: var(--code-bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 20px 24px;
+    font-family: var(--mono);
+    font-size: 13px;
+    line-height: 2;
+    margin: 20px 0;
+    color: var(--text);
+    overflow-x: auto;
+  }
+  .tree .dir { color: var(--accent); }
+  .tree .file { color: var(--text); }
+  .tree .config { color: var(--accent-2); }
+  .tree .com { color: #6a737d; font-style: italic; }
+  .tree .key { color: var(--accent-3); font-weight: 700; }
+
+  /* Antd 风格预览 */
+  .antd-preview {
+    background: #f0f2f5;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    margin: 16px 0;
+    overflow: hidden;
+    font-family: var(--sans);
+    color: #000;
+  }
+  .antd-bar {
+    background: #001529;
+    padding: 8px 16px;
+    color: rgba(255,255,255,0.65);
+    font-family: var(--mono);
+    font-size: 11px;
+  }
+  .antd-bar::before { content: '🌐 '; }
+  .antd-layout {
+    display: grid;
+    grid-template-columns: 220px 1fr;
+    min-height: 320px;
+  }
+  .antd-sidebar {
+    background: #001529;
+    color: rgba(255,255,255,0.85);
+    padding: 12px 0;
+  }
+  .antd-logo {
+    padding: 12px 24px;
+    font-size: 14px;
+    font-weight: 600;
+    color: white;
+    border-bottom: 1px solid rgba(255,255,255,0.08);
+    margin-bottom: 8px;
+  }
+  .antd-menu-item {
+    padding: 12px 24px;
+    font-size: 13px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .antd-menu-item.active {
+    background: #1677ff;
+    color: white;
+  }
+  .antd-menu-item:hover:not(.active) {
+    background: rgba(255,255,255,0.04);
+  }
+  .antd-content {
+    background: #f0f2f5;
+    padding: 16px 24px;
+  }
+  .antd-header {
+    background: white;
+    margin: -16px -24px 16px;
+    padding: 12px 24px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid #f0f0f0;
+  }
+  .antd-header h2 {
+    margin: 0;
+    border: none;
+    padding: 0;
+    font-family: var(--sans);
+    color: #000;
+    font-size: 18px;
+  }
+  .antd-header h2::before { content: ''; margin: 0; }
+  .antd-card {
+    background: white;
+    border-radius: 8px;
+    padding: 16px;
+    margin-bottom: 12px;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.06);
+  }
+  .antd-card h4 {
+    margin: 0 0 8px 0;
+    font-size: 14px;
+    color: #000;
+  }
+  .antd-stat {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+  .antd-stat-card {
+    background: white;
+    padding: 16px;
+    border-radius: 8px;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.06);
+  }
+  .antd-stat-label {
+    font-size: 12px;
+    color: rgba(0,0,0,0.45);
+    margin-bottom: 6px;
+  }
+  .antd-stat-value {
+    font-size: 24px;
+    font-weight: 600;
+    color: #000;
+  }
+  .antd-stat-value.danger { color: #ff4d4f; }
+  .antd-stat-value.warning { color: #faad14; }
+  .antd-stat-value.success { color: #52c41a; }
+  .antd-table {
+    background: white;
+    border-radius: 8px;
+    overflow: hidden;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.06);
+  }
+  .antd-table table {
+    margin: 0;
+    background: white;
+    border-radius: 0;
+    border: none;
+  }
+  .antd-table th, .antd-table td {
+    padding: 10px 14px;
+    color: #000;
+    font-size: 13px;
+    background: white;
+    border-bottom: 1px solid #f0f0f0;
+  }
+  .antd-table th {
+    background: #fafafa;
+    color: rgba(0,0,0,0.85);
+    font-family: var(--sans);
+    font-weight: 500;
+  }
+  .antd-table td:first-child { color: #1677ff; font-family: var(--sans); }
+  .antd-tag {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-size: 12px;
+    line-height: 18px;
+  }
+  .antd-tag.normal { background: #f6ffed; color: #52c41a; border: 1px solid #b7eb8f; }
+  .antd-tag.warning { background: #fffbe6; color: #faad14; border: 1px solid #ffe58f; }
+  .antd-tag.critical { background: #fff2f0; color: #ff4d4f; border: 1px solid #ffccc7; }
+  .antd-progress {
+    height: 6px;
+    background: #f0f0f0;
+    border-radius: 3px;
+    overflow: hidden;
+    margin: 4px 0;
+  }
+  .antd-progress-fill { height: 100%; }
+  .antd-btn {
+    padding: 4px 12px;
+    border-radius: 4px;
+    border: 1px solid #d9d9d9;
+    background: white;
+    font-size: 13px;
+    cursor: pointer;
+    margin: 0 4px;
+  }
+  .antd-btn.primary {
+    background: #1677ff;
+    color: white;
+    border-color: #1677ff;
+  }
+  .antd-btn.danger {
+    background: white;
+    color: #ff4d4f;
+    border-color: #ff4d4f;
+  }
+  .antd-chart-placeholder {
+    background: white;
+    border-radius: 8px;
+    padding: 16px;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.06);
+    margin-bottom: 12px;
+  }
+
+  /* 完结徽章 */
+  .completion-badge {
+    background: linear-gradient(135deg, var(--accent), var(--accent-2), var(--accent-3));
+    color: var(--bg);
+    padding: 30px 40px;
+    border-radius: 12px;
+    text-align: center;
+    margin: 60px 0;
+    font-family: var(--serif);
+  }
+  .completion-badge h3 {
+    color: var(--bg);
+    font-size: 28px;
+    font-weight: 900;
+    margin: 0 0 12px;
+    letter-spacing: 0.05em;
+  }
+  .completion-badge p {
+    color: var(--bg);
+    font-size: 16px;
+    margin: 4px 0;
+  }
+  .completion-badge .stamp {
+    display: inline-block;
+    margin-top: 16px;
+    padding: 8px 24px;
+    background: rgba(13, 17, 23, 0.85);
+    color: var(--accent);
+    border-radius: 4px;
+    font-family: var(--mono);
+    font-size: 13px;
+    letter-spacing: 0.2em;
+    font-weight: 700;
+  }
+
+  .summary {
+    background: linear-gradient(135deg, rgba(97, 218, 251, 0.08), rgba(176, 142, 255, 0.08), rgba(255, 209, 102, 0.08));
+    border: 1px solid var(--accent);
+    border-radius: 12px;
+    padding: 30px 32px;
+    margin: 50px 0 30px;
+  }
+  .summary h3 {
+    color: var(--accent);
+    margin-top: 0;
+    font-family: var(--serif);
+  }
+
+  /* 章节回顾卡片 */
+  .review-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 14px;
+    margin: 24px 0;
+  }
+  .review-card {
+    background: var(--bg-soft);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px 18px;
+  }
+  .review-card .review-num {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--accent);
+    margin-bottom: 4px;
+  }
+  .review-card .review-name {
+    font-weight: 700;
+    font-size: 14px;
+    margin-bottom: 4px;
+    color: var(--text);
+  }
+  .review-card .review-desc {
+    font-size: 12px;
+    color: var(--text-dim);
+    line-height: 1.5;
+  }
+
+  ::-webkit-scrollbar { width: 10px; height: 10px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 5px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--accent); }
+
+  @media (max-width: 720px) {
+    .container { padding: 40px 18px 80px; }
+    .toc ol { column-count: 1; }
+    .meta-bar { gap: 16px; font-size: 12px; }
+    .antd-layout { grid-template-columns: 1fr; }
+    .antd-stat { grid-template-columns: repeat(2, 1fr); }
+    .hero-finale { position: static; margin-bottom: 16px; transform: none; display: inline-block; }
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+
+  <!-- ===================== HERO ===================== -->
+  <section class="hero">
+    <div class="hero-finale">★ FINALE 收官章 ★</div>
+    <span class="chapter-tag">CHAPTER · 10</span>
+    <h1>项目实战 <span class="accent">带宽运营管理平台</span></h1>
+    <p class="subtitle">
+      串联前 9 章所有知识，搭建一个真实可运行的生产级前端项目。从零搭建到生产部署，端到端打通你的带宽运营管理平台。
+    </p>
+    <div class="meta-bar">
+      <span>📖 阅读时长：<strong>约 90 分钟</strong></span>
+      <span>🎯 难度：<strong>⭐⭐⭐⭐⭐</strong></span>
+      <span>🏗 实战：<strong>完整项目 + 部署</strong></span>
+    </div>
+    <div class="badge-row">
+      <span class="badge"><span class="badge-key">React</span><span class="badge-val">19.2.5</span></span>
+      <span class="badge"><span class="badge-key">Vite</span><span class="badge-val">8.0.10</span></span>
+      <span class="badge"><span class="badge-key">Ant Design</span><span class="badge-val">6.3.7</span></span>
+      <span class="badge"><span class="badge-key">React Router</span><span class="badge-val">7.14.2</span></span>
+      <span class="badge"><span class="badge-key">TanStack Query</span><span class="badge-val">5.100.8</span></span>
+      <span class="badge"><span class="badge-key">Zustand</span><span class="badge-val">5</span></span>
+      <span class="badge"><span class="badge-key">ECharts</span><span class="badge-val">6.0.0</span></span>
+      <span class="badge"><span class="badge-key">Axios</span><span class="badge-val">1.16.0</span></span>
+    </div>
+  </section>
+
+  <div class="toc">
+    <h4>📋 本章导航</h4>
+    <ol>
+      <li>项目需求与架构</li>
+      <li>从零搭建项目骨架</li>
+      <li>引入 Ant Design 组件库</li>
+      <li>引入 ECharts 可视化</li>
+      <li>完整目录结构详解</li>
+      <li>核心基础设施搭建</li>
+      <li>认证系统：登录页</li>
+      <li>主布局：MainLayout</li>
+      <li>Dashboard 仪表盘</li>
+      <li>电路管理模块</li>
+      <li>站点管理 + 告警中心</li>
+      <li>代码规范与最佳实践</li>
+      <li>生产环境构建与部署</li>
+      <li>下一步学习方向</li>
+    </ol>
+  </div>
+
+  <!-- ===================== 1. 项目需求 ===================== -->
+  <h2>1. 项目需求与架构</h2>
+
+  <h3>1.1 项目背景</h3>
+
+  <p>
+    你的<strong>带宽运营管理平台</strong>需要给运维团队一个统一的工作台——监控约 200 条网络电路的流量与状态、管理站点信息、处理告警、给出扩容/裁撤建议。本章我们集中精力把<strong>前端</strong>这部分搭建起来。
+  </p>
+
+  <h3>1.2 功能模块</h3>
+
+  <table>
+    <thead>
+      <tr>
+        <th>模块</th>
+        <th>核心功能</th>
+        <th>主要技术</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>登录</td>
+        <td>JWT 认证、token 持久化</td>
+        <td>Axios + Zustand</td>
+      </tr>
+      <tr>
+        <td>仪表盘</td>
+        <td>关键指标、流量趋势、TOP10 高使用率</td>
+        <td>ECharts + TanStack Query</td>
+      </tr>
+      <tr>
+        <td>电路管理</td>
+        <td>列表筛选、详情、CRUD 操作</td>
+        <td>Ant Design Table + Form</td>
+      </tr>
+      <tr>
+        <td>站点管理</td>
+        <td>站点列表（含 MSTP/Internet 子站点）</td>
+        <td>嵌套路由</td>
+      </tr>
+      <tr>
+        <td>告警中心</td>
+        <td>实时告警、严重程度分级</td>
+        <td>WebSocket(后续) + 表格</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h3>1.3 整体架构</h3>
+
+  <div class="figure">
+    <svg viewBox="0 0 900 420" xmlns="http://www.w3.org/2000/svg">
+      <text x="450" y="28" text-anchor="middle" fill="#e6edf3" font-family="Noto Serif SC" font-size="17" font-weight="700">带宽运营平台 - 端到端架构</text>
+
+      <!-- 数据源层 -->
+      <rect x="40" y="60" width="820" height="60" rx="8" fill="rgba(176,142,255,0.05)" stroke="#b08eff" stroke-width="2"/>
+      <text x="450" y="82" text-anchor="middle" fill="#b08eff" font-family="JetBrains Mono" font-size="12" font-weight="700">数据源层</text>
+      <text x="200" y="105" text-anchor="middle" fill="#8b949e" font-family="JetBrains Mono" font-size="11">Zabbix（流量数据）</text>
+      <text x="450" y="105" text-anchor="middle" fill="#8b949e" font-family="JetBrains Mono" font-size="11">NetBox（电路元数据）</text>
+      <text x="700" y="105" text-anchor="middle" fill="#8b949e" font-family="JetBrains Mono" font-size="11">Supabase（统计快照）</text>
+
+      <path d="M 450 120 L 450 145" stroke="#b08eff" stroke-width="2" marker-end="url(#a10p)"/>
+
+      <!-- 后端层 -->
+      <rect x="40" y="150" width="820" height="80" rx="8" fill="rgba(6,214,160,0.05)" stroke="#06d6a0" stroke-width="2"/>
+      <text x="450" y="172" text-anchor="middle" fill="#06d6a0" font-family="JetBrains Mono" font-size="12" font-weight="700">后端层（Django 5.2 + DRF · 端口 8001）</text>
+      <text x="160" y="198" text-anchor="middle" fill="#8b949e" font-family="JetBrains Mono" font-size="11">REST API</text>
+      <text x="160" y="216" text-anchor="middle" fill="#8b949e" font-family="JetBrains Mono" font-size="10">/api/circuits/, /api/sites/</text>
+      <text x="380" y="198" text-anchor="middle" fill="#8b949e" font-family="JetBrains Mono" font-size="11">JWT 认证</text>
+      <text x="380" y="216" text-anchor="middle" fill="#8b949e" font-family="JetBrains Mono" font-size="10">simplejwt 双 token</text>
+      <text x="600" y="198" text-anchor="middle" fill="#8b949e" font-family="JetBrains Mono" font-size="11">Celery 任务</text>
+      <text x="600" y="216" text-anchor="middle" fill="#8b949e" font-family="JetBrains Mono" font-size="10">TOP95 / 告警计算</text>
+      <text x="780" y="198" text-anchor="middle" fill="#8b949e" font-family="JetBrains Mono" font-size="11">PostgreSQL</text>
+      <text x="780" y="216" text-anchor="middle" fill="#8b949e" font-family="JetBrains Mono" font-size="10">业务数据存储</text>
+
+      <path d="M 450 230 L 450 255" stroke="#06d6a0" stroke-width="2" marker-end="url(#a10g)"/>
+
+      <!-- 前端层（重点） -->
+      <rect x="40" y="260" width="820" height="120" rx="8" fill="rgba(97,218,251,0.05)" stroke="#61dafb" stroke-width="3"/>
+      <text x="450" y="282" text-anchor="middle" fill="#61dafb" font-family="JetBrains Mono" font-size="12" font-weight="700">★ 前端层（本章主战场 · React 19 + Vite 8）</text>
+
+      <text x="160" y="310" text-anchor="middle" fill="#ffd166" font-family="JetBrains Mono" font-size="11" font-weight="700">UI 层</text>
+      <text x="160" y="328" text-anchor="middle" fill="#8b949e" font-family="JetBrains Mono" font-size="10">Ant Design 6</text>
+      <text x="160" y="345" text-anchor="middle" fill="#8b949e" font-family="JetBrains Mono" font-size="10">ECharts 6</text>
+
+      <text x="380" y="310" text-anchor="middle" fill="#ffd166" font-family="JetBrains Mono" font-size="11" font-weight="700">数据层</text>
+      <text x="380" y="328" text-anchor="middle" fill="#8b949e" font-family="JetBrains Mono" font-size="10">TanStack Query</text>
+      <text x="380" y="345" text-anchor="middle" fill="#8b949e" font-family="JetBrains Mono" font-size="10">Axios + 拦截器</text>
+
+      <text x="600" y="310" text-anchor="middle" fill="#ffd166" font-family="JetBrains Mono" font-size="11" font-weight="700">状态层</text>
+      <text x="600" y="328" text-anchor="middle" fill="#8b949e" font-family="JetBrains Mono" font-size="10">Zustand（认证）</text>
+      <text x="600" y="345" text-anchor="middle" fill="#8b949e" font-family="JetBrains Mono" font-size="10">Context（通知）</text>
+
+      <text x="780" y="310" text-anchor="middle" fill="#ffd166" font-family="JetBrains Mono" font-size="11" font-weight="700">路由层</text>
+      <text x="780" y="328" text-anchor="middle" fill="#8b949e" font-family="JetBrains Mono" font-size="10">React Router 7</text>
+      <text x="780" y="345" text-anchor="middle" fill="#8b949e" font-family="JetBrains Mono" font-size="10">嵌套 + 守卫</text>
+
+      <text x="450" y="370" text-anchor="middle" fill="#06d6a0" font-family="JetBrains Mono" font-size="11">部署：Nginx → /var/www/dist + 反向代理 /api → :8001</text>
+
+      <!-- 用户 -->
+      <text x="450" y="405" text-anchor="middle" fill="#8b949e" font-family="Noto Sans SC" font-size="11" font-style="italic">↑ 运维团队（约 5-10 人）通过浏览器访问</text>
+
+      <defs>
+        <marker id="a10p" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+          <polygon points="0 0, 10 3, 0 6" fill="#b08eff"/>
+        </marker>
+        <marker id="a10g" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+          <polygon points="0 0, 10 3, 0 6" fill="#06d6a0"/>
+        </marker>
+      </defs>
+    </svg>
+    <div class="figure-caption">图 10-1 · <strong>带宽运营平台端到端架构</strong>：本章聚焦在前端层的实战搭建</div>
+  </div>
+
+  <!-- ===================== 2. 从零搭建 ===================== -->
+  <h2>2. 从零搭建项目骨架</h2>
+
+  <h3>2.1 创建 Vite 项目</h3>
+
+  <div class="terminal">
+    <div class="terminal-header">
+      <span class="terminal-dot r"></span>
+      <span class="terminal-dot y"></span>
+      <span class="terminal-dot g"></span>
+      <span class="terminal-title">terminal · 项目初始化</span>
+    </div>
+    <div class="terminal-body">
+<span class="comment"># 1. 创建项目（选择 React + JavaScript 模板）</span><br>
+<span class="prompt">$</span> <span class="cmd">npm create vite@latest bandwidth-frontend -- --template react</span><br>
+<br>
+<span class="prompt">$</span> <span class="cmd">cd bandwidth-frontend</span><br>
+<br>
+<span class="comment"># 2. 立即创建 .npmrc（重要的安全配置）</span><br>
+<span class="prompt">$</span> <span class="cmd">cat &gt; .npmrc &lt;&lt; 'EOF'</span><br>
+<span class="out">ignore-scripts=true</span><br>
+<span class="out">min-release-age=7</span><br>
+<span class="out">EOF</span><br>
+<br>
+<span class="comment"># 3. 安装依赖</span><br>
+<span class="prompt">$</span> <span class="cmd">npm install</span><br>
+<br>
+<span class="ok">added 96 packages in 12s</span>
+    </div>
+  </div>
+
+  <h3>2.2 安装核心依赖</h3>
+
+  <div class="terminal">
+    <div class="terminal-header">
+      <span class="terminal-dot r"></span>
+      <span class="terminal-dot y"></span>
+      <span class="terminal-dot g"></span>
+      <span class="terminal-title">terminal · 安装依赖</span>
+    </div>
+    <div class="terminal-body">
+<span class="comment"># 路由 + 状态 + 数据请求</span><br>
+<span class="prompt">$</span> <span class="cmd">npm install react-router zustand axios</span><br>
+<span class="prompt">$</span> <span class="cmd">npm install @tanstack/react-query @tanstack/react-query-devtools</span><br>
+<br>
+<span class="comment"># UI 组件库 + 图标</span><br>
+<span class="prompt">$</span> <span class="cmd">npm install antd @ant-design/icons</span><br>
+<br>
+<span class="comment"># 图表</span><br>
+<span class="prompt">$</span> <span class="cmd">npm install echarts echarts-for-react</span><br>
+<br>
+<span class="comment"># 工具：日期处理</span><br>
+<span class="prompt">$</span> <span class="cmd">npm install dayjs</span><br>
+<br>
+<span class="ok">added 28 packages in 8s</span>
+    </div>
+  </div>
+
+  <h3>2.3 配置 Vite</h3>
+
+<pre data-lang="JavaScript" data-file="vite.config.js"><code><span class="tk-keyword">import</span> { defineConfig } <span class="tk-keyword">from</span> <span class="tk-string">'vite'</span>;
+<span class="tk-keyword">import</span> react <span class="tk-keyword">from</span> <span class="tk-string">'@vitejs/plugin-react'</span>;
+<span class="tk-keyword">import</span> path <span class="tk-keyword">from</span> <span class="tk-string">'node:path'</span>;
+
+<span class="tk-keyword">export default</span> <span class="tk-func">defineConfig</span>({
+  plugins: [<span class="tk-func">react</span>()],
+
+  <span class="tk-comment">// 路径别名：@ 代表 src 目录</span>
+  resolve: {
+    alias: {
+      <span class="tk-string">'@'</span>: path.<span class="tk-func">resolve</span>(__dirname, <span class="tk-string">'./src'</span>),
+    },
+  },
+
+  <span class="tk-comment">// 开发服务器</span>
+  server: {
+    port: <span class="tk-num">5173</span>,
+    open: <span class="tk-keyword">true</span>,  <span class="tk-comment">// 启动时自动打开浏览器</span>
+
+    <span class="tk-comment">// 反向代理：/api 转发到 Django 后端</span>
+    proxy: {
+      <span class="tk-string">'/api'</span>: {
+        target: <span class="tk-string">'http://localhost:8001'</span>,
+        changeOrigin: <span class="tk-keyword">true</span>,
+      },
+    },
+  },
+
+  <span class="tk-comment">// 生产构建配置</span>
+  build: {
+    <span class="tk-comment">// 把第三方依赖单独打包，浏览器可以缓存</span>
+    rollupOptions: {
+      output: {
+        <span class="tk-func">manualChunks</span>: (id) =&gt; {
+          <span class="tk-keyword">if</span> (id.<span class="tk-func">includes</span>(<span class="tk-string">'node_modules'</span>)) {
+            <span class="tk-keyword">if</span> (id.<span class="tk-func">includes</span>(<span class="tk-string">'antd'</span>)) <span class="tk-keyword">return</span> <span class="tk-string">'antd'</span>;
+            <span class="tk-keyword">if</span> (id.<span class="tk-func">includes</span>(<span class="tk-string">'echarts'</span>)) <span class="tk-keyword">return</span> <span class="tk-string">'echarts'</span>;
+            <span class="tk-keyword">if</span> (id.<span class="tk-func">includes</span>(<span class="tk-string">'react'</span>)) <span class="tk-keyword">return</span> <span class="tk-string">'react'</span>;
+            <span class="tk-keyword">return</span> <span class="tk-string">'vendor'</span>;
+          }
+        },
+      },
+    },
+  },
+});
+</code></pre>
+
+  <!-- ===================== 3. Ant Design ===================== -->
+  <h2>3. 引入 Ant Design 组件库</h2>
+
+  <p>
+    自己手写所有 UI 组件（Table、Modal、Form、DatePicker...）会非常痛苦。<strong>Ant Design</strong>是国内大型企业级项目的事实标准 UI 库，组件覆盖全、文档优秀、有中文。
+  </p>
+
+  <h3>3.1 全局注册</h3>
+
+<pre data-lang="JSX" data-file="src/main.jsx"><code><span class="tk-keyword">import</span> { createRoot } <span class="tk-keyword">from</span> <span class="tk-string">'react-dom/client'</span>;
+<span class="tk-keyword">import</span> { ConfigProvider } <span class="tk-keyword">from</span> <span class="tk-string">'antd'</span>;
+<span class="tk-keyword">import</span> zhCN <span class="tk-keyword">from</span> <span class="tk-string">'antd/locale/zh_CN'</span>;
+<span class="tk-keyword">import</span> dayjs <span class="tk-keyword">from</span> <span class="tk-string">'dayjs'</span>;
+<span class="tk-keyword">import</span> <span class="tk-string">'dayjs/locale/zh-cn'</span>;
+<span class="tk-keyword">import</span> App <span class="tk-keyword">from</span> <span class="tk-string">'./App'</span>;
+<span class="tk-keyword">import</span> <span class="tk-string">'./index.css'</span>;
+
+<span class="tk-comment">// 设置 dayjs 为中文</span>
+dayjs.<span class="tk-func">locale</span>(<span class="tk-string">'zh-cn'</span>);
+
+<span class="tk-func">createRoot</span>(document.<span class="tk-func">getElementById</span>(<span class="tk-string">'root'</span>)).<span class="tk-func">render</span>(
+  <span class="tk-comment">{/* ConfigProvider 提供主题、语言等全局配置 */}</span>
+  <span class="tk-tag">&lt;ConfigProvider</span>
+    <span class="tk-attr">locale</span>={zhCN}
+    <span class="tk-attr">theme</span>={{
+      token: {
+        colorPrimary: <span class="tk-string">'#1677ff'</span>,
+        borderRadius: <span class="tk-num">6</span>,
+      },
+    }}
+  <span class="tk-tag">&gt;</span>
+    <span class="tk-tag">&lt;App</span> <span class="tk-tag">/&gt;</span>
+  <span class="tk-tag">&lt;/ConfigProvider&gt;</span>
+);
+</code></pre>
+
+  <h3>3.2 按需引入策略（自动）</h3>
+
+  <div class="callout info">
+    <div class="callout-icon">⚡</div>
+    <div class="callout-body">
+      <div class="callout-title">关于按需加载</div>
+      Ant Design v5+ 已经支持<strong>原生 ES Modules tree-shaking</strong>——你只 import 用到的组件，构建工具会自动只打包用到的代码。<br><br>
+      旧教程里的 <em>babel-plugin-import</em> <strong>不再需要</strong>，直接 import 即可。
+    </div>
+  </div>
+
+<pre data-lang="JSX"><code><span class="tk-comment">// ✅ 正确：直接命名引入即可</span>
+<span class="tk-keyword">import</span> { Button, Table, Modal, Form, Input } <span class="tk-keyword">from</span> <span class="tk-string">'antd'</span>;
+<span class="tk-keyword">import</span> { UserOutlined, SearchOutlined } <span class="tk-keyword">from</span> <span class="tk-string">'@ant-design/icons'</span>;
+
+<span class="tk-comment">// ❌ 不需要：旧版 babel-plugin-import 这种写法</span>
+<span class="tk-comment">// import Button from 'antd/lib/button';</span>
+</code></pre>
+
+  <!-- ===================== 4. ECharts ===================== -->
+  <h2>4. 引入 ECharts 可视化</h2>
+
+  <p>
+    <strong>ECharts</strong> 是百度（现 Apache）出品的可视化库，金融、监控类项目几乎必用。配合 <em>echarts-for-react</em> 包装组件，使用极其方便。
+  </p>
+
+  <h3>4.1 基础用法</h3>
+
+<pre data-lang="JSX" data-file="src/components/charts/TrafficTrendChart.jsx"><code><span class="tk-keyword">import</span> ReactECharts <span class="tk-keyword">from</span> <span class="tk-string">'echarts-for-react'</span>;
+
+<span class="tk-keyword">function</span> <span class="tk-func">TrafficTrendChart</span>({ data }) {
+  <span class="tk-comment">// data 形如 [{ date: '2026-04-25', traffic: 850 }, ...]</span>
+
+  <span class="tk-keyword">const</span> option = {
+    title: { text: <span class="tk-string">'近 30 天流量趋势'</span> },
+    tooltip: { trigger: <span class="tk-string">'axis'</span> },
+    grid: { left: <span class="tk-num">50</span>, right: <span class="tk-num">20</span>, top: <span class="tk-num">50</span>, bottom: <span class="tk-num">40</span> },
+
+    xAxis: {
+      <span class="tk-comment">// 关键：用 'category' 而不是 'time'</span>
+      <span class="tk-comment">// 这样 X 轴只显示工作日，周末不留空隙</span>
+      type: <span class="tk-string">'category'</span>,
+      data: data.<span class="tk-func">map</span>(d =&gt; d.date),
+      axisLabel: {
+        rotate: <span class="tk-num">30</span>,    <span class="tk-comment">// 日期斜着显示更清晰</span>
+        fontSize: <span class="tk-num">11</span>,
+      },
+    },
+
+    yAxis: {
+      type: <span class="tk-string">'value'</span>,
+      name: <span class="tk-string">'流量 (Mbps)'</span>,
+      axisLabel: { formatter: <span class="tk-string">'{value}'</span> },
+    },
+
+    series: [{
+      name: <span class="tk-string">'峰值流量'</span>,
+      type: <span class="tk-string">'line'</span>,
+      smooth: <span class="tk-keyword">true</span>,
+      data: data.<span class="tk-func">map</span>(d =&gt; d.traffic),
+      lineStyle: { color: <span class="tk-string">'#1677ff'</span>, width: <span class="tk-num">2</span> },
+      areaStyle: {  <span class="tk-comment">// 渐变面积填充</span>
+        color: {
+          type: <span class="tk-string">'linear'</span>, x: <span class="tk-num">0</span>, y: <span class="tk-num">0</span>, x2: <span class="tk-num">0</span>, y2: <span class="tk-num">1</span>,
+          colorStops: [
+            { offset: <span class="tk-num">0</span>, color: <span class="tk-string">'rgba(22,119,255,0.4)'</span> },
+            { offset: <span class="tk-num">1</span>, color: <span class="tk-string">'rgba(22,119,255,0.05)'</span> },
+          ],
+        },
+      },
+    }],
+  };
+
+  <span class="tk-keyword">return</span> <span class="tk-tag">&lt;ReactECharts</span> <span class="tk-attr">option</span>={option} <span class="tk-attr">style</span>={{ height: <span class="tk-num">320</span> }} <span class="tk-tag">/&gt;</span>;
+}
+
+<span class="tk-keyword">export default</span> TrafficTrendChart;
+</code></pre>
+
+  <div class="callout tip">
+    <div class="callout-icon">💡</div>
+    <div class="callout-body">
+      <div class="callout-title">X 轴选 category 还是 time？</div>
+      • <em>type: 'time'</em>：连续时间轴，按真实时间间隔显示，<strong>周末会留空</strong><br>
+      • <em>type: 'category'</em>：离散分类轴，每个数据点等距排列，<strong>只显示工作日</strong><br><br>
+      监控/运营场景几乎都用 <em>category</em>——因为周末没流量数据，用 time 会出现大段空白。
+    </div>
+  </div>
+
+  <h3>4.2 TOP10 柱状图</h3>
+
+<pre data-lang="JSX" data-file="src/components/charts/Top10Chart.jsx"><code><span class="tk-keyword">function</span> <span class="tk-func">Top10Chart</span>({ data }) {
+  <span class="tk-keyword">const</span> option = {
+    title: { text: <span class="tk-string">'TOP10 高使用率电路'</span> },
+    tooltip: {
+      trigger: <span class="tk-string">'axis'</span>,
+      <span class="tk-func">formatter</span>: (params) =&gt; {
+        <span class="tk-keyword">const</span> p = params[<span class="tk-num">0</span>];
+        <span class="tk-keyword">return</span> <span class="tk-string">`</span>${p.name}<span class="tk-string">&lt;br/&gt;使用率: </span>${p.value}<span class="tk-string">%`</span>;
+      },
+    },
+    grid: { left: <span class="tk-num">100</span>, right: <span class="tk-num">30</span>, top: <span class="tk-num">50</span>, bottom: <span class="tk-num">30</span> },
+
+    xAxis: { type: <span class="tk-string">'value'</span>, max: <span class="tk-num">100</span>, axisLabel: { formatter: <span class="tk-string">'{value}%'</span> } },
+    yAxis: {
+      type: <span class="tk-string">'category'</span>,
+      data: data.<span class="tk-func">map</span>(d =&gt; d.name).<span class="tk-func">reverse</span>(),  <span class="tk-comment">// 反转：高的在上</span>
+      axisLabel: { fontSize: <span class="tk-num">11</span> },
+    },
+
+    series: [{
+      type: <span class="tk-string">'bar'</span>,
+      data: data.<span class="tk-func">map</span>(d =&gt; ({
+        value: d.usage,
+        <span class="tk-comment">// 根据阈值动态着色（紧密关联你的业务规则）</span>
+        itemStyle: {
+          color: d.usage &gt;= <span class="tk-num">90</span>
+            ? <span class="tk-string">'#ff4d4f'</span>     <span class="tk-comment">// ≥ 90% 危险（critical）</span>
+            : d.usage &gt;= <span class="tk-num">75</span>
+              ? <span class="tk-string">'#faad14'</span>   <span class="tk-comment">// ≥ 75% 告警（warning）</span>
+              : <span class="tk-string">'#52c41a'</span>,  <span class="tk-comment">// 否则正常（normal）</span>
+        },
+      })).<span class="tk-func">reverse</span>(),
+      label: {
+        show: <span class="tk-keyword">true</span>,
+        position: <span class="tk-string">'right'</span>,
+        formatter: <span class="tk-string">'{c}%'</span>,
+      },
+    }],
+  };
+
+  <span class="tk-keyword">return</span> <span class="tk-tag">&lt;ReactECharts</span> <span class="tk-attr">option</span>={option} <span class="tk-attr">style</span>={{ height: <span class="tk-num">360</span> }} <span class="tk-tag">/&gt;</span>;
+}
+</code></pre>
+
+  <!-- ===================== 5. 完整目录 ===================== -->
+  <h2>5. 完整目录结构详解</h2>
+
+  <div class="tree">
+<span class="dir">bandwidth-frontend/</span><br>
+├── <span class="config">.npmrc</span>                          <span class="com"># 安全配置（ignore-scripts、min-release-age）</span><br>
+├── <span class="config">.eslintrc.cjs</span>                   <span class="com"># ESLint 规则</span><br>
+├── <span class="config">.prettierrc</span>                     <span class="com"># Prettier 格式化规则</span><br>
+├── <span class="config">.gitignore</span><br>
+├── <span class="config">vite.config.js</span>                  <span class="com"># Vite 配置（代理、别名、打包）</span><br>
+├── <span class="config">package.json</span><br>
+├── <span class="config">index.html</span>                      <span class="com"># 唯一的 HTML（SPA 入口）</span><br>
+├── <span class="dir">public/</span>                          <span class="com"># 静态资源（直接复制）</span><br>
+│   └── <span class="file">favicon.ico</span><br>
+└── <span class="dir">src/</span><br>
+&nbsp;&nbsp;&nbsp;&nbsp;├── <span class="file">main.jsx</span>                    <span class="com"># 入口：注册 Provider</span><br>
+&nbsp;&nbsp;&nbsp;&nbsp;├── <span class="file">App.jsx</span>                     <span class="com"># 路由配置中心</span><br>
+&nbsp;&nbsp;&nbsp;&nbsp;├── <span class="file">index.css</span>                   <span class="com"># 全局样式</span><br>
+&nbsp;&nbsp;&nbsp;&nbsp;│<br>
+&nbsp;&nbsp;&nbsp;&nbsp;├── <span class="dir">api/</span>                        <span class="key">★ API 层（第 9 章）</span><br>
+&nbsp;&nbsp;&nbsp;&nbsp;│&nbsp;&nbsp;&nbsp;├── <span class="file">client.js</span>               <span class="com"># Axios 实例 + 拦截器</span><br>
+&nbsp;&nbsp;&nbsp;&nbsp;│&nbsp;&nbsp;&nbsp;├── <span class="file">auth.js</span>                 <span class="com"># 登录/刷新 token</span><br>
+&nbsp;&nbsp;&nbsp;&nbsp;│&nbsp;&nbsp;&nbsp;├── <span class="file">circuits.js</span>             <span class="com"># 电路相关 API</span><br>
+&nbsp;&nbsp;&nbsp;&nbsp;│&nbsp;&nbsp;&nbsp;├── <span class="file">sites.js</span>                <span class="com"># 站点相关 API</span><br>
+&nbsp;&nbsp;&nbsp;&nbsp;│&nbsp;&nbsp;&nbsp;├── <span class="file">alerts.js</span>               <span class="com"># 告警相关 API</span><br>
+&nbsp;&nbsp;&nbsp;&nbsp;│&nbsp;&nbsp;&nbsp;└── <span class="file">dashboard.js</span>            <span class="com"># 仪表盘统计 API</span><br>
+&nbsp;&nbsp;&nbsp;&nbsp;│<br>
+&nbsp;&nbsp;&nbsp;&nbsp;├── <span class="dir">store/</span>                      <span class="key">★ 全局状态（第 7 章）</span><br>
+&nbsp;&nbsp;&nbsp;&nbsp;│&nbsp;&nbsp;&nbsp;└── <span class="file">authStore.js</span>            <span class="com"># Zustand：用户登录态</span><br>
+&nbsp;&nbsp;&nbsp;&nbsp;│<br>
+&nbsp;&nbsp;&nbsp;&nbsp;├── <span class="dir">hooks/</span>                      <span class="key">★ 自定义 Hook（第 6/9 章）</span><br>
+&nbsp;&nbsp;&nbsp;&nbsp;│&nbsp;&nbsp;&nbsp;├── <span class="file">useCircuits.js</span><br>
+&nbsp;&nbsp;&nbsp;&nbsp;│&nbsp;&nbsp;&nbsp;├── <span class="file">useCircuit.js</span><br>
+&nbsp;&nbsp;&nbsp;&nbsp;│&nbsp;&nbsp;&nbsp;├── <span class="file">useDashboard.js</span><br>
+&nbsp;&nbsp;&nbsp;&nbsp;│&nbsp;&nbsp;&nbsp;└── <span class="file">useAlerts.js</span><br>
+&nbsp;&nbsp;&nbsp;&nbsp;│<br>
+&nbsp;&nbsp;&nbsp;&nbsp;├── <span class="dir">layouts/</span>                    <span class="key">★ 布局（第 8 章）</span><br>
+&nbsp;&nbsp;&nbsp;&nbsp;│&nbsp;&nbsp;&nbsp;└── <span class="file">MainLayout.jsx</span>          <span class="com"># Sider + Header + Outlet</span><br>
+&nbsp;&nbsp;&nbsp;&nbsp;│<br>
+&nbsp;&nbsp;&nbsp;&nbsp;├── <span class="dir">pages/</span>                      <span class="key">★ 页面（第 8 章）</span><br>
+&nbsp;&nbsp;&nbsp;&nbsp;│&nbsp;&nbsp;&nbsp;├── <span class="file">LoginPage.jsx</span><br>
+&nbsp;&nbsp;&nbsp;&nbsp;│&nbsp;&nbsp;&nbsp;├── <span class="file">DashboardPage.jsx</span><br>
+&nbsp;&nbsp;&nbsp;&nbsp;│&nbsp;&nbsp;&nbsp;├── <span class="file">CircuitListPage.jsx</span><br>
+&nbsp;&nbsp;&nbsp;&nbsp;│&nbsp;&nbsp;&nbsp;├── <span class="file">CircuitDetailPage.jsx</span><br>
+&nbsp;&nbsp;&nbsp;&nbsp;│&nbsp;&nbsp;&nbsp;├── <span class="file">SiteListPage.jsx</span><br>
+&nbsp;&nbsp;&nbsp;&nbsp;│&nbsp;&nbsp;&nbsp;├── <span class="file">AlertPage.jsx</span><br>
+&nbsp;&nbsp;&nbsp;&nbsp;│&nbsp;&nbsp;&nbsp;└── <span class="file">NotFoundPage.jsx</span><br>
+&nbsp;&nbsp;&nbsp;&nbsp;│<br>
+&nbsp;&nbsp;&nbsp;&nbsp;├── <span class="dir">components/</span>                 <span class="key">★ 通用组件</span><br>
+&nbsp;&nbsp;&nbsp;&nbsp;│&nbsp;&nbsp;&nbsp;├── <span class="file">RequireAuth.jsx</span>         <span class="com"># 路由守卫</span><br>
+&nbsp;&nbsp;&nbsp;&nbsp;│&nbsp;&nbsp;&nbsp;├── <span class="file">UsageBar.jsx</span>            <span class="com"># 使用率进度条</span><br>
+&nbsp;&nbsp;&nbsp;&nbsp;│&nbsp;&nbsp;&nbsp;├── <span class="file">StatusTag.jsx</span>           <span class="com"># 状态标签</span><br>
+&nbsp;&nbsp;&nbsp;&nbsp;│&nbsp;&nbsp;&nbsp;└── <span class="dir">charts/</span>                 <span class="com"># 图表组件</span><br>
+&nbsp;&nbsp;&nbsp;&nbsp;│&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;├── <span class="file">TrafficTrendChart.jsx</span><br>
+&nbsp;&nbsp;&nbsp;&nbsp;│&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;├── <span class="file">Top10Chart.jsx</span><br>
+&nbsp;&nbsp;&nbsp;&nbsp;│&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;└── <span class="file">RiskPieChart.jsx</span><br>
+&nbsp;&nbsp;&nbsp;&nbsp;│<br>
+&nbsp;&nbsp;&nbsp;&nbsp;├── <span class="dir">utils/</span>                      <span class="key">★ 工具函数</span><br>
+&nbsp;&nbsp;&nbsp;&nbsp;│&nbsp;&nbsp;&nbsp;├── <span class="file">format.js</span>               <span class="com"># 格式化函数</span><br>
+&nbsp;&nbsp;&nbsp;&nbsp;│&nbsp;&nbsp;&nbsp;└── <span class="file">constants.js</span>            <span class="com"># 业务常量（阈值等）</span><br>
+&nbsp;&nbsp;&nbsp;&nbsp;│<br>
+&nbsp;&nbsp;&nbsp;&nbsp;└── <span class="dir">styles/</span><br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;└── <span class="file">variables.css</span>           <span class="com"># CSS 变量</span>
+  </div>
+
+  <h3>5.1 目录组织原则</h3>
+
+  <div class="callout tip">
+    <div class="callout-icon">📐</div>
+    <div class="callout-body">
+      <div class="callout-title">本项目采用"按职能分层"</div>
+      • <strong>api/</strong>：所有后端通信<br>
+      • <strong>store/</strong>：全局状态<br>
+      • <strong>hooks/</strong>：业务逻辑封装<br>
+      • <strong>pages/</strong>：路由对应的页面<br>
+      • <strong>components/</strong>：可复用 UI<br>
+      • <strong>utils/</strong>：纯函数工具<br><br>
+      项目大了之后还有"按特性分组"（feature-based）的方式——每个业务模块一个文件夹。新手项目用按职能分层就够了。
+    </div>
+  </div>
+
+  <!-- ===================== 6. 核心基础设施 ===================== -->
+  <h2>6. 核心基础设施搭建</h2>
+
+  <h3>6.1 业务常量</h3>
+
+<pre data-lang="JavaScript" data-file="src/utils/constants.js"><code><span class="tk-comment">// === 阈值配置（与你的后端保持一致）===</span>
+<span class="tk-keyword">export const</span> USAGE_THRESHOLDS = {
+  CRITICAL: <span class="tk-num">90</span>,  <span class="tk-comment">// ≥ 90% 危险</span>
+  WARNING: <span class="tk-num">75</span>,   <span class="tk-comment">// ≥ 75% 告警</span>
+};
+
+<span class="tk-comment">// === 电路类型 ===</span>
+<span class="tk-keyword">export const</span> CIRCUIT_TYPES = {
+  MSTP: <span class="tk-string">'MSTP'</span>,
+  INTERNET: <span class="tk-string">'Internet'</span>,
+};
+
+<span class="tk-keyword">export const</span> CIRCUIT_TYPE_OPTIONS = [
+  { value: <span class="tk-string">'MSTP'</span>, label: <span class="tk-string">'MSTP 专线'</span> },
+  { value: <span class="tk-string">'Internet'</span>, label: <span class="tk-string">'Internet 互联网线路'</span> },
+];
+
+<span class="tk-comment">// === 状态判定函数 ===</span>
+<span class="tk-keyword">export function</span> <span class="tk-func">getStatus</span>(usagePercent) {
+  <span class="tk-keyword">if</span> (usagePercent &gt;= USAGE_THRESHOLDS.CRITICAL) <span class="tk-keyword">return</span> <span class="tk-string">'critical'</span>;
+  <span class="tk-keyword">if</span> (usagePercent &gt;= USAGE_THRESHOLDS.WARNING) <span class="tk-keyword">return</span> <span class="tk-string">'warning'</span>;
+  <span class="tk-keyword">return</span> <span class="tk-string">'normal'</span>;
+}
+
+<span class="tk-keyword">export const</span> STATUS_COLORS = {
+  critical: <span class="tk-string">'#ff4d4f'</span>,
+  warning: <span class="tk-string">'#faad14'</span>,
+  normal: <span class="tk-string">'#52c41a'</span>,
+};
+
+<span class="tk-keyword">export const</span> STATUS_LABELS = {
+  critical: <span class="tk-string">'危险'</span>,
+  warning: <span class="tk-string">'告警'</span>,
+  normal: <span class="tk-string">'正常'</span>,
+};
+</code></pre>
+
+  <h3>6.2 格式化工具</h3>
+
+<pre data-lang="JavaScript" data-file="src/utils/format.js"><code><span class="tk-keyword">import</span> dayjs <span class="tk-keyword">from</span> <span class="tk-string">'dayjs'</span>;
+
+<span class="tk-comment">// 格式化带宽：1024 → '1 G'，512 → '512 M'</span>
+<span class="tk-keyword">export function</span> <span class="tk-func">formatBandwidth</span>(mbps) {
+  <span class="tk-keyword">if</span> (!mbps) <span class="tk-keyword">return</span> <span class="tk-string">'0'</span>;
+  <span class="tk-keyword">return</span> mbps &gt;= <span class="tk-num">1000</span>
+    ? <span class="tk-string">`</span>${(mbps / <span class="tk-num">1000</span>).<span class="tk-func">toFixed</span>(<span class="tk-num">1</span>)}<span class="tk-string"> G`</span>
+    : <span class="tk-string">`</span>${mbps}<span class="tk-string"> M`</span>;
+}
+
+<span class="tk-comment">// 格式化使用率：保留 1 位小数</span>
+<span class="tk-keyword">export function</span> <span class="tk-func">formatUsage</span>(used, bandwidth) {
+  <span class="tk-keyword">if</span> (!bandwidth) <span class="tk-keyword">return</span> <span class="tk-string">'0%'</span>;
+  <span class="tk-keyword">return</span> <span class="tk-string">`</span>${(used / bandwidth * <span class="tk-num">100</span>).<span class="tk-func">toFixed</span>(<span class="tk-num">1</span>)}<span class="tk-string">%`</span>;
+}
+
+<span class="tk-comment">// 格式化日期</span>
+<span class="tk-keyword">export function</span> <span class="tk-func">formatDate</span>(date, format = <span class="tk-string">'YYYY-MM-DD'</span>) {
+  <span class="tk-keyword">return</span> date ? <span class="tk-func">dayjs</span>(date).<span class="tk-func">format</span>(format) : <span class="tk-string">'-'</span>;
+}
+
+<span class="tk-comment">// 格式化日期时间</span>
+<span class="tk-keyword">export function</span> <span class="tk-func">formatDateTime</span>(date) {
+  <span class="tk-keyword">return</span> <span class="tk-func">formatDate</span>(date, <span class="tk-string">'YYYY-MM-DD HH:mm:ss'</span>);
+}
+</code></pre>
+
+  <h3>6.3 全局状态：authStore</h3>
+
+<pre data-lang="JavaScript" data-file="src/store/authStore.js"><code><span class="tk-keyword">import</span> { create } <span class="tk-keyword">from</span> <span class="tk-string">'zustand'</span>;
+<span class="tk-keyword">import</span> { authApi } <span class="tk-keyword">from</span> <span class="tk-string">'@/api/auth'</span>;
+
+<span class="tk-keyword">export const</span> useAuthStore = <span class="tk-func">create</span>((set) =&gt; ({
+  <span class="tk-comment">// 状态：从 localStorage 恢复</span>
+  user: <span class="tk-keyword">null</span>,
+  token: localStorage.<span class="tk-func">getItem</span>(<span class="tk-string">'access_token'</span>),
+  isAuthenticated: !!localStorage.<span class="tk-func">getItem</span>(<span class="tk-string">'access_token'</span>),
+
+  <span class="tk-comment">// 登录</span>
+  <span class="tk-func">login</span>: <span class="tk-keyword">async</span> (username, password) =&gt; {
+    <span class="tk-keyword">const</span> data = <span class="tk-keyword">await</span> authApi.<span class="tk-func">login</span>(username, password);
+    <span class="tk-func">set</span>({
+      token: data.access,
+      isAuthenticated: <span class="tk-keyword">true</span>,
+    });
+    <span class="tk-comment">// 登录后立即拉取用户信息</span>
+    <span class="tk-keyword">const</span> user = <span class="tk-keyword">await</span> authApi.<span class="tk-func">getCurrentUser</span>();
+    <span class="tk-func">set</span>({ user });
+    <span class="tk-keyword">return</span> user;
+  },
+
+  <span class="tk-comment">// 登出</span>
+  <span class="tk-func">logout</span>: () =&gt; {
+    authApi.<span class="tk-func">logout</span>();
+    <span class="tk-func">set</span>({
+      user: <span class="tk-keyword">null</span>,
+      token: <span class="tk-keyword">null</span>,
+      isAuthenticated: <span class="tk-keyword">false</span>,
+    });
+  },
+
+  <span class="tk-comment">// 拉取用户信息（页面刷新后调用）</span>
+  <span class="tk-func">fetchUser</span>: <span class="tk-keyword">async</span> () =&gt; {
+    <span class="tk-keyword">try</span> {
+      <span class="tk-keyword">const</span> user = <span class="tk-keyword">await</span> authApi.<span class="tk-func">getCurrentUser</span>();
+      <span class="tk-func">set</span>({ user, isAuthenticated: <span class="tk-keyword">true</span> });
+    } <span class="tk-keyword">catch</span> (e) {
+      <span class="tk-comment">// token 失效，自动登出</span>
+      <span class="tk-func">set</span>({ user: <span class="tk-keyword">null</span>, token: <span class="tk-keyword">null</span>, isAuthenticated: <span class="tk-keyword">false</span> });
+    }
+  },
+}));
+</code></pre>
+
+  <h3>6.4 入口注册全部 Provider</h3>
+
+<pre data-lang="JSX" data-file="src/main.jsx"><code><span class="tk-keyword">import</span> { createRoot } <span class="tk-keyword">from</span> <span class="tk-string">'react-dom/client'</span>;
+<span class="tk-keyword">import</span> { BrowserRouter } <span class="tk-keyword">from</span> <span class="tk-string">'react-router'</span>;
+<span class="tk-keyword">import</span> { ConfigProvider, App <span class="tk-keyword">as</span> AntdApp } <span class="tk-keyword">from</span> <span class="tk-string">'antd'</span>;
+<span class="tk-keyword">import</span> zhCN <span class="tk-keyword">from</span> <span class="tk-string">'antd/locale/zh_CN'</span>;
+<span class="tk-keyword">import</span> { QueryClient, QueryClientProvider } <span class="tk-keyword">from</span> <span class="tk-string">'@tanstack/react-query'</span>;
+<span class="tk-keyword">import</span> { ReactQueryDevtools } <span class="tk-keyword">from</span> <span class="tk-string">'@tanstack/react-query-devtools'</span>;
+<span class="tk-keyword">import</span> dayjs <span class="tk-keyword">from</span> <span class="tk-string">'dayjs'</span>;
+<span class="tk-keyword">import</span> <span class="tk-string">'dayjs/locale/zh-cn'</span>;
+<span class="tk-keyword">import</span> App <span class="tk-keyword">from</span> <span class="tk-string">'./App'</span>;
+<span class="tk-keyword">import</span> <span class="tk-string">'./index.css'</span>;
+
+dayjs.<span class="tk-func">locale</span>(<span class="tk-string">'zh-cn'</span>);
+
+<span class="tk-keyword">const</span> queryClient = <span class="tk-keyword">new</span> <span class="tk-func">QueryClient</span>({
+  defaultOptions: {
+    queries: {
+      staleTime: <span class="tk-num">5</span> * <span class="tk-num">60</span> * <span class="tk-num">1000</span>,
+      gcTime: <span class="tk-num">10</span> * <span class="tk-num">60</span> * <span class="tk-num">1000</span>,
+      retry: <span class="tk-num">1</span>,
+      refetchOnWindowFocus: <span class="tk-keyword">false</span>,
+    },
+  },
+});
+
+<span class="tk-func">createRoot</span>(document.<span class="tk-func">getElementById</span>(<span class="tk-string">'root'</span>)).<span class="tk-func">render</span>(
+  <span class="tk-tag">&lt;BrowserRouter&gt;</span>
+    <span class="tk-tag">&lt;ConfigProvider</span>
+      <span class="tk-attr">locale</span>={zhCN}
+      <span class="tk-attr">theme</span>={{ token: { colorPrimary: <span class="tk-string">'#1677ff'</span>, borderRadius: <span class="tk-num">6</span> } }}
+    <span class="tk-tag">&gt;</span>
+      <span class="tk-comment">{/* AntdApp 提供 message/notification 的 Hook 上下文 */}</span>
+      <span class="tk-tag">&lt;AntdApp&gt;</span>
+        <span class="tk-tag">&lt;QueryClientProvider</span> <span class="tk-attr">client</span>={queryClient}<span class="tk-tag">&gt;</span>
+          <span class="tk-tag">&lt;App</span> <span class="tk-tag">/&gt;</span>
+          <span class="tk-tag">&lt;ReactQueryDevtools</span> <span class="tk-attr">initialIsOpen</span>={<span class="tk-keyword">false</span>} <span class="tk-tag">/&gt;</span>
+        <span class="tk-tag">&lt;/QueryClientProvider&gt;</span>
+      <span class="tk-tag">&lt;/AntdApp&gt;</span>
+    <span class="tk-tag">&lt;/ConfigProvider&gt;</span>
+  <span class="tk-tag">&lt;/BrowserRouter&gt;</span>
+);
+</code></pre>
+
+  <h3>6.5 路由配置</h3>
+
+<pre data-lang="JSX" data-file="src/App.jsx"><code><span class="tk-keyword">import</span> { Routes, Route } <span class="tk-keyword">from</span> <span class="tk-string">'react-router'</span>;
+<span class="tk-keyword">import</span> MainLayout <span class="tk-keyword">from</span> <span class="tk-string">'@/layouts/MainLayout'</span>;
+<span class="tk-keyword">import</span> RequireAuth <span class="tk-keyword">from</span> <span class="tk-string">'@/components/RequireAuth'</span>;
+<span class="tk-keyword">import</span> LoginPage <span class="tk-keyword">from</span> <span class="tk-string">'@/pages/LoginPage'</span>;
+<span class="tk-keyword">import</span> DashboardPage <span class="tk-keyword">from</span> <span class="tk-string">'@/pages/DashboardPage'</span>;
+<span class="tk-keyword">import</span> CircuitListPage <span class="tk-keyword">from</span> <span class="tk-string">'@/pages/CircuitListPage'</span>;
+<span class="tk-keyword">import</span> CircuitDetailPage <span class="tk-keyword">from</span> <span class="tk-string">'@/pages/CircuitDetailPage'</span>;
+<span class="tk-keyword">import</span> SiteListPage <span class="tk-keyword">from</span> <span class="tk-string">'@/pages/SiteListPage'</span>;
+<span class="tk-keyword">import</span> AlertPage <span class="tk-keyword">from</span> <span class="tk-string">'@/pages/AlertPage'</span>;
+<span class="tk-keyword">import</span> NotFoundPage <span class="tk-keyword">from</span> <span class="tk-string">'@/pages/NotFoundPage'</span>;
+
+<span class="tk-keyword">function</span> <span class="tk-func">App</span>() {
+  <span class="tk-keyword">return</span> (
+    <span class="tk-tag">&lt;Routes&gt;</span>
+      <span class="tk-tag">&lt;Route</span> <span class="tk-attr">path</span>=<span class="tk-string">"/login"</span> <span class="tk-attr">element</span>={<span class="tk-tag">&lt;LoginPage</span> <span class="tk-tag">/&gt;</span>} <span class="tk-tag">/&gt;</span>
+
+      <span class="tk-tag">&lt;Route</span>
+        <span class="tk-attr">path</span>=<span class="tk-string">"/"</span>
+        <span class="tk-attr">element</span>={
+          <span class="tk-tag">&lt;RequireAuth&gt;</span>
+            <span class="tk-tag">&lt;MainLayout</span> <span class="tk-tag">/&gt;</span>
+          <span class="tk-tag">&lt;/RequireAuth&gt;</span>
+        }
+      <span class="tk-tag">&gt;</span>
+        <span class="tk-tag">&lt;Route</span> <span class="tk-attr">index</span> <span class="tk-attr">element</span>={<span class="tk-tag">&lt;DashboardPage</span> <span class="tk-tag">/&gt;</span>} <span class="tk-tag">/&gt;</span>
+        <span class="tk-tag">&lt;Route</span> <span class="tk-attr">path</span>=<span class="tk-string">"circuits"</span> <span class="tk-attr">element</span>={<span class="tk-tag">&lt;CircuitListPage</span> <span class="tk-tag">/&gt;</span>} <span class="tk-tag">/&gt;</span>
+        <span class="tk-tag">&lt;Route</span> <span class="tk-attr">path</span>=<span class="tk-string">"circuits/:id"</span> <span class="tk-attr">element</span>={<span class="tk-tag">&lt;CircuitDetailPage</span> <span class="tk-tag">/&gt;</span>} <span class="tk-tag">/&gt;</span>
+        <span class="tk-tag">&lt;Route</span> <span class="tk-attr">path</span>=<span class="tk-string">"sites"</span> <span class="tk-attr">element</span>={<span class="tk-tag">&lt;SiteListPage</span> <span class="tk-tag">/&gt;</span>} <span class="tk-tag">/&gt;</span>
+        <span class="tk-tag">&lt;Route</span> <span class="tk-attr">path</span>=<span class="tk-string">"alerts"</span> <span class="tk-attr">element</span>={<span class="tk-tag">&lt;AlertPage</span> <span class="tk-tag">/&gt;</span>} <span class="tk-tag">/&gt;</span>
+        <span class="tk-tag">&lt;Route</span> <span class="tk-attr">path</span>=<span class="tk-string">"*"</span> <span class="tk-attr">element</span>={<span class="tk-tag">&lt;NotFoundPage</span> <span class="tk-tag">/&gt;</span>} <span class="tk-tag">/&gt;</span>
+      <span class="tk-tag">&lt;/Route&gt;</span>
+    <span class="tk-tag">&lt;/Routes&gt;</span>
+  );
+}
+
+<span class="tk-keyword">export default</span> App;
+</code></pre>
+
+  <!-- ===================== 7. 登录页 ===================== -->
+  <h2>7. 认证系统：登录页</h2>
+
+<pre data-lang="JSX" data-file="src/pages/LoginPage.jsx"><code><span class="tk-keyword">import</span> { useNavigate, useLocation } <span class="tk-keyword">from</span> <span class="tk-string">'react-router'</span>;
+<span class="tk-keyword">import</span> { Form, Input, Button, Card, App } <span class="tk-keyword">from</span> <span class="tk-string">'antd'</span>;
+<span class="tk-keyword">import</span> { UserOutlined, LockOutlined } <span class="tk-keyword">from</span> <span class="tk-string">'@ant-design/icons'</span>;
+<span class="tk-keyword">import</span> { useAuthStore } <span class="tk-keyword">from</span> <span class="tk-string">'@/store/authStore'</span>;
+
+<span class="tk-keyword">function</span> <span class="tk-func">LoginPage</span>() {
+  <span class="tk-keyword">const</span> navigate = <span class="tk-func">useNavigate</span>();
+  <span class="tk-keyword">const</span> location = <span class="tk-func">useLocation</span>();
+  <span class="tk-keyword">const</span> login = <span class="tk-func">useAuthStore</span>((s) =&gt; s.login);
+  <span class="tk-keyword">const</span> { message } = <span class="tk-func">App.useApp</span>();
+
+  <span class="tk-keyword">const</span> from = location.state?.from?.pathname || <span class="tk-string">'/'</span>;
+
+  <span class="tk-keyword">const</span> <span class="tk-func">handleSubmit</span> = <span class="tk-keyword">async</span> (values) =&gt; {
+    <span class="tk-keyword">try</span> {
+      <span class="tk-keyword">await</span> <span class="tk-func">login</span>(values.username, values.password);
+      message.<span class="tk-func">success</span>(<span class="tk-string">'登录成功'</span>);
+      <span class="tk-func">navigate</span>(from, { replace: <span class="tk-keyword">true</span> });
+    } <span class="tk-keyword">catch</span> (err) {
+      message.<span class="tk-func">error</span>(<span class="tk-string">'用户名或密码错误'</span>);
+    }
+  };
+
+  <span class="tk-keyword">return</span> (
+    <span class="tk-tag">&lt;div</span> <span class="tk-attr">style</span>={{
+      minHeight: <span class="tk-string">'100vh'</span>,
+      display: <span class="tk-string">'flex'</span>,
+      alignItems: <span class="tk-string">'center'</span>,
+      justifyContent: <span class="tk-string">'center'</span>,
+      background: <span class="tk-string">'linear-gradient(135deg, #1677ff 0%, #003a8c 100%)'</span>,
+    }}<span class="tk-tag">&gt;</span>
+      <span class="tk-tag">&lt;Card</span>
+        <span class="tk-attr">title</span>=<span class="tk-string">"带宽运营管理平台"</span>
+        <span class="tk-attr">style</span>={{ width: <span class="tk-num">380</span>, boxShadow: <span class="tk-string">'0 8px 24px rgba(0,0,0,0.15)'</span> }}
+      <span class="tk-tag">&gt;</span>
+        <span class="tk-tag">&lt;Form</span>
+          <span class="tk-attr">name</span>=<span class="tk-string">"login"</span>
+          <span class="tk-attr">onFinish</span>={handleSubmit}
+          <span class="tk-attr">size</span>=<span class="tk-string">"large"</span>
+          <span class="tk-attr">layout</span>=<span class="tk-string">"vertical"</span>
+        <span class="tk-tag">&gt;</span>
+          <span class="tk-tag">&lt;Form.Item</span>
+            <span class="tk-attr">name</span>=<span class="tk-string">"username"</span>
+            <span class="tk-attr">label</span>=<span class="tk-string">"用户名"</span>
+            <span class="tk-attr">rules</span>={[{ required: <span class="tk-keyword">true</span>, message: <span class="tk-string">'请输入用户名'</span> }]}
+          <span class="tk-tag">&gt;</span>
+            <span class="tk-tag">&lt;Input</span> <span class="tk-attr">prefix</span>={<span class="tk-tag">&lt;UserOutlined</span> <span class="tk-tag">/&gt;</span>} <span class="tk-attr">placeholder</span>=<span class="tk-string">"用户名"</span> <span class="tk-tag">/&gt;</span>
+          <span class="tk-tag">&lt;/Form.Item&gt;</span>
+
+          <span class="tk-tag">&lt;Form.Item</span>
+            <span class="tk-attr">name</span>=<span class="tk-string">"password"</span>
+            <span class="tk-attr">label</span>=<span class="tk-string">"密码"</span>
+            <span class="tk-attr">rules</span>={[{ required: <span class="tk-keyword">true</span>, message: <span class="tk-string">'请输入密码'</span> }]}
+          <span class="tk-tag">&gt;</span>
+            <span class="tk-tag">&lt;Input.Password</span> <span class="tk-attr">prefix</span>={<span class="tk-tag">&lt;LockOutlined</span> <span class="tk-tag">/&gt;</span>} <span class="tk-attr">placeholder</span>=<span class="tk-string">"密码"</span> <span class="tk-tag">/&gt;</span>
+          <span class="tk-tag">&lt;/Form.Item&gt;</span>
+
+          <span class="tk-tag">&lt;Form.Item&gt;</span>
+            <span class="tk-tag">&lt;Button</span> <span class="tk-attr">type</span>=<span class="tk-string">"primary"</span> <span class="tk-attr">htmlType</span>=<span class="tk-string">"submit"</span> <span class="tk-attr">block</span><span class="tk-tag">&gt;</span>
+              登 录
+            <span class="tk-tag">&lt;/Button&gt;</span>
+          <span class="tk-tag">&lt;/Form.Item&gt;</span>
+        <span class="tk-tag">&lt;/Form&gt;</span>
+      <span class="tk-tag">&lt;/Card&gt;</span>
+    <span class="tk-tag">&lt;/div&gt;</span>
+  );
+}
+
+<span class="tk-keyword">export default</span> LoginPage;
+</code></pre>
+
+  <!-- ===================== 8. MainLayout ===================== -->
+  <h2>8. 主布局：MainLayout</h2>
+
+<pre data-lang="JSX" data-file="src/layouts/MainLayout.jsx"><code><span class="tk-keyword">import</span> { useState } <span class="tk-keyword">from</span> <span class="tk-string">'react'</span>;
+<span class="tk-keyword">import</span> { Outlet, useNavigate, useLocation } <span class="tk-keyword">from</span> <span class="tk-string">'react-router'</span>;
+<span class="tk-keyword">import</span> { Layout, Menu, Avatar, Dropdown, theme } <span class="tk-keyword">from</span> <span class="tk-string">'antd'</span>;
+<span class="tk-keyword">import</span> {
+  DashboardOutlined,
+  ApiOutlined,
+  EnvironmentOutlined,
+  AlertOutlined,
+  UserOutlined,
+  LogoutOutlined,
+} <span class="tk-keyword">from</span> <span class="tk-string">'@ant-design/icons'</span>;
+<span class="tk-keyword">import</span> { useAuthStore } <span class="tk-keyword">from</span> <span class="tk-string">'@/store/authStore'</span>;
+
+<span class="tk-keyword">const</span> { Sider, Header, Content } = Layout;
+
+<span class="tk-comment">// 菜单项配置</span>
+<span class="tk-keyword">const</span> menuItems = [
+  { key: <span class="tk-string">'/'</span>, icon: <span class="tk-tag">&lt;DashboardOutlined</span> <span class="tk-tag">/&gt;</span>, label: <span class="tk-string">'仪表盘'</span> },
+  { key: <span class="tk-string">'/circuits'</span>, icon: <span class="tk-tag">&lt;ApiOutlined</span> <span class="tk-tag">/&gt;</span>, label: <span class="tk-string">'电路管理'</span> },
+  { key: <span class="tk-string">'/sites'</span>, icon: <span class="tk-tag">&lt;EnvironmentOutlined</span> <span class="tk-tag">/&gt;</span>, label: <span class="tk-string">'站点管理'</span> },
+  { key: <span class="tk-string">'/alerts'</span>, icon: <span class="tk-tag">&lt;AlertOutlined</span> <span class="tk-tag">/&gt;</span>, label: <span class="tk-string">'告警中心'</span> },
+];
+
+<span class="tk-keyword">function</span> <span class="tk-func">MainLayout</span>() {
+  <span class="tk-keyword">const</span> [collapsed, setCollapsed] = <span class="tk-func">useState</span>(<span class="tk-keyword">false</span>);
+  <span class="tk-keyword">const</span> navigate = <span class="tk-func">useNavigate</span>();
+  <span class="tk-keyword">const</span> location = <span class="tk-func">useLocation</span>();
+  <span class="tk-keyword">const</span> { user, logout } = <span class="tk-func">useAuthStore</span>();
+  <span class="tk-keyword">const</span> { token: { colorBgContainer } } = theme.<span class="tk-func">useToken</span>();
+
+  <span class="tk-keyword">const</span> <span class="tk-func">handleMenuClick</span> = ({ key }) =&gt; <span class="tk-func">navigate</span>(key);
+
+  <span class="tk-keyword">const</span> <span class="tk-func">handleLogout</span> = () =&gt; {
+    <span class="tk-func">logout</span>();
+    <span class="tk-func">navigate</span>(<span class="tk-string">'/login'</span>);
+  };
+
+  <span class="tk-comment">// 根据当前路径计算高亮的菜单 key</span>
+  <span class="tk-keyword">const</span> selectedKey = menuItems
+    .<span class="tk-func">find</span>((item) =&gt; location.pathname.<span class="tk-func">startsWith</span>(item.key) &amp;&amp; item.key !== <span class="tk-string">'/'</span>)
+    ?.key || (location.pathname === <span class="tk-string">'/'</span> ? <span class="tk-string">'/'</span> : <span class="tk-keyword">null</span>);
+
+  <span class="tk-keyword">return</span> (
+    <span class="tk-tag">&lt;Layout</span> <span class="tk-attr">style</span>={{ minHeight: <span class="tk-string">'100vh'</span> }}<span class="tk-tag">&gt;</span>
+      <span class="tk-tag">&lt;Sider</span> <span class="tk-attr">collapsible</span> <span class="tk-attr">collapsed</span>={collapsed} <span class="tk-attr">onCollapse</span>={setCollapsed}<span class="tk-tag">&gt;</span>
+        <span class="tk-tag">&lt;div</span> <span class="tk-attr">style</span>={{
+          height: <span class="tk-num">48</span>, padding: <span class="tk-string">'12px 24px'</span>,
+          color: <span class="tk-string">'white'</span>, fontWeight: <span class="tk-num">600</span>, fontSize: <span class="tk-num">15</span>,
+        }}<span class="tk-tag">&gt;</span>
+          {collapsed ? <span class="tk-string">'BO'</span> : <span class="tk-string">'带宽运营平台'</span>}
+        <span class="tk-tag">&lt;/div&gt;</span>
+        <span class="tk-tag">&lt;Menu</span>
+          <span class="tk-attr">theme</span>=<span class="tk-string">"dark"</span>
+          <span class="tk-attr">mode</span>=<span class="tk-string">"inline"</span>
+          <span class="tk-attr">selectedKeys</span>={[selectedKey]}
+          <span class="tk-attr">items</span>={menuItems}
+          <span class="tk-attr">onClick</span>={handleMenuClick}
+        <span class="tk-tag">/&gt;</span>
+      <span class="tk-tag">&lt;/Sider&gt;</span>
+
+      <span class="tk-tag">&lt;Layout&gt;</span>
+        <span class="tk-tag">&lt;Header</span> <span class="tk-attr">style</span>={{
+          background: colorBgContainer,
+          padding: <span class="tk-string">'0 24px'</span>,
+          display: <span class="tk-string">'flex'</span>,
+          justifyContent: <span class="tk-string">'flex-end'</span>,
+          alignItems: <span class="tk-string">'center'</span>,
+        }}<span class="tk-tag">&gt;</span>
+          <span class="tk-tag">&lt;Dropdown</span>
+            <span class="tk-attr">menu</span>={{
+              items: [
+                { key: <span class="tk-string">'logout'</span>, icon: <span class="tk-tag">&lt;LogoutOutlined</span> <span class="tk-tag">/&gt;</span>, label: <span class="tk-string">'退出登录'</span>, onClick: handleLogout },
+              ],
+            }}
+          <span class="tk-tag">&gt;</span>
+            <span class="tk-tag">&lt;span</span> <span class="tk-attr">style</span>={{ cursor: <span class="tk-string">'pointer'</span> }}<span class="tk-tag">&gt;</span>
+              <span class="tk-tag">&lt;Avatar</span> <span class="tk-attr">icon</span>={<span class="tk-tag">&lt;UserOutlined</span> <span class="tk-tag">/&gt;</span>} <span class="tk-attr">size</span>=<span class="tk-string">"small"</span> <span class="tk-tag">/&gt;</span>
+              <span class="tk-tag">&lt;span</span> <span class="tk-attr">style</span>={{ marginLeft: <span class="tk-num">8</span> }}<span class="tk-tag">&gt;</span>{user?.username || <span class="tk-string">'用户'</span>}<span class="tk-tag">&lt;/span&gt;</span>
+            <span class="tk-tag">&lt;/span&gt;</span>
+          <span class="tk-tag">&lt;/Dropdown&gt;</span>
+        <span class="tk-tag">&lt;/Header&gt;</span>
+
+        <span class="tk-tag">&lt;Content</span> <span class="tk-attr">style</span>={{ margin: <span class="tk-num">16</span>, padding: <span class="tk-num">24</span>, background: colorBgContainer, borderRadius: <span class="tk-num">8</span> }}<span class="tk-tag">&gt;</span>
+          <span class="tk-tag">&lt;Outlet</span> <span class="tk-tag">/&gt;</span>
+        <span class="tk-tag">&lt;/Content&gt;</span>
+      <span class="tk-tag">&lt;/Layout&gt;</span>
+    <span class="tk-tag">&lt;/Layout&gt;</span>
+  );
+}
+
+<span class="tk-keyword">export default</span> MainLayout;
+</code></pre>
+
+  <!-- ===================== 9. Dashboard ===================== -->
+  <h2>9. Dashboard 仪表盘</h2>
+
+  <h3>9.1 自定义 Hook</h3>
+
+<pre data-lang="JavaScript" data-file="src/hooks/useDashboard.js"><code><span class="tk-keyword">import</span> { useQuery } <span class="tk-keyword">from</span> <span class="tk-string">'@tanstack/react-query'</span>;
+<span class="tk-keyword">import</span> { dashboardApi } <span class="tk-keyword">from</span> <span class="tk-string">'@/api/dashboard'</span>;
+
+<span class="tk-keyword">export function</span> <span class="tk-func">useDashboardStats</span>() {
+  <span class="tk-keyword">return</span> <span class="tk-func">useQuery</span>({
+    queryKey: [<span class="tk-string">'dashboard'</span>, <span class="tk-string">'stats'</span>],
+    queryFn: dashboardApi.getStats,
+  });
+}
+
+<span class="tk-keyword">export function</span> <span class="tk-func">useTrafficTrend</span>(days = <span class="tk-num">30</span>) {
+  <span class="tk-keyword">return</span> <span class="tk-func">useQuery</span>({
+    queryKey: [<span class="tk-string">'dashboard'</span>, <span class="tk-string">'traffic-trend'</span>, days],
+    queryFn: () =&gt; dashboardApi.<span class="tk-func">getTrafficTrend</span>(days),
+  });
+}
+
+<span class="tk-keyword">export function</span> <span class="tk-func">useTop10Circuits</span>() {
+  <span class="tk-keyword">return</span> <span class="tk-func">useQuery</span>({
+    queryKey: [<span class="tk-string">'dashboard'</span>, <span class="tk-string">'top10'</span>],
+    queryFn: dashboardApi.getTop10,
+  });
+}
+</code></pre>
+
+  <h3>9.2 仪表盘页面</h3>
+
+<pre data-lang="JSX" data-file="src/pages/DashboardPage.jsx"><code><span class="tk-keyword">import</span> { Row, Col, Card, Statistic, Spin } <span class="tk-keyword">from</span> <span class="tk-string">'antd'</span>;
+<span class="tk-keyword">import</span> {
+  ApiOutlined, EnvironmentOutlined, WarningOutlined, FireOutlined,
+} <span class="tk-keyword">from</span> <span class="tk-string">'@ant-design/icons'</span>;
+<span class="tk-keyword">import</span> { useDashboardStats, useTrafficTrend, useTop10Circuits } <span class="tk-keyword">from</span> <span class="tk-string">'@/hooks/useDashboard'</span>;
+<span class="tk-keyword">import</span> TrafficTrendChart <span class="tk-keyword">from</span> <span class="tk-string">'@/components/charts/TrafficTrendChart'</span>;
+<span class="tk-keyword">import</span> Top10Chart <span class="tk-keyword">from</span> <span class="tk-string">'@/components/charts/Top10Chart'</span>;
+
+<span class="tk-keyword">function</span> <span class="tk-func">DashboardPage</span>() {
+  <span class="tk-keyword">const</span> { data: stats, isPending: statsLoading } = <span class="tk-func">useDashboardStats</span>();
+  <span class="tk-keyword">const</span> { data: trend } = <span class="tk-func">useTrafficTrend</span>(<span class="tk-num">30</span>);
+  <span class="tk-keyword">const</span> { data: top10 } = <span class="tk-func">useTop10Circuits</span>();
+
+  <span class="tk-keyword">return</span> (
+    <span class="tk-tag">&lt;div&gt;</span>
+      <span class="tk-tag">&lt;h2</span> <span class="tk-attr">style</span>={{ marginBottom: <span class="tk-num">16</span> }}<span class="tk-tag">&gt;</span>仪表盘<span class="tk-tag">&lt;/h2&gt;</span>
+
+      <span class="tk-comment">{/* === 关键指标卡片 === */}</span>
+      <span class="tk-tag">&lt;Spin</span> <span class="tk-attr">spinning</span>={statsLoading}<span class="tk-tag">&gt;</span>
+        <span class="tk-tag">&lt;Row</span> <span class="tk-attr">gutter</span>={<span class="tk-num">16</span>}<span class="tk-tag">&gt;</span>
+          <span class="tk-tag">&lt;Col</span> <span class="tk-attr">span</span>={<span class="tk-num">6</span>}<span class="tk-tag">&gt;</span>
+            <span class="tk-tag">&lt;Card&gt;</span>
+              <span class="tk-tag">&lt;Statistic</span>
+                <span class="tk-attr">title</span>=<span class="tk-string">"电路总数"</span>
+                <span class="tk-attr">value</span>={stats?.total_circuits || <span class="tk-num">0</span>}
+                <span class="tk-attr">prefix</span>={<span class="tk-tag">&lt;ApiOutlined</span> <span class="tk-tag">/&gt;</span>}
+              <span class="tk-tag">/&gt;</span>
+            <span class="tk-tag">&lt;/Card&gt;</span>
+          <span class="tk-tag">&lt;/Col&gt;</span>
+          <span class="tk-tag">&lt;Col</span> <span class="tk-attr">span</span>={<span class="tk-num">6</span>}<span class="tk-tag">&gt;</span>
+            <span class="tk-tag">&lt;Card&gt;</span>
+              <span class="tk-tag">&lt;Statistic</span>
+                <span class="tk-attr">title</span>=<span class="tk-string">"站点总数"</span>
+                <span class="tk-attr">value</span>={stats?.total_sites || <span class="tk-num">0</span>}
+                <span class="tk-attr">prefix</span>={<span class="tk-tag">&lt;EnvironmentOutlined</span> <span class="tk-tag">/&gt;</span>}
+              <span class="tk-tag">/&gt;</span>
+            <span class="tk-tag">&lt;/Card&gt;</span>
+          <span class="tk-tag">&lt;/Col&gt;</span>
+          <span class="tk-tag">&lt;Col</span> <span class="tk-attr">span</span>={<span class="tk-num">6</span>}<span class="tk-tag">&gt;</span>
+            <span class="tk-tag">&lt;Card&gt;</span>
+              <span class="tk-tag">&lt;Statistic</span>
+                <span class="tk-attr">title</span>=<span class="tk-string">"告警电路"</span>
+                <span class="tk-attr">value</span>={stats?.warning_count || <span class="tk-num">0</span>}
+                <span class="tk-attr">valueStyle</span>={{ color: <span class="tk-string">'#faad14'</span> }}
+                <span class="tk-attr">prefix</span>={<span class="tk-tag">&lt;WarningOutlined</span> <span class="tk-tag">/&gt;</span>}
+              <span class="tk-tag">/&gt;</span>
+            <span class="tk-tag">&lt;/Card&gt;</span>
+          <span class="tk-tag">&lt;/Col&gt;</span>
+          <span class="tk-tag">&lt;Col</span> <span class="tk-attr">span</span>={<span class="tk-num">6</span>}<span class="tk-tag">&gt;</span>
+            <span class="tk-tag">&lt;Card&gt;</span>
+              <span class="tk-tag">&lt;Statistic</span>
+                <span class="tk-attr">title</span>=<span class="tk-string">"危险电路"</span>
+                <span class="tk-attr">value</span>={stats?.critical_count || <span class="tk-num">0</span>}
+                <span class="tk-attr">valueStyle</span>={{ color: <span class="tk-string">'#ff4d4f'</span> }}
+                <span class="tk-attr">prefix</span>={<span class="tk-tag">&lt;FireOutlined</span> <span class="tk-tag">/&gt;</span>}
+              <span class="tk-tag">/&gt;</span>
+            <span class="tk-tag">&lt;/Card&gt;</span>
+          <span class="tk-tag">&lt;/Col&gt;</span>
+        <span class="tk-tag">&lt;/Row&gt;</span>
+      <span class="tk-tag">&lt;/Spin&gt;</span>
+
+      <span class="tk-comment">{/* === 图表区 === */}</span>
+      <span class="tk-tag">&lt;Row</span> <span class="tk-attr">gutter</span>={<span class="tk-num">16</span>} <span class="tk-attr">style</span>={{ marginTop: <span class="tk-num">16</span> }}<span class="tk-tag">&gt;</span>
+        <span class="tk-tag">&lt;Col</span> <span class="tk-attr">span</span>={<span class="tk-num">14</span>}<span class="tk-tag">&gt;</span>
+          <span class="tk-tag">&lt;Card&gt;</span>
+            {trend &amp;&amp; <span class="tk-tag">&lt;TrafficTrendChart</span> <span class="tk-attr">data</span>={trend} <span class="tk-tag">/&gt;</span>}
+          <span class="tk-tag">&lt;/Card&gt;</span>
+        <span class="tk-tag">&lt;/Col&gt;</span>
+        <span class="tk-tag">&lt;Col</span> <span class="tk-attr">span</span>={<span class="tk-num">10</span>}<span class="tk-tag">&gt;</span>
+          <span class="tk-tag">&lt;Card&gt;</span>
+            {top10 &amp;&amp; <span class="tk-tag">&lt;Top10Chart</span> <span class="tk-attr">data</span>={top10} <span class="tk-tag">/&gt;</span>}
+          <span class="tk-tag">&lt;/Card&gt;</span>
+        <span class="tk-tag">&lt;/Col&gt;</span>
+      <span class="tk-tag">&lt;/Row&gt;</span>
+    <span class="tk-tag">&lt;/div&gt;</span>
+  );
+}
+
+<span class="tk-keyword">export default</span> DashboardPage;
+</code></pre>
+
+  <h3>9.3 渲染效果</h3>
+
+  <div class="antd-preview">
+    <div class="antd-bar">localhost:5173/</div>
+    <div class="antd-layout">
+      <div class="antd-sidebar">
+        <div class="antd-logo">带宽运营平台</div>
+        <div class="antd-menu-item active">📊 仪表盘</div>
+        <div class="antd-menu-item">🔌 电路管理</div>
+        <div class="antd-menu-item">📍 站点管理</div>
+        <div class="antd-menu-item">🚨 告警中心</div>
+      </div>
+      <div class="antd-content">
+        <div class="antd-header">
+          <h2>仪表盘</h2>
+          <span style="font-size: 13px; color: #666;">👤 富江峰 ▾</span>
+        </div>
+        <div class="antd-stat">
+          <div class="antd-stat-card">
+            <div class="antd-stat-label">📡 电路总数</div>
+            <div class="antd-stat-value">200</div>
+          </div>
+          <div class="antd-stat-card">
+            <div class="antd-stat-label">📍 站点总数</div>
+            <div class="antd-stat-value">120</div>
+          </div>
+          <div class="antd-stat-card">
+            <div class="antd-stat-label">⚠️ 告警电路</div>
+            <div class="antd-stat-value warning">23</div>
+          </div>
+          <div class="antd-stat-card">
+            <div class="antd-stat-label">🔥 危险电路</div>
+            <div class="antd-stat-value danger">8</div>
+          </div>
+        </div>
+        <div style="display: grid; grid-template-columns: 60% 40%; gap: 12px;">
+          <div class="antd-chart-placeholder">
+            <h4>近 30 天流量趋势</h4>
+            <svg viewBox="0 0 400 160" xmlns="http://www.w3.org/2000/svg" style="width: 100%; height: 140px;">
+              <defs>
+                <linearGradient id="trendG" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="rgba(22,119,255,0.4)"/>
+                  <stop offset="100%" stop-color="rgba(22,119,255,0.05)"/>
+                </linearGradient>
+              </defs>
+              <path d="M 30 100 L 70 90 L 110 70 L 150 80 L 190 60 L 230 50 L 270 65 L 310 40 L 350 30 L 380 35 L 380 140 L 30 140 Z" fill="url(#trendG)"/>
+              <path d="M 30 100 L 70 90 L 110 70 L 150 80 L 190 60 L 230 50 L 270 65 L 310 40 L 350 30 L 380 35" stroke="#1677ff" stroke-width="2" fill="none"/>
+              <line x1="30" y1="140" x2="380" y2="140" stroke="#ddd"/>
+              <text x="30" y="155" font-size="9" fill="#888">04-01</text>
+              <text x="380" y="155" font-size="9" fill="#888" text-anchor="end">04-30</text>
+            </svg>
+          </div>
+          <div class="antd-chart-placeholder">
+            <h4>TOP10 高使用率</h4>
+            <svg viewBox="0 0 280 160" xmlns="http://www.w3.org/2000/svg" style="width: 100%; height: 140px;">
+              <text x="0" y="20" font-size="10" fill="#666">SH-GZ-003</text>
+              <rect x="80" y="12" width="180" height="11" fill="#ff4d4f"/>
+              <text x="265" y="20" font-size="10" fill="#666" text-anchor="end">95.6%</text>
+              <text x="0" y="40" font-size="10" fill="#666">SH-SZ-005</text>
+              <rect x="80" y="32" width="170" height="11" fill="#ff4d4f"/>
+              <text x="265" y="40" font-size="10" fill="#666" text-anchor="end">95.0%</text>
+              <text x="0" y="60" font-size="10" fill="#666">BJ-GZ-002</text>
+              <rect x="80" y="52" width="146" height="11" fill="#faad14"/>
+              <text x="265" y="60" font-size="10" fill="#666" text-anchor="end">81.0%</text>
+              <text x="0" y="80" font-size="10" fill="#666">BJ-CD-007</text>
+              <rect x="80" y="72" width="138" height="11" fill="#faad14"/>
+              <text x="265" y="80" font-size="10" fill="#666" text-anchor="end">76.5%</text>
+              <text x="0" y="100" font-size="10" fill="#666">BJ-SH-001</text>
+              <rect x="80" y="92" width="80" height="11" fill="#52c41a"/>
+              <text x="265" y="100" font-size="10" fill="#666" text-anchor="end">45.0%</text>
+              <text x="0" y="120" font-size="10" fill="#666">BJ-SZ-004</text>
+              <rect x="80" y="112" width="28" height="11" fill="#52c41a"/>
+              <text x="265" y="120" font-size="10" fill="#666" text-anchor="end">15.3%</text>
+            </svg>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== 10. 电路管理 ===================== -->
+  <h2>10. 电路管理模块</h2>
+
+  <h3>10.1 列表页（含筛选 + 分页）</h3>
+
+<pre data-lang="JSX" data-file="src/pages/CircuitListPage.jsx"><code><span class="tk-keyword">import</span> { useState } <span class="tk-keyword">from</span> <span class="tk-string">'react'</span>;
+<span class="tk-keyword">import</span> { useNavigate, useSearchParams } <span class="tk-keyword">from</span> <span class="tk-string">'react-router'</span>;
+<span class="tk-keyword">import</span> { Table, Input, Select, Button, Tag, Progress, Space, App } <span class="tk-keyword">from</span> <span class="tk-string">'antd'</span>;
+<span class="tk-keyword">import</span> { SearchOutlined, PlusOutlined } <span class="tk-keyword">from</span> <span class="tk-string">'@ant-design/icons'</span>;
+<span class="tk-keyword">import</span> { useCircuits } <span class="tk-keyword">from</span> <span class="tk-string">'@/hooks/useCircuits'</span>;
+<span class="tk-keyword">import</span> { useDeleteCircuit } <span class="tk-keyword">from</span> <span class="tk-string">'@/hooks/useDeleteCircuit'</span>;
+<span class="tk-keyword">import</span> { formatBandwidth, getStatus, STATUS_LABELS, STATUS_COLORS } <span class="tk-keyword">from</span> <span class="tk-string">'@/utils/format'</span>;
+<span class="tk-keyword">import</span> { CIRCUIT_TYPE_OPTIONS } <span class="tk-keyword">from</span> <span class="tk-string">'@/utils/constants'</span>;
+
+<span class="tk-keyword">function</span> <span class="tk-func">CircuitListPage</span>() {
+  <span class="tk-keyword">const</span> navigate = <span class="tk-func">useNavigate</span>();
+  <span class="tk-keyword">const</span> [searchParams, setSearchParams] = <span class="tk-func">useSearchParams</span>();
+  <span class="tk-keyword">const</span> { modal } = <span class="tk-func">App.useApp</span>();
+
+  <span class="tk-comment">// 从 URL 读取筛选条件</span>
+  <span class="tk-keyword">const</span> filters = {
+    type: searchParams.<span class="tk-func">get</span>(<span class="tk-string">'type'</span>) || <span class="tk-keyword">undefined</span>,
+    keyword: searchParams.<span class="tk-func">get</span>(<span class="tk-string">'keyword'</span>) || <span class="tk-keyword">undefined</span>,
+    page: <span class="tk-func">parseInt</span>(searchParams.<span class="tk-func">get</span>(<span class="tk-string">'page'</span>) || <span class="tk-string">'1'</span>),
+  };
+
+  <span class="tk-keyword">const</span> { data, isPending } = <span class="tk-func">useCircuits</span>(filters);
+  <span class="tk-keyword">const</span> deleteMutation = <span class="tk-func">useDeleteCircuit</span>();
+
+  <span class="tk-comment">// 更新 URL 参数（保留旧的）</span>
+  <span class="tk-keyword">const</span> <span class="tk-func">updateFilters</span>: <span class="tk-keyword">any</span> = (changes) =&gt; {
+    <span class="tk-keyword">const</span> next = <span class="tk-keyword">new</span> <span class="tk-func">URLSearchParams</span>(searchParams);
+    Object.<span class="tk-func">entries</span>(changes).<span class="tk-func">forEach</span>(([k, v]) =&gt; {
+      <span class="tk-keyword">if</span> (v) next.<span class="tk-func">set</span>(k, v); <span class="tk-keyword">else</span> next.<span class="tk-func">delete</span>(k);
+    });
+    <span class="tk-func">setSearchParams</span>(next);
+  };
+
+  <span class="tk-comment">// 删除（带确认弹窗）</span>
+  <span class="tk-keyword">const</span> <span class="tk-func">handleDelete</span> = (record) =&gt; {
+    modal.<span class="tk-func">confirm</span>({
+      title: <span class="tk-string">'确认删除'</span>,
+      content: <span class="tk-string">`确定删除电路 </span>${record.name}<span class="tk-string"> 吗？此操作不可恢复。`</span>,
+      okText: <span class="tk-string">'确认删除'</span>,
+      okType: <span class="tk-string">'danger'</span>,
+      <span class="tk-func">onOk</span>: () =&gt; deleteMutation.<span class="tk-func">mutate</span>(record.id),
+    });
+  };
+
+  <span class="tk-comment">// 表格列定义</span>
+  <span class="tk-keyword">const</span> columns = [
+    {
+      title: <span class="tk-string">'电路名称'</span>,
+      dataIndex: <span class="tk-string">'name'</span>,
+      <span class="tk-func">render</span>: (name, record) =&gt; (
+        <span class="tk-tag">&lt;a</span> <span class="tk-attr">onClick</span>={() =&gt; <span class="tk-func">navigate</span>(<span class="tk-string">`/circuits/</span>${record.id}<span class="tk-string">`</span>)}<span class="tk-tag">&gt;</span>{name}<span class="tk-tag">&lt;/a&gt;</span>
+      ),
+    },
+    {
+      title: <span class="tk-string">'类型'</span>,
+      dataIndex: <span class="tk-string">'type'</span>,
+      width: <span class="tk-num">100</span>,
+      <span class="tk-func">render</span>: (type) =&gt; <span class="tk-tag">&lt;Tag&gt;</span>{type}<span class="tk-tag">&lt;/Tag&gt;</span>,
+    },
+    {
+      title: <span class="tk-string">'带宽'</span>,
+      dataIndex: <span class="tk-string">'bandwidth'</span>,
+      width: <span class="tk-num">100</span>,
+      <span class="tk-func">render</span>: <span class="tk-func">formatBandwidth</span>,
+    },
+    {
+      title: <span class="tk-string">'使用率'</span>,
+      width: <span class="tk-num">200</span>,
+      <span class="tk-func">render</span>: (_, record) =&gt; {
+        <span class="tk-keyword">const</span> usage = record.used / record.bandwidth * <span class="tk-num">100</span>;
+        <span class="tk-keyword">const</span> status = <span class="tk-func">getStatus</span>(usage);
+        <span class="tk-keyword">return</span> (
+          <span class="tk-tag">&lt;Progress</span>
+            <span class="tk-attr">percent</span>={Math.<span class="tk-func">round</span>(usage * <span class="tk-num">10</span>) / <span class="tk-num">10</span>}
+            <span class="tk-attr">strokeColor</span>={STATUS_COLORS[status]}
+            <span class="tk-attr">size</span>=<span class="tk-string">"small"</span>
+          <span class="tk-tag">/&gt;</span>
+        );
+      },
+    },
+    {
+      title: <span class="tk-string">'状态'</span>,
+      width: <span class="tk-num">100</span>,
+      <span class="tk-func">render</span>: (_, record) =&gt; {
+        <span class="tk-keyword">const</span> status = <span class="tk-func">getStatus</span>(record.used / record.bandwidth * <span class="tk-num">100</span>);
+        <span class="tk-keyword">return</span> <span class="tk-tag">&lt;Tag</span> <span class="tk-attr">color</span>={STATUS_COLORS[status]}<span class="tk-tag">&gt;</span>{STATUS_LABELS[status]}<span class="tk-tag">&lt;/Tag&gt;</span>;
+      },
+    },
+    {
+      title: <span class="tk-string">'操作'</span>,
+      width: <span class="tk-num">160</span>,
+      <span class="tk-func">render</span>: (_, record) =&gt; (
+        <span class="tk-tag">&lt;Space&gt;</span>
+          <span class="tk-tag">&lt;a</span> <span class="tk-attr">onClick</span>={() =&gt; <span class="tk-func">navigate</span>(<span class="tk-string">`/circuits/</span>${record.id}<span class="tk-string">`</span>)}<span class="tk-tag">&gt;</span>详情<span class="tk-tag">&lt;/a&gt;</span>
+          <span class="tk-tag">&lt;a</span> <span class="tk-attr">onClick</span>={() =&gt; <span class="tk-func">handleDelete</span>(record)} <span class="tk-attr">style</span>={{ color: <span class="tk-string">'#ff4d4f'</span> }}<span class="tk-tag">&gt;</span>删除<span class="tk-tag">&lt;/a&gt;</span>
+        <span class="tk-tag">&lt;/Space&gt;</span>
+      ),
+    },
+  ];
+
+  <span class="tk-keyword">return</span> (
+    <span class="tk-tag">&lt;div&gt;</span>
+      <span class="tk-tag">&lt;div</span> <span class="tk-attr">style</span>={{ display: <span class="tk-string">'flex'</span>, justifyContent: <span class="tk-string">'space-between'</span>, marginBottom: <span class="tk-num">16</span> }}<span class="tk-tag">&gt;</span>
+        <span class="tk-tag">&lt;h2&gt;</span>电路管理<span class="tk-tag">&lt;/h2&gt;</span>
+        <span class="tk-tag">&lt;Button</span> <span class="tk-attr">type</span>=<span class="tk-string">"primary"</span> <span class="tk-attr">icon</span>={<span class="tk-tag">&lt;PlusOutlined</span> <span class="tk-tag">/&gt;</span>} <span class="tk-attr">onClick</span>={() =&gt; <span class="tk-func">navigate</span>(<span class="tk-string">'/circuits/new'</span>)}<span class="tk-tag">&gt;</span>
+          新建电路
+        <span class="tk-tag">&lt;/Button&gt;</span>
+      <span class="tk-tag">&lt;/div&gt;</span>
+
+      <span class="tk-comment">{/* === 筛选工具栏 === */}</span>
+      <span class="tk-tag">&lt;Space</span> <span class="tk-attr">style</span>={{ marginBottom: <span class="tk-num">16</span> }}<span class="tk-tag">&gt;</span>
+        <span class="tk-tag">&lt;Input.Search</span>
+          <span class="tk-attr">placeholder</span>=<span class="tk-string">"搜索电路名称"</span>
+          <span class="tk-attr">defaultValue</span>={filters.keyword}
+          <span class="tk-attr">onSearch</span>={(v) =&gt; <span class="tk-func">updateFilters</span>({ keyword: v, page: <span class="tk-string">'1'</span> })}
+          <span class="tk-attr">style</span>={{ width: <span class="tk-num">240</span> }}
+          <span class="tk-attr">allowClear</span>
+        <span class="tk-tag">/&gt;</span>
+        <span class="tk-tag">&lt;Select</span>
+          <span class="tk-attr">placeholder</span>=<span class="tk-string">"全部类型"</span>
+          <span class="tk-attr">value</span>={filters.type}
+          <span class="tk-attr">onChange</span>={(v) =&gt; <span class="tk-func">updateFilters</span>({ type: v, page: <span class="tk-string">'1'</span> })}
+          <span class="tk-attr">options</span>={CIRCUIT_TYPE_OPTIONS}
+          <span class="tk-attr">style</span>={{ width: <span class="tk-num">160</span> }}
+          <span class="tk-attr">allowClear</span>
+        <span class="tk-tag">/&gt;</span>
+      <span class="tk-tag">&lt;/Space&gt;</span>
+
+      <span class="tk-comment">{/* === 数据表格 === */}</span>
+      <span class="tk-tag">&lt;Table</span>
+        <span class="tk-attr">columns</span>={columns}
+        <span class="tk-attr">dataSource</span>={data?.results || []}
+        <span class="tk-attr">rowKey</span>=<span class="tk-string">"id"</span>
+        <span class="tk-attr">loading</span>={isPending}
+        <span class="tk-attr">pagination</span>={{
+          current: filters.page,
+          total: data?.count || <span class="tk-num">0</span>,
+          pageSize: <span class="tk-num">20</span>,
+          showSizeChanger: <span class="tk-keyword">false</span>,
+          onChange: (page) =&gt; <span class="tk-func">updateFilters</span>({ page: <span class="tk-func">String</span>(page) }),
+        }}
+      <span class="tk-tag">/&gt;</span>
+    <span class="tk-tag">&lt;/div&gt;</span>
+  );
+}
+
+<span class="tk-keyword">export default</span> CircuitListPage;
+</code></pre>
+
+  <h3>10.2 渲染效果</h3>
+
+  <div class="antd-preview">
+    <div class="antd-bar">localhost:5173/circuits?type=MSTP&page=1</div>
+    <div class="antd-layout">
+      <div class="antd-sidebar">
+        <div class="antd-logo">带宽运营平台</div>
+        <div class="antd-menu-item">📊 仪表盘</div>
+        <div class="antd-menu-item active">🔌 电路管理</div>
+        <div class="antd-menu-item">📍 站点管理</div>
+        <div class="antd-menu-item">🚨 告警中心</div>
+      </div>
+      <div class="antd-content">
+        <div class="antd-header">
+          <h2>电路管理</h2>
+          <span style="font-size: 13px; color: #666;">👤 富江峰 ▾</span>
+        </div>
+        <div style="display: flex; gap: 8px; margin-bottom: 12px;">
+          <input type="text" placeholder="🔍 搜索电路名称" style="padding: 4px 12px; border: 1px solid #d9d9d9; border-radius: 4px; width: 200px; font-size: 13px;">
+          <select style="padding: 4px 8px; border: 1px solid #d9d9d9; border-radius: 4px; font-size: 13px;"><option>MSTP 专线</option></select>
+          <button class="antd-btn primary" style="margin-left: auto;">+ 新建电路</button>
+        </div>
+        <div class="antd-table">
+          <table>
+            <thead>
+              <tr><th>电路名称</th><th>类型</th><th>带宽</th><th>使用率</th><th>状态</th><th>操作</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>SH-GZ-003</td>
+                <td><span class="antd-tag">MSTP</span></td>
+                <td style="color:#000;">500 M</td>
+                <td><div class="antd-progress"><div class="antd-progress-fill" style="width: 95.6%; background: #ff4d4f;"></div></div><span style="font-size: 11px; color: #666;">95.6%</span></td>
+                <td><span class="antd-tag critical">危险</span></td>
+                <td><a href="#" style="color: #1677ff;">详情</a> <a href="#" style="color: #ff4d4f;">删除</a></td>
+              </tr>
+              <tr>
+                <td>SH-SZ-005</td>
+                <td><span class="antd-tag">MSTP</span></td>
+                <td style="color:#000;">800 M</td>
+                <td><div class="antd-progress"><div class="antd-progress-fill" style="width: 95%; background: #ff4d4f;"></div></div><span style="font-size: 11px; color: #666;">95.0%</span></td>
+                <td><span class="antd-tag critical">危险</span></td>
+                <td><a href="#" style="color: #1677ff;">详情</a> <a href="#" style="color: #ff4d4f;">删除</a></td>
+              </tr>
+              <tr>
+                <td>BJ-SH-001</td>
+                <td><span class="antd-tag">MSTP</span></td>
+                <td style="color:#000;">1.0 G</td>
+                <td><div class="antd-progress"><div class="antd-progress-fill" style="width: 45%; background: #52c41a;"></div></div><span style="font-size: 11px; color: #666;">45.0%</span></td>
+                <td><span class="antd-tag normal">正常</span></td>
+                <td><a href="#" style="color: #1677ff;">详情</a> <a href="#" style="color: #ff4d4f;">删除</a></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div style="text-align: right; margin-top: 12px; color: #666; font-size: 12px;">
+          共 78 条 ｜ &lt; 1 2 3 4 &gt;
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== 11. 站点 + 告警 ===================== -->
+  <h2>11. 站点管理 + 告警中心</h2>
+
+  <p>
+    站点和告警的实现思路与电路列表完全一致，只是数据源和列定义不同。重点说说<strong>客服站点的特殊处理</strong>。
+  </p>
+
+  <h3>11.1 客服站点的虚拟拆分</h3>
+
+  <div class="callout proj">
+    <div class="callout-icon">🎯</div>
+    <div class="callout-body">
+      <div class="callout-title">业务规则回顾</div>
+      你的"客服"类型站点同时承载 MSTP 和 Internet 两类电路。后端按"虚拟子站点"拆分：<br>
+      • <em>客服-上海</em> → 拆为 <em>客服-上海(MSTP)</em> + <em>客服-上海(Internet)</em><br>
+      • 这样统计扩容/裁撤建议时，两类电路独立计算<br><br>
+      前端只需要把"虚拟子站点"作为普通行展示即可——业务逻辑已经在 Django 处理好了。
+    </div>
+  </div>
+
+  <h3>11.2 告警中心组件思路</h3>
+
+<pre data-lang="JSX" data-file="src/pages/AlertPage.jsx (节选)"><code><span class="tk-keyword">import</span> { Table, Tag, Badge, Space, Select } <span class="tk-keyword">from</span> <span class="tk-string">'antd'</span>;
+<span class="tk-keyword">import</span> { useAlerts } <span class="tk-keyword">from</span> <span class="tk-string">'@/hooks/useAlerts'</span>;
+<span class="tk-keyword">import</span> { formatDateTime } <span class="tk-keyword">from</span> <span class="tk-string">'@/utils/format'</span>;
+
+<span class="tk-keyword">function</span> <span class="tk-func">AlertPage</span>() {
+  <span class="tk-keyword">const</span> { data, isPending } = <span class="tk-func">useAlerts</span>();
+
+  <span class="tk-keyword">const</span> columns = [
+    {
+      title: <span class="tk-string">'级别'</span>,
+      dataIndex: <span class="tk-string">'severity'</span>,
+      width: <span class="tk-num">100</span>,
+      <span class="tk-func">render</span>: (s) =&gt; {
+        <span class="tk-keyword">const</span> map = {
+          critical: { color: <span class="tk-string">'#ff4d4f'</span>, text: <span class="tk-string">'严重'</span> },
+          warning: { color: <span class="tk-string">'#faad14'</span>, text: <span class="tk-string">'告警'</span> },
+        };
+        <span class="tk-keyword">return</span> <span class="tk-tag">&lt;Badge</span> <span class="tk-attr">color</span>={map[s].color} <span class="tk-attr">text</span>={map[s].text} <span class="tk-tag">/&gt;</span>;
+      },
+    },
+    { title: <span class="tk-string">'电路'</span>, dataIndex: <span class="tk-string">'circuit_name'</span> },
+    { title: <span class="tk-string">'触发原因'</span>, dataIndex: <span class="tk-string">'reason'</span> },
+    { title: <span class="tk-string">'触发时间'</span>, dataIndex: <span class="tk-string">'created_at'</span>, render: formatDateTime },
+    {
+      title: <span class="tk-string">'状态'</span>,
+      dataIndex: <span class="tk-string">'resolved'</span>,
+      <span class="tk-func">render</span>: (r) =&gt; r ? <span class="tk-tag">&lt;Tag</span> <span class="tk-attr">color</span>=<span class="tk-string">"success"</span><span class="tk-tag">&gt;</span>已处理<span class="tk-tag">&lt;/Tag&gt;</span> : <span class="tk-tag">&lt;Tag</span> <span class="tk-attr">color</span>=<span class="tk-string">"error"</span><span class="tk-tag">&gt;</span>未处理<span class="tk-tag">&lt;/Tag&gt;</span>,
+    },
+  ];
+
+  <span class="tk-keyword">return</span> (
+    <span class="tk-tag">&lt;Table</span>
+      <span class="tk-attr">columns</span>={columns}
+      <span class="tk-attr">dataSource</span>={data?.results || []}
+      <span class="tk-attr">rowKey</span>=<span class="tk-string">"id"</span>
+      <span class="tk-attr">loading</span>={isPending}
+    <span class="tk-tag">/&gt;</span>
+  );
+}
+</code></pre>
+
+  <!-- ===================== 12. 代码规范 ===================== -->
+  <h2>12. 代码规范与最佳实践</h2>
+
+  <h3>12.1 .eslintrc.cjs</h3>
+
+<pre data-lang="JavaScript" data-file=".eslintrc.cjs"><code>module.exports = {
+  root: <span class="tk-keyword">true</span>,
+  env: { browser: <span class="tk-keyword">true</span>, es2020: <span class="tk-keyword">true</span> },
+  extends: [
+    <span class="tk-string">'eslint:recommended'</span>,
+    <span class="tk-string">'plugin:react/recommended'</span>,
+    <span class="tk-string">'plugin:react-hooks/recommended'</span>,
+  ],
+  ignorePatterns: [<span class="tk-string">'dist'</span>, <span class="tk-string">'.eslintrc.cjs'</span>],
+  parserOptions: { ecmaVersion: <span class="tk-string">'latest'</span>, sourceType: <span class="tk-string">'module'</span> },
+  settings: { react: { version: <span class="tk-string">'19.2'</span> } },
+  rules: {
+    <span class="tk-string">'react/prop-types'</span>: <span class="tk-string">'off'</span>,         <span class="tk-comment">// 不强制 PropTypes</span>
+    <span class="tk-string">'react/react-in-jsx-scope'</span>: <span class="tk-string">'off'</span>,  <span class="tk-comment">// React 17+ 不需要</span>
+    <span class="tk-string">'no-unused-vars'</span>: <span class="tk-string">'warn'</span>,
+    <span class="tk-string">'react-hooks/exhaustive-deps'</span>: <span class="tk-string">'warn'</span>,
+  },
+};
+</code></pre>
+
+  <h3>12.2 .prettierrc</h3>
+
+<pre data-lang="JSON" data-file=".prettierrc"><code>{
+  <span class="tk-string">"semi"</span>: true,
+  <span class="tk-string">"singleQuote"</span>: true,
+  <span class="tk-string">"tabWidth"</span>: 2,
+  <span class="tk-string">"trailingComma"</span>: <span class="tk-string">"es5"</span>,
+  <span class="tk-string">"printWidth"</span>: 100,
+  <span class="tk-string">"arrowParens"</span>: <span class="tk-string">"always"</span>
+}
+</code></pre>
+
+  <h3>12.3 命名约定</h3>
+
+  <table>
+    <thead>
+      <tr>
+        <th>对象</th>
+        <th>命名规范</th>
+        <th>示例</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>组件文件</td>
+        <td>PascalCase</td>
+        <td>CircuitListPage.jsx</td>
+      </tr>
+      <tr>
+        <td>Hook 文件</td>
+        <td>camelCase + use 前缀</td>
+        <td>useCircuits.js</td>
+      </tr>
+      <tr>
+        <td>工具函数文件</td>
+        <td>camelCase</td>
+        <td>format.js</td>
+      </tr>
+      <tr>
+        <td>常量</td>
+        <td>UPPER_SNAKE_CASE</td>
+        <td>USAGE_THRESHOLDS</td>
+      </tr>
+      <tr>
+        <td>组件</td>
+        <td>PascalCase</td>
+        <td>CircuitCard</td>
+      </tr>
+      <tr>
+        <td>函数/变量</td>
+        <td>camelCase</td>
+        <td>handleDelete, isLoading</td>
+      </tr>
+      <tr>
+        <td>事件回调</td>
+        <td>handleXxx (内部) / onXxx (props)</td>
+        <td>handleClick / onClick</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h3>12.4 一些重要的最佳实践</h3>
+
+  <div class="callout tip">
+    <div class="callout-icon">✨</div>
+    <div class="callout-body">
+      <div class="callout-title">十条铁律</div>
+      ① <strong>API 函数返回 .data</strong>，组件不再写 <em>res.data</em><br>
+      ② <strong>所有请求经 Axios 实例</strong>，享受拦截器统一处理<br>
+      ③ <strong>queryKey 用资源名 + 参数</strong>：<em>['circuits', filters]</em><br>
+      ④ <strong>能用 useQuery 就不用 useState + useEffect</strong><br>
+      ⑤ <strong>能用 URL 参数就不用 useState</strong>（可分享、可恢复）<br>
+      ⑥ <strong>Modal/Message 用 App.useApp() Hook</strong>，不要直接 <em>import { message }</em>（v6 起静态方法不再支持主题）<br>
+      ⑦ <strong>表格行 key 必须用真实 id</strong>，避免用 index<br>
+      ⑧ <strong>把业务常量集中</strong>到 <em>constants.js</em>，避免散落<br>
+      ⑨ <strong>API 错误用 axios 拦截器统一处理</strong>，组件代码极简<br>
+      ⑩ <strong>每个 page 一个页面，逻辑放 Hook</strong>，组件只关心 UI
+    </div>
+  </div>
+
+  <!-- ===================== 13. 部署 ===================== -->
+  <h2>13. 生产环境构建与部署</h2>
+
+  <h3>13.1 构建生产版本</h3>
+
+  <div class="terminal">
+    <div class="terminal-header">
+      <span class="terminal-dot r"></span>
+      <span class="terminal-dot y"></span>
+      <span class="terminal-dot g"></span>
+      <span class="terminal-title">terminal · 生产构建</span>
+    </div>
+    <div class="terminal-body">
+<span class="prompt">$</span> <span class="cmd">npm run build</span><br>
+<br>
+<span class="out">vite v8.0.10 building for production...</span><br>
+<span class="out">✓ 1234 modules transformed.</span><br>
+<span class="ok">dist/index.html                   1.42 kB │ gzip:   0.62 kB</span><br>
+<span class="ok">dist/assets/index-c4f8e3.css     12.45 kB │ gzip:   3.21 kB</span><br>
+<span class="ok">dist/assets/react-7a2b1c.js      45.12 kB │ gzip:  16.78 kB</span><br>
+<span class="ok">dist/assets/antd-9f3a8d.js      876.45 kB │ gzip: 251.34 kB</span><br>
+<span class="ok">dist/assets/echarts-2b6e4a.js   534.21 kB │ gzip: 178.92 kB</span><br>
+<span class="ok">dist/assets/index-3c7f9b.js     124.56 kB │ gzip:  42.18 kB</span><br>
+<span class="ok">✓ built in 8.34s</span><br>
+<br>
+<span class="comment"># dist/ 目录就是要部署的产物</span>
+    </div>
+  </div>
+
+  <h3>13.2 本地预览生产版本</h3>
+
+  <div class="terminal">
+    <div class="terminal-header">
+      <span class="terminal-dot r"></span>
+      <span class="terminal-dot y"></span>
+      <span class="terminal-dot g"></span>
+      <span class="terminal-title">terminal · 本地预览</span>
+    </div>
+    <div class="terminal-body">
+<span class="prompt">$</span> <span class="cmd">npm run preview</span><br>
+<br>
+<span class="out">Local:   http://localhost:4173/</span><br>
+<span class="comment"># 上线前一定要本地预览验证一遍</span>
+    </div>
+  </div>
+
+  <h3>13.3 Nginx 部署配置</h3>
+
+<pre data-lang="nginx" data-file="/etc/nginx/sites-available/bandwidth-platform"><code>server {
+  listen 80;
+  server_name bandwidth.example.com;
+
+  <span class="tk-comment"># 前端静态文件</span>
+  root /var/www/bandwidth-frontend/dist;
+  index index.html;
+
+  <span class="tk-comment"># 启用 gzip 压缩</span>
+  gzip on;
+  gzip_types text/css application/javascript application/json;
+  gzip_min_length 1024;
+
+  <span class="tk-comment"># SPA 路由：所有路径都返回 index.html</span>
+  location / {
+    try_files $uri $uri/ /index.html;
+  }
+
+  <span class="tk-comment"># 静态资源缓存（带 hash，可永久缓存）</span>
+  location /assets/ {
+    expires 1y;
+    add_header Cache-Control <span class="tk-string">"public, immutable"</span>;
+  }
+
+  <span class="tk-comment"># API 反向代理到 Django</span>
+  location /api/ {
+    proxy_pass http://localhost:8001;
+    proxy_set_header Host $host;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+  }
+
+  <span class="tk-comment"># Django admin 也代理过去</span>
+  location /admin/ {
+    proxy_pass http://localhost:8001;
+    proxy_set_header Host $host;
+  }
+
+  <span class="tk-comment"># Django 静态文件（admin 后台用）</span>
+  location /static/ {
+    proxy_pass http://localhost:8001;
+  }
+}
+</code></pre>
+
+  <h3>13.4 一键部署脚本</h3>
+
+<pre data-lang="bash" data-file="deploy.sh"><code><span class="tk-comment">#!/bin/bash</span>
+<span class="tk-comment"># 一键部署脚本 - 在开发机执行</span>
+<span class="tk-keyword">set</span> -e
+
+SERVER=<span class="tk-string">"user@your-server.com"</span>
+DEPLOY_PATH=<span class="tk-string">"/var/www/bandwidth-frontend"</span>
+
+<span class="tk-keyword">echo</span> <span class="tk-string">"📦 构建生产版本..."</span>
+npm run build
+
+<span class="tk-keyword">echo</span> <span class="tk-string">"📤 上传到服务器..."</span>
+rsync -avz --delete dist/ $SERVER:$DEPLOY_PATH/dist/
+
+<span class="tk-keyword">echo</span> <span class="tk-string">"♻️ 重载 Nginx..."</span>
+ssh $SERVER <span class="tk-string">"sudo systemctl reload nginx"</span>
+
+<span class="tk-keyword">echo</span> <span class="tk-string">"✅ 部署完成！"</span>
+</code></pre>
+
+  <h3>13.5 Docker 化部署（可选）</h3>
+
+<pre data-lang="dockerfile" data-file="Dockerfile"><code><span class="tk-comment"># 多阶段构建：先构建，再用 nginx 部署</span>
+FROM node:24-alpine <span class="tk-keyword">AS</span> builder
+WORKDIR /app
+COPY package*.json ./
+RUN npm ci
+COPY . .
+RUN npm run build
+
+FROM nginx:alpine
+COPY --from=builder /app/dist /usr/share/nginx/html
+COPY nginx.conf /etc/nginx/conf.d/default.conf
+EXPOSE 80
+CMD [<span class="tk-string">"nginx"</span>, <span class="tk-string">"-g"</span>, <span class="tk-string">"daemon off;"</span>]
+</code></pre>
+
+  <h3>13.6 部署流程总览</h3>
+
+  <div class="figure">
+    <svg viewBox="0 0 800 280" xmlns="http://www.w3.org/2000/svg">
+      <text x="400" y="28" text-anchor="middle" fill="#e6edf3" font-family="Noto Serif SC" font-size="17" font-weight="700">从代码到生产环境的完整流程</text>
+
+      <!-- 步骤 1 -->
+      <rect x="40" y="60" width="160" height="60" rx="8" fill="#1c2128" stroke="#61dafb" stroke-width="2"/>
+      <text x="120" y="85" text-anchor="middle" fill="#61dafb" font-family="JetBrains Mono" font-size="11" font-weight="700">① 开发</text>
+      <text x="120" y="105" text-anchor="middle" fill="#8b949e" font-family="JetBrains Mono" font-size="10">npm run dev</text>
+
+      <path d="M 200 90 L 245 90" stroke="#61dafb" stroke-width="2" marker-end="url(#a10b)"/>
+
+      <rect x="245" y="60" width="160" height="60" rx="8" fill="#1c2128" stroke="#ffd166" stroke-width="2"/>
+      <text x="325" y="85" text-anchor="middle" fill="#ffd166" font-family="JetBrains Mono" font-size="11" font-weight="700">② 构建</text>
+      <text x="325" y="105" text-anchor="middle" fill="#8b949e" font-family="JetBrains Mono" font-size="10">npm run build → dist/</text>
+
+      <path d="M 405 90 L 450 90" stroke="#ffd166" stroke-width="2" marker-end="url(#a10y)"/>
+
+      <rect x="450" y="60" width="160" height="60" rx="8" fill="#1c2128" stroke="#b08eff" stroke-width="2"/>
+      <text x="530" y="85" text-anchor="middle" fill="#b08eff" font-family="JetBrains Mono" font-size="11" font-weight="700">③ 上传</text>
+      <text x="530" y="105" text-anchor="middle" fill="#8b949e" font-family="JetBrains Mono" font-size="10">rsync 到服务器</text>
+
+      <path d="M 610 90 L 655 90" stroke="#b08eff" stroke-width="2" marker-end="url(#a10p)"/>
+
+      <rect x="655" y="60" width="105" height="60" rx="8" fill="#1c2128" stroke="#06d6a0" stroke-width="2"/>
+      <text x="708" y="85" text-anchor="middle" fill="#06d6a0" font-family="JetBrains Mono" font-size="11" font-weight="700">④ 重载</text>
+      <text x="708" y="105" text-anchor="middle" fill="#8b949e" font-family="JetBrains Mono" font-size="10">Nginx</text>
+
+      <!-- 下层：服务器架构 -->
+      <rect x="40" y="170" width="720" height="80" rx="8" fill="rgba(6,214,160,0.05)" stroke="#06d6a0" stroke-width="2"/>
+      <text x="400" y="192" text-anchor="middle" fill="#06d6a0" font-family="JetBrains Mono" font-size="12" font-weight="700">生产服务器</text>
+
+      <text x="160" y="218" text-anchor="middle" fill="#8b949e" font-family="JetBrains Mono" font-size="11">Nginx :80</text>
+      <text x="160" y="234" text-anchor="middle" fill="#8b949e" font-family="JetBrains Mono" font-size="10">提供静态文件 + 反代</text>
+
+      <text x="400" y="218" text-anchor="middle" fill="#8b949e" font-family="JetBrains Mono" font-size="11">Django :8001</text>
+      <text x="400" y="234" text-anchor="middle" fill="#8b949e" font-family="JetBrains Mono" font-size="10">DRF API + Celery</text>
+
+      <text x="640" y="218" text-anchor="middle" fill="#8b949e" font-family="JetBrains Mono" font-size="11">PostgreSQL + Redis</text>
+      <text x="640" y="234" text-anchor="middle" fill="#8b949e" font-family="JetBrains Mono" font-size="10">数据存储</text>
+
+      <defs>
+        <marker id="a10b" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+          <polygon points="0 0, 10 3, 0 6" fill="#61dafb"/>
+        </marker>
+        <marker id="a10y" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+          <polygon points="0 0, 10 3, 0 6" fill="#ffd166"/>
+        </marker>
+        <marker id="a10p" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+          <polygon points="0 0, 10 3, 0 6" fill="#b08eff"/>
+        </marker>
+      </defs>
+    </svg>
+    <div class="figure-caption">图 10-2 · <strong>部署全流程</strong>：4 步从代码到上线，配合 deploy.sh 一键完成</div>
+  </div>
+
+  <!-- ===================== 14. 下一步 ===================== -->
+  <h2>14. 下一步学习方向</h2>
+
+  <p>
+    完成本系列后，你已经掌握了 React 全栈开发的<strong>核心能力</strong>。如果想继续深入，这里是几个值得探索的方向：
+  </p>
+
+  <h3>14.1 进阶技能</h3>
+
+  <table>
+    <thead>
+      <tr>
+        <th>方向</th>
+        <th>价值</th>
+        <th>难度</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>TypeScript</td>
+        <td>大型项目必备，类型安全 + 重构友好</td>
+        <td>⭐⭐⭐</td>
+      </tr>
+      <tr>
+        <td>WebSocket 实时通信</td>
+        <td>实时告警、流量监控的关键</td>
+        <td>⭐⭐⭐</td>
+      </tr>
+      <tr>
+        <td>React 性能优化</td>
+        <td>useMemo / memo / 虚拟列表</td>
+        <td>⭐⭐⭐</td>
+      </tr>
+      <tr>
+        <td>测试（Vitest + Testing Library）</td>
+        <td>提升项目可维护性</td>
+        <td>⭐⭐⭐</td>
+      </tr>
+      <tr>
+        <td>Next.js / Remix</td>
+        <td>SSR / SEO / 全栈框架</td>
+        <td>⭐⭐⭐⭐</td>
+      </tr>
+      <tr>
+        <td>移动端 H5 适配</td>
+        <td>响应式 + 触摸优化</td>
+        <td>⭐⭐</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h3>14.2 给本项目的扩展建议</h3>
+
+  <div class="callout proj">
+    <div class="callout-icon">🚀</div>
+    <div class="callout-body">
+      <div class="callout-title">可以这样让你的项目更上一层楼</div>
+      ① <strong>WebSocket 推送</strong>：后端有新告警，前端实时弹出通知<br>
+      ② <strong>批量操作</strong>：表格多选 → 批量删除/导出/扩容审批<br>
+      ③ <strong>导出 Excel</strong>：列表数据导出为 CSV/Excel<br>
+      ④ <strong>历史趋势对比</strong>：多电路对比图、年度复盘<br>
+      ⑤ <strong>自动化扩容工单</strong>：扩容建议一键生成工单<br>
+      ⑥ <strong>移动端响应式</strong>：值班人员手机上能查告警<br>
+      ⑦ <strong>用户权限管理</strong>：admin / 运维 / 只读三种角色<br>
+      ⑧ <strong>主题切换</strong>：深色模式（运维办公室常需要）
+    </div>
+  </div>
+
+  <!-- ===================== 全 10 章回顾 ===================== -->
+  <h2>15. 全系列 10 章回顾</h2>
+
+  <p>
+    回头看看你已经走过的路——从"什么是 React"到"完整生产级项目"：
+  </p>
+
+  <div class="review-grid">
+    <div class="review-card">
+      <div class="review-num">CHAPTER · 01</div>
+      <div class="review-name">React 是什么</div>
+      <div class="review-desc">声明式 vs 命令式、组件化、虚拟 DOM</div>
+    </div>
+    <div class="review-card">
+      <div class="review-num">CHAPTER · 02</div>
+      <div class="review-name">开发环境搭建</div>
+      <div class="review-desc">Vite 创建项目、Node.js、Cursor 配置</div>
+    </div>
+    <div class="review-card">
+      <div class="review-num">CHAPTER · 03</div>
+      <div class="review-name">JSX 语法</div>
+      <div class="review-desc">7 条铁律、条件渲染、列表 + key</div>
+    </div>
+    <div class="review-card">
+      <div class="review-num">CHAPTER · 04</div>
+      <div class="review-name">组件与 Props</div>
+      <div class="review-desc">函数组件、props 解构、children 模式</div>
+    </div>
+    <div class="review-card">
+      <div class="review-num">CHAPTER · 05</div>
+      <div class="review-name">State 与事件</div>
+      <div class="review-desc">useState、受控组件、不可变更新</div>
+    </div>
+    <div class="review-card">
+      <div class="review-num">CHAPTER · 06</div>
+      <div class="review-name">Hooks 详解</div>
+      <div class="review-desc">useEffect、useRef、useMemo、自定义 Hook</div>
+    </div>
+    <div class="review-card">
+      <div class="review-num">CHAPTER · 07</div>
+      <div class="review-name">组件通信与状态管理</div>
+      <div class="review-desc">Context、useReducer、Zustand</div>
+    </div>
+    <div class="review-card">
+      <div class="review-num">CHAPTER · 08</div>
+      <div class="review-name">React Router</div>
+      <div class="review-desc">SPA 路由、嵌套路由、路由守卫</div>
+    </div>
+    <div class="review-card">
+      <div class="review-num">CHAPTER · 09</div>
+      <div class="review-name">网络请求与 DRF 对接</div>
+      <div class="review-desc">Axios + 拦截器 + TanStack Query + JWT</div>
+    </div>
+    <div class="review-card">
+      <div class="review-num">CHAPTER · 10</div>
+      <div class="review-name">完整项目实战</div>
+      <div class="review-desc">Ant Design + ECharts + 部署上线</div>
+    </div>
+  </div>
+
+  <!-- ===================== 章节小结 ===================== -->
+  <div class="summary">
+    <h3>📝 收官章小结</h3>
+    <p>1. 一个完整的 React 项目 = <strong>UI 层（Antd）+ 数据层（TanStack Query + Axios）+ 状态层（Zustand）+ 路由层（React Router）</strong>。</p>
+    <p>2. <strong>项目骨架</strong>：清晰的分层目录（api / store / hooks / pages / components / utils），每个文件夹职责单一。</p>
+    <p>3. <strong>Ant Design</strong> 是企业级 UI 库的事实标准，Form / Table / Modal 等组件大幅提升开发效率。</p>
+    <p>4. <strong>ECharts</strong> + echarts-for-react 是数据可视化首选；<em>X 轴用 'category' 不留周末空隙</em>。</p>
+    <p>5. <strong>认证</strong>：Zustand 管理登录态 + Axios 拦截器自动加 token + JWT 自动刷新。</p>
+    <p>6. <strong>路由设计</strong>：公开路由（登录）+ 受保护路由（RequireAuth + MainLayout 嵌套）。</p>
+    <p>7. <strong>代码规范</strong>：ESLint + Prettier + 命名约定，让团队协作顺畅。</p>
+    <p>8. <strong>生产部署</strong>：<em>npm run build</em> → <em>rsync</em> 到服务器 → Nginx <em>try_files</em> + 反代 <em>/api</em>。</p>
+    <p>9. <strong>Vite 优化</strong>：<em>manualChunks</em> 分包让浏览器缓存更友好；<em>.npmrc</em> 配置防供应链攻击。</p>
+    <p>10. <strong>这套架构能撑起绝大多数中等规模的企业级前端项目</strong>——你已经掌握了完整的 React 生产开发能力。</p>
+  </div>
+
+  <!-- 完成徽章 -->
+  <div class="completion-badge">
+    <h3>🎓 全系列完成 · 恭喜！</h3>
+    <p>从零基础到掌握生产级 React 开发能力</p>
+    <p>带宽运营管理平台前端 · 已经搭建完成</p>
+    <div class="stamp">FINISHED · 完结撒花</div>
+  </div>
+
+  <!-- ===================== 底部导航（无 NEXT） ===================== -->
+  <div style="margin-top: 60px; padding-top: 30px; border-top: 1px solid var(--border); text-align: center; color: var(--text-dim); font-family: var(--mono); font-size: 13px;">
+    <div style="margin-bottom: 16px;">← 第 9 章 · 网络请求与 DRF 对接</div>
+    <div style="font-style: italic; color: var(--accent);">★ 本系列已全部完成 ★</div>
+  </div>
+
+</div>
+
+</body>
+</html>

@@ -1,0 +1,2057 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>第 9 章 · 网络请求与 DRF 对接</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Noto+Serif+SC:wght@400;600;900&family=Noto+Sans+SC:wght@300;400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0d1117;
+    --bg-soft: #161b22;
+    --bg-card: #1c2128;
+    --border: #30363d;
+    --text: #e6edf3;
+    --text-dim: #8b949e;
+    --accent: #61dafb;
+    --accent-2: #ffd166;
+    --accent-3: #ef476f;
+    --accent-4: #06d6a0;
+    --accent-5: #b08eff;
+    --code-bg: #0a0e14;
+    --serif: 'Noto Serif SC', serif;
+    --sans: 'Noto Sans SC', sans-serif;
+    --mono: 'JetBrains Mono', monospace;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    line-height: 1.8;
+    overflow-x: hidden;
+  }
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(97, 218, 251, 0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(97, 218, 251, 0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+  .container {
+    max-width: 980px;
+    margin: 0 auto;
+    padding: 60px 30px 100px;
+    position: relative;
+    z-index: 1;
+  }
+
+  .hero {
+    padding: 80px 0 60px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 60px;
+  }
+  .chapter-tag {
+    display: inline-block;
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--accent);
+    letter-spacing: 0.3em;
+    margin-bottom: 24px;
+    padding: 6px 14px;
+    border: 1px solid var(--accent);
+    border-radius: 2px;
+  }
+  .hero h1 {
+    font-family: var(--serif);
+    font-weight: 900;
+    font-size: clamp(36px, 6vw, 64px);
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+    margin-bottom: 20px;
+  }
+  .hero h1 .accent {
+    background: linear-gradient(135deg, var(--accent), var(--accent-4));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .hero .subtitle {
+    font-size: 18px;
+    color: var(--text-dim);
+    max-width: 720px;
+  }
+  .meta-bar {
+    display: flex;
+    gap: 30px;
+    margin-top: 40px;
+    flex-wrap: wrap;
+    font-family: var(--mono);
+    font-size: 13px;
+    color: var(--text-dim);
+  }
+  .meta-bar span strong { color: var(--accent-2); }
+
+  .badge-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin: 20px 0;
+  }
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 14px;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    font-family: var(--mono);
+    font-size: 13px;
+  }
+  .badge-key { color: var(--text-dim); }
+  .badge-val { color: var(--accent-4); font-weight: 700; }
+
+  h2 {
+    font-family: var(--serif);
+    font-size: 32px;
+    font-weight: 700;
+    margin: 70px 0 24px;
+    padding-bottom: 14px;
+    border-bottom: 2px solid var(--border);
+  }
+  h2::before {
+    content: '§';
+    color: var(--accent);
+    margin-right: 14px;
+    font-weight: 400;
+  }
+  h3 {
+    font-family: var(--serif);
+    font-size: 22px;
+    font-weight: 600;
+    margin: 36px 0 16px;
+    color: var(--accent-2);
+  }
+  h4 {
+    font-size: 17px;
+    font-weight: 600;
+    margin: 24px 0 12px;
+    color: var(--text);
+  }
+  p { margin-bottom: 16px; }
+  strong { color: var(--accent-2); font-weight: 600; }
+  em { color: var(--accent); font-style: normal; font-family: var(--mono); font-size: 0.95em; }
+  ul, ol { margin: 16px 0 16px 24px; }
+  li { margin-bottom: 8px; }
+
+  .term-card {
+    background: var(--bg-soft);
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--accent);
+    border-radius: 6px;
+    padding: 20px 24px;
+    margin: 24px 0;
+  }
+  .term-card .term-title {
+    font-family: var(--mono);
+    font-size: 14px;
+    color: var(--accent);
+    margin-bottom: 8px;
+    font-weight: 700;
+  }
+  .term-card .term-name {
+    font-family: var(--serif);
+    font-size: 20px;
+    font-weight: 700;
+    margin-bottom: 10px;
+  }
+  .term-card .term-name .en {
+    font-family: var(--mono);
+    font-size: 14px;
+    color: var(--text-dim);
+    margin-left: 10px;
+    font-weight: 400;
+  }
+
+  pre {
+    background: var(--code-bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 20px 24px;
+    overflow-x: auto;
+    margin: 20px 0;
+    font-family: var(--mono);
+    font-size: 14px;
+    line-height: 1.7;
+    position: relative;
+  }
+  pre::before {
+    content: attr(data-lang);
+    position: absolute;
+    top: 8px;
+    right: 14px;
+    font-size: 11px;
+    color: var(--text-dim);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+  pre[data-file]::after {
+    content: attr(data-file);
+    position: absolute;
+    top: 8px;
+    left: 14px;
+    font-size: 11px;
+    color: var(--accent-4);
+    letter-spacing: 0.05em;
+    font-family: var(--mono);
+  }
+  pre[data-file] { padding-top: 32px; }
+  code {
+    font-family: var(--mono);
+    font-size: 0.92em;
+    color: var(--accent);
+    background: rgba(97, 218, 251, 0.1);
+    padding: 2px 6px;
+    border-radius: 3px;
+  }
+  pre code {
+    background: none;
+    padding: 0;
+    color: var(--text);
+    font-size: 14px;
+  }
+
+  .tk-comment { color: #6a737d; font-style: italic; }
+  .tk-keyword { color: #ff7b72; }
+  .tk-string  { color: #a5d6ff; }
+  .tk-func    { color: #d2a8ff; }
+  .tk-tag     { color: #7ee787; }
+  .tk-attr    { color: #79c0ff; }
+  .tk-punct   { color: #c9d1d9; }
+  .tk-num     { color: #79c0ff; }
+
+  .compare {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin: 24px 0;
+  }
+  .compare > div {
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    overflow: hidden;
+  }
+  .compare .bad { border-color: var(--accent-3); }
+  .compare .good { border-color: var(--accent-4); }
+  .compare .label {
+    padding: 10px 16px;
+    font-family: var(--mono);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+  }
+  .compare .bad .label {
+    background: rgba(239,71,111,0.15);
+    color: var(--accent-3);
+  }
+  .compare .good .label {
+    background: rgba(6,214,160,0.15);
+    color: var(--accent-4);
+  }
+  .compare pre {
+    margin: 0;
+    border: none;
+    border-radius: 0;
+    background: var(--code-bg);
+  }
+  .compare pre::before, .compare pre::after { display: none; }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 24px 0;
+    background: var(--bg-soft);
+    border-radius: 8px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+  }
+  th, td {
+    padding: 14px 20px;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+    font-size: 14px;
+  }
+  th {
+    background: var(--bg-card);
+    color: var(--accent-2);
+    font-family: var(--mono);
+    font-size: 13px;
+    letter-spacing: 0.05em;
+  }
+  tr:last-child td { border-bottom: none; }
+  td:first-child {
+    color: var(--accent);
+    font-family: var(--mono);
+    font-size: 13px;
+  }
+
+  .callout {
+    padding: 18px 24px;
+    border-radius: 8px;
+    margin: 24px 0;
+    display: flex;
+    gap: 16px;
+    align-items: flex-start;
+  }
+  .callout-icon { font-size: 24px; flex-shrink: 0; line-height: 1; }
+  .callout-body { flex: 1; }
+  .callout-title { font-weight: 700; margin-bottom: 6px; }
+  .callout.info {
+    background: rgba(97, 218, 251, 0.08);
+    border-left: 4px solid var(--accent);
+  }
+  .callout.info .callout-title { color: var(--accent); }
+  .callout.warn {
+    background: rgba(239, 71, 111, 0.08);
+    border-left: 4px solid var(--accent-3);
+  }
+  .callout.warn .callout-title { color: var(--accent-3); }
+  .callout.tip {
+    background: rgba(6, 214, 160, 0.08);
+    border-left: 4px solid var(--accent-4);
+  }
+  .callout.tip .callout-title { color: var(--accent-4); }
+  .callout.proj {
+    background: rgba(176, 142, 255, 0.08);
+    border-left: 4px solid var(--accent-5);
+  }
+  .callout.proj .callout-title { color: var(--accent-5); }
+  .callout.security {
+    background: rgba(239, 71, 111, 0.12);
+    border: 1px solid var(--accent-3);
+    border-left: 4px solid var(--accent-3);
+  }
+  .callout.security .callout-title { color: var(--accent-3); font-size: 16px; }
+
+  .figure {
+    background: var(--bg-soft);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 30px 20px 20px;
+    margin: 30px 0;
+    text-align: center;
+  }
+  .figure svg { max-width: 100%; height: auto; }
+  .figure-caption {
+    margin-top: 16px;
+    font-size: 13px;
+    color: var(--text-dim);
+    font-style: italic;
+  }
+  .figure-caption strong { color: var(--accent); font-style: normal; }
+
+  /* 终端 */
+  .terminal {
+    background: #010409;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    margin: 20px 0;
+    overflow: hidden;
+  }
+  .terminal-header {
+    background: #161b22;
+    padding: 10px 16px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    border-bottom: 1px solid var(--border);
+  }
+  .terminal-dot {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+  }
+  .terminal-dot.r { background: #ff5f57; }
+  .terminal-dot.y { background: #febc2e; }
+  .terminal-dot.g { background: #28c840; }
+  .terminal-title {
+    margin-left: 12px;
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--text-dim);
+  }
+  .terminal-body {
+    padding: 18px 22px;
+    font-family: var(--mono);
+    font-size: 13px;
+    line-height: 1.8;
+    color: var(--text);
+    overflow-x: auto;
+  }
+  .terminal-body .prompt { color: var(--accent-4); }
+  .terminal-body .cmd { color: var(--accent); }
+  .terminal-body .out { color: var(--text-dim); }
+  .terminal-body .ok { color: var(--accent-4); }
+  .terminal-body .warn { color: var(--accent-2); }
+  .terminal-body .err { color: var(--accent-3); }
+  .terminal-body .comment { color: #6a737d; font-style: italic; }
+
+  /* TOC */
+  .toc {
+    background: var(--bg-soft);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 20px 28px;
+    margin: 30px 0;
+  }
+  .toc h4 {
+    font-family: var(--mono);
+    color: var(--accent);
+    font-size: 12px;
+    letter-spacing: 0.2em;
+    margin-bottom: 12px;
+  }
+  .toc ol {
+    margin: 0 0 0 20px;
+    column-count: 2;
+    column-gap: 30px;
+  }
+  .toc ol li {
+    color: var(--text-dim);
+    font-size: 14px;
+    margin-bottom: 6px;
+    break-inside: avoid;
+  }
+
+  /* HTTP 请求/响应卡片 */
+  .http-block {
+    background: var(--code-bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    margin: 16px 0;
+    overflow: hidden;
+  }
+  .http-block-header {
+    padding: 8px 16px;
+    font-family: var(--mono);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+  }
+  .http-block.req .http-block-header {
+    background: rgba(97, 218, 251, 0.12);
+    color: var(--accent);
+  }
+  .http-block.res .http-block-header {
+    background: rgba(6, 214, 160, 0.12);
+    color: var(--accent-4);
+  }
+  .http-block.err .http-block-header {
+    background: rgba(239, 71, 111, 0.12);
+    color: var(--accent-3);
+  }
+  .http-block-body {
+    padding: 14px 18px;
+    font-family: var(--mono);
+    font-size: 13px;
+    line-height: 1.7;
+    color: var(--text);
+    overflow-x: auto;
+  }
+
+  /* 拦截器流程 */
+  .interceptor-flow {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 12px;
+    margin: 30px 0;
+  }
+  .interceptor-step {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 18px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+  .interceptor-step-num {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: var(--accent);
+    color: var(--bg);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--mono);
+    font-weight: 700;
+    flex-shrink: 0;
+  }
+  .interceptor-step.req .interceptor-step-num { background: var(--accent); }
+  .interceptor-step.res .interceptor-step-num { background: var(--accent-4); }
+  .interceptor-step.err .interceptor-step-num { background: var(--accent-3); }
+  .interceptor-step-content { flex: 1; }
+  .interceptor-step-title {
+    font-weight: 600;
+    font-size: 14px;
+    color: var(--text);
+  }
+  .interceptor-step-desc {
+    font-size: 13px;
+    color: var(--text-dim);
+    margin-top: 4px;
+  }
+
+  .summary {
+    background: linear-gradient(135deg, rgba(97, 218, 251, 0.08), rgba(6, 214, 160, 0.08));
+    border: 1px solid var(--accent);
+    border-radius: 12px;
+    padding: 30px 32px;
+    margin: 50px 0 30px;
+  }
+  .summary h3 {
+    color: var(--accent);
+    margin-top: 0;
+    font-family: var(--serif);
+  }
+
+  .footer-nav {
+    margin-top: 60px;
+    padding-top: 30px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    color: var(--text-dim);
+    font-family: var(--mono);
+    font-size: 13px;
+  }
+
+  ::-webkit-scrollbar { width: 10px; height: 10px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 5px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--accent); }
+
+  @media (max-width: 720px) {
+    .container { padding: 40px 18px 80px; }
+    .compare { grid-template-columns: 1fr; }
+    .toc ol { column-count: 1; }
+    .meta-bar { gap: 16px; font-size: 12px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+
+  <!-- ===================== HERO ===================== -->
+  <section class="hero">
+    <span class="chapter-tag">CHAPTER · 09</span>
+    <h1>网络请求 <span class="accent">与 DRF 对接</span></h1>
+    <p class="subtitle">
+      前后端如何高效协作？本章带你掌握 Axios + 拦截器 + TanStack Query 三件套，搭建生产级别的数据获取层，对接你的 Django DRF 后端。
+    </p>
+    <div class="meta-bar">
+      <span>📖 阅读时长：<strong>约 60 分钟</strong></span>
+      <span>🎯 难度：<strong>⭐⭐⭐⭐</strong></span>
+      <span>🏗 实战：<strong>JWT 认证 + 完整 CRUD</strong></span>
+    </div>
+    <div class="badge-row">
+      <span class="badge"><span class="badge-key">Axios</span><span class="badge-val">v1.16.0</span></span>
+      <span class="badge"><span class="badge-key">TanStack Query</span><span class="badge-val">v5.100.8</span></span>
+      <span class="badge"><span class="badge-key">DRF</span><span class="badge-val">您的后端</span></span>
+    </div>
+  </section>
+
+  <div class="toc">
+    <h4>📋 本章导航</h4>
+    <ol>
+      <li>Fetch vs Axios：选哪个？</li>
+      <li>Axios 安装与安全警示</li>
+      <li>Axios 基础用法</li>
+      <li>创建 Axios 实例（最佳实践）</li>
+      <li>请求拦截器：自动加 Token</li>
+      <li>响应拦截器:统一处理错误</li>
+      <li>对接 DRF 的关键细节</li>
+      <li>TanStack Query 简介</li>
+      <li>useQuery：声明式数据获取</li>
+      <li>useMutation：数据变更</li>
+      <li>实战：完整电路 CRUD + JWT 认证</li>
+    </ol>
+  </div>
+
+  <!-- ===================== 1. Fetch vs Axios ===================== -->
+  <h2>1. Fetch vs Axios：选哪个？</h2>
+
+  <p>
+    前面几章我们一直用浏览器原生的 <em>fetch</em>。它够用，但在真实项目里，<strong>所有人都用 Axios</strong>。来看看为什么。
+  </p>
+
+  <h3>1.1 同样的需求，两种写法</h3>
+
+  <p>
+    场景：从后端拉取电路列表，处理 4xx/5xx 错误，超时控制。
+  </p>
+
+  <div class="compare">
+    <div class="bad">
+      <div class="label">⚠️ Fetch 原生写法（啰嗦）</div>
+<pre><code><span class="tk-comment">// 超时要自己实现</span>
+<span class="tk-keyword">const</span> ctrl = <span class="tk-keyword">new</span> <span class="tk-func">AbortController</span>();
+<span class="tk-func">setTimeout</span>(() =&gt; ctrl.<span class="tk-func">abort</span>(), <span class="tk-num">5000</span>);
+
+<span class="tk-keyword">try</span> {
+  <span class="tk-keyword">const</span> res = <span class="tk-keyword">await</span> <span class="tk-func">fetch</span>(
+    <span class="tk-string">'/api/circuits/'</span>,
+    {
+      headers: {
+        <span class="tk-string">'Content-Type'</span>: <span class="tk-string">'application/json'</span>,
+      },
+      signal: ctrl.signal,
+    }
+  );
+
+  <span class="tk-comment">// fetch 不会因 4xx/5xx 抛错</span>
+  <span class="tk-keyword">if</span> (!res.ok) {
+    <span class="tk-keyword">throw new</span> <span class="tk-func">Error</span>(<span class="tk-string">`HTTP </span>${res.status}<span class="tk-string">`</span>);
+  }
+
+  <span class="tk-comment">// 必须手动调用 .json()</span>
+  <span class="tk-keyword">const</span> data = <span class="tk-keyword">await</span> res.<span class="tk-func">json</span>();
+  <span class="tk-func">console.log</span>(data);
+} <span class="tk-keyword">catch</span> (err) {
+  <span class="tk-func">console.error</span>(err);
+}</code></pre>
+    </div>
+    <div class="good">
+      <div class="label">✅ Axios 写法（清爽）</div>
+<pre><code><span class="tk-keyword">try</span> {
+  <span class="tk-keyword">const</span> res = <span class="tk-keyword">await</span> axios.<span class="tk-func">get</span>(
+    <span class="tk-string">'/api/circuits/'</span>,
+    { timeout: <span class="tk-num">5000</span> }
+  );
+
+  <span class="tk-comment">// 自动 JSON 解析</span>
+  <span class="tk-comment">// 4xx/5xx 自动抛错</span>
+  <span class="tk-func">console.log</span>(res.data);
+} <span class="tk-keyword">catch</span> (err) {
+  <span class="tk-func">console.error</span>(err);
+}
+
+
+<span class="tk-comment">// Axios 还提供：</span>
+<span class="tk-comment">// • 拦截器</span>
+<span class="tk-comment">// • 取消请求</span>
+<span class="tk-comment">// • 进度回调（上传/下载）</span>
+<span class="tk-comment">// • 自动转换 Content-Type</span>
+<span class="tk-comment">// • 浏览器/Node 通用</span></code></pre>
+    </div>
+  </div>
+
+  <h3>1.2 关键差异对比</h3>
+
+  <table>
+    <thead>
+      <tr>
+        <th>特性</th>
+        <th>Fetch（原生）</th>
+        <th>Axios</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>JSON 解析</td>
+        <td>手动 <em>res.json()</em></td>
+        <td>自动 ✅</td>
+      </tr>
+      <tr>
+        <td>4xx/5xx 错误</td>
+        <td>不抛错（要手动判断）</td>
+        <td>自动抛错 ✅</td>
+      </tr>
+      <tr>
+        <td>超时控制</td>
+        <td>需 AbortController</td>
+        <td><em>{ timeout: 5000 }</em> ✅</td>
+      </tr>
+      <tr>
+        <td>请求/响应拦截</td>
+        <td>❌ 不支持</td>
+        <td>原生支持 ✅</td>
+      </tr>
+      <tr>
+        <td>取消请求</td>
+        <td>AbortController</td>
+        <td>AbortController（兼容）</td>
+      </tr>
+      <tr>
+        <td>上传进度</td>
+        <td>❌ 不支持</td>
+        <td>onUploadProgress ✅</td>
+      </tr>
+      <tr>
+        <td>体积</td>
+        <td>0 KB（内置）</td>
+        <td>~13 KB</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="callout tip">
+    <div class="callout-icon">🎯</div>
+    <div class="callout-body">
+      <div class="callout-title">本章选择</div>
+      <strong>用 Axios + TanStack Query</strong> 的组合：<br>
+      • Axios 负责"<strong>怎么发请求</strong>"——封装、拦截器、错误处理<br>
+      • TanStack Query 负责"<strong>怎么管数据</strong>"——缓存、重试、自动刷新<br><br>
+      这是 2026 年 React 生产项目的事实标准组合。
+    </div>
+  </div>
+
+  <!-- ===================== 2. Axios 安装与安全警示 ===================== -->
+  <h2>2. Axios 安装与安全警示</h2>
+
+  <h3>2.1 安装</h3>
+
+  <div class="terminal">
+    <div class="terminal-header">
+      <span class="terminal-dot r"></span>
+      <span class="terminal-dot y"></span>
+      <span class="terminal-dot g"></span>
+      <span class="terminal-title">terminal</span>
+    </div>
+    <div class="terminal-body">
+<span class="comment"># 安装最新版（截至 2026 年 5 月：v1.16.0）</span><br>
+<span class="prompt">$</span> <span class="cmd">npm install axios</span><br>
+<br>
+<span class="out">added 1 package in 2s</span>
+    </div>
+  </div>
+
+  <h3>2.2 ⚠️ 重要安全警示</h3>
+
+  <div class="callout security">
+    <div class="callout-icon">🚨</div>
+    <div class="callout-body">
+      <div class="callout-title">2026 年 3 月供应链攻击事件</div>
+      <p style="margin: 8px 0;">2026 年 3 月 31 日，axios 的 <em>v1.14.1</em> 和 <em>v0.30.4</em> 两个版本被攻击者注入恶意代码（伪造的 <em>plain-crypto-js</em> 依赖），用于下载远程木马。</p>
+      <p style="margin: 8px 0;"><strong>受影响的版本：</strong> axios@1.14.1 和 axios@0.30.4</p>
+      <p style="margin: 8px 0;"><strong>安全版本：</strong> 升级到 axios@1.15.0 或更新（推荐 v1.16.0）</p>
+      <p style="margin: 8px 0;"><strong>如果已安装受影响版本：</strong></p>
+      <ul style="margin: 8px 0 8px 20px;">
+        <li>立即升级 axios 到最新版</li>
+        <li>删除 <em>node_modules/plain-crypto-js</em> 目录</li>
+        <li>检查并轮换所有可能泄露的凭证（API token、SSH key 等）</li>
+      </ul>
+    </div>
+  </div>
+
+  <h3>2.3 防御性配置（强烈推荐）</h3>
+
+  <p>
+    在项目根目录创建 <em>.npmrc</em> 文件，加上两行重要配置，防止<strong>未来的</strong>类似攻击：
+  </p>
+
+<pre data-lang="ini" data-file=".npmrc"><code><span class="tk-comment"># 禁止包安装时执行 install 脚本（防止恶意代码注入）</span>
+ignore-scripts=true
+
+<span class="tk-comment"># 只安装发布超过 7 天的包（让恶意包有被发现的时间）</span>
+min-release-age=7
+</code></pre>
+
+  <div class="callout info">
+    <div class="callout-icon">🛡</div>
+    <div class="callout-body">
+      <div class="callout-title">为什么这两个配置重要？</div>
+      ① <strong>ignore-scripts=true</strong>：恶意包通常通过 <em>postinstall</em> 钩子运行恶意代码。禁用后，即使下载到恶意包也不会自动执行。<br>
+      ② <strong>min-release-age=7</strong>：让你的项目自动避开"刚发布几小时就被发现是恶意"的版本，给社区 7 天发现问题的时间。<br><br>
+      这两个配置不会影响你的开发体验，但能挡住绝大多数供应链攻击。
+    </div>
+  </div>
+
+  <h3>2.4 验证安装</h3>
+
+  <div class="terminal">
+    <div class="terminal-header">
+      <span class="terminal-dot r"></span>
+      <span class="terminal-dot y"></span>
+      <span class="terminal-dot g"></span>
+      <span class="terminal-title">terminal · 验证安装</span>
+    </div>
+    <div class="terminal-body">
+<span class="prompt">$</span> <span class="cmd">npm list axios</span><br>
+<span class="out">my-app@0.0.0</span><br>
+<span class="out">└── <span class="ok">axios@1.16.0</span></span><br>
+<br>
+<span class="comment"># 检查安全性：执行安全审计</span><br>
+<span class="prompt">$</span> <span class="cmd">npm audit</span><br>
+<span class="ok">found 0 vulnerabilities</span>
+    </div>
+  </div>
+
+  <!-- ===================== 3. Axios 基础 ===================== -->
+  <h2>3. Axios 基础用法</h2>
+
+  <h3>3.1 五种请求方法</h3>
+
+<pre data-lang="JavaScript"><code><span class="tk-keyword">import</span> axios <span class="tk-keyword">from</span> <span class="tk-string">'axios'</span>;
+
+<span class="tk-comment">// GET：拉取数据</span>
+<span class="tk-keyword">const</span> res = <span class="tk-keyword">await</span> axios.<span class="tk-func">get</span>(<span class="tk-string">'/api/circuits/'</span>);
+<span class="tk-func">console.log</span>(res.data);  <span class="tk-comment">// 后端返回的数据</span>
+
+<span class="tk-comment">// GET 带查询参数（自动拼到 URL 上）</span>
+<span class="tk-keyword">const</span> res2 = <span class="tk-keyword">await</span> axios.<span class="tk-func">get</span>(<span class="tk-string">'/api/circuits/'</span>, {
+  params: { type: <span class="tk-string">'MSTP'</span>, page: <span class="tk-num">1</span> },
+});
+<span class="tk-comment">// 实际请求：GET /api/circuits/?type=MSTP&page=1</span>
+
+<span class="tk-comment">// POST：创建</span>
+<span class="tk-keyword">const</span> res3 = <span class="tk-keyword">await</span> axios.<span class="tk-func">post</span>(<span class="tk-string">'/api/circuits/'</span>, {
+  name: <span class="tk-string">'BJ-NEW-001'</span>,
+  bandwidth: <span class="tk-num">1000</span>,
+  type: <span class="tk-string">'MSTP'</span>,
+});
+
+<span class="tk-comment">// PUT：完整更新（替换整个对象）</span>
+<span class="tk-keyword">await</span> axios.<span class="tk-func">put</span>(<span class="tk-string">'/api/circuits/1/'</span>, {
+  name: <span class="tk-string">'BJ-SH-001'</span>,
+  bandwidth: <span class="tk-num">2000</span>,
+  type: <span class="tk-string">'MSTP'</span>,
+  used: <span class="tk-num">800</span>,
+});
+
+<span class="tk-comment">// PATCH：部分更新（只改某些字段）</span>
+<span class="tk-keyword">await</span> axios.<span class="tk-func">patch</span>(<span class="tk-string">'/api/circuits/1/'</span>, {
+  bandwidth: <span class="tk-num">2000</span>,  <span class="tk-comment">// 只改这一个字段</span>
+});
+
+<span class="tk-comment">// DELETE：删除</span>
+<span class="tk-keyword">await</span> axios.<span class="tk-func">delete</span>(<span class="tk-string">'/api/circuits/1/'</span>);
+</code></pre>
+
+  <h3>3.2 响应对象的结构</h3>
+
+<pre data-lang="JavaScript"><code><span class="tk-keyword">const</span> res = <span class="tk-keyword">await</span> axios.<span class="tk-func">get</span>(<span class="tk-string">'/api/circuits/'</span>);
+
+<span class="tk-func">console.log</span>(res.data);        <span class="tk-comment">// 响应体（最常用）</span>
+<span class="tk-func">console.log</span>(res.status);      <span class="tk-comment">// HTTP 状态码 200</span>
+<span class="tk-func">console.log</span>(res.statusText);  <span class="tk-comment">// 'OK'</span>
+<span class="tk-func">console.log</span>(res.headers);     <span class="tk-comment">// 响应头</span>
+<span class="tk-func">console.log</span>(res.config);      <span class="tk-comment">// 请求配置</span>
+</code></pre>
+
+  <h3>3.3 错误处理</h3>
+
+<pre data-lang="JavaScript"><code><span class="tk-keyword">try</span> {
+  <span class="tk-keyword">const</span> res = <span class="tk-keyword">await</span> axios.<span class="tk-func">get</span>(<span class="tk-string">'/api/circuits/999/'</span>);
+} <span class="tk-keyword">catch</span> (err) {
+  <span class="tk-keyword">if</span> (err.response) {
+    <span class="tk-comment">// 服务器返回了错误响应（4xx, 5xx）</span>
+    <span class="tk-func">console.log</span>(err.response.status);   <span class="tk-comment">// 404</span>
+    <span class="tk-func">console.log</span>(err.response.data);     <span class="tk-comment">// 错误详情</span>
+  } <span class="tk-keyword">else if</span> (err.request) {
+    <span class="tk-comment">// 请求发出但没收到响应（网络断了）</span>
+    <span class="tk-func">console.log</span>(<span class="tk-string">'网络错误'</span>);
+  } <span class="tk-keyword">else</span> {
+    <span class="tk-comment">// 配置错误等</span>
+    <span class="tk-func">console.log</span>(<span class="tk-string">'请求配置错误:'</span>, err.message);
+  }
+}
+</code></pre>
+
+  <!-- ===================== 4. Axios 实例 ===================== -->
+  <h2>4. 创建 Axios 实例（最佳实践）</h2>
+
+  <p>
+    每次都写完整 URL、每次都设置超时、每次都加 Authorization 头——<strong>太啰嗦了</strong>。专业项目都会创建一个<strong>Axios 实例</strong>，预设公共配置。
+  </p>
+
+  <h3>4.1 创建 API 客户端</h3>
+
+<pre data-lang="JavaScript" data-file="src/api/client.js"><code><span class="tk-keyword">import</span> axios <span class="tk-keyword">from</span> <span class="tk-string">'axios'</span>;
+
+<span class="tk-comment">// 创建一个预配置的 axios 实例</span>
+<span class="tk-keyword">const</span> apiClient = axios.<span class="tk-func">create</span>({
+  <span class="tk-comment">// API 基础路径（与第 6 章 Vite proxy 配合）</span>
+  baseURL: <span class="tk-string">'/api'</span>,
+
+  <span class="tk-comment">// 默认超时 10 秒</span>
+  timeout: <span class="tk-num">10000</span>,
+
+  <span class="tk-comment">// 默认请求头</span>
+  headers: {
+    <span class="tk-string">'Content-Type'</span>: <span class="tk-string">'application/json'</span>,
+    <span class="tk-string">'Accept'</span>: <span class="tk-string">'application/json'</span>,
+  },
+
+  <span class="tk-comment">// 自动发送 cookie（如果用 Django session 认证需要）</span>
+  withCredentials: <span class="tk-keyword">false</span>,
+});
+
+<span class="tk-keyword">export default</span> apiClient;
+</code></pre>
+
+  <h3>4.2 使用实例</h3>
+
+<pre data-lang="JavaScript"><code><span class="tk-keyword">import</span> apiClient <span class="tk-keyword">from</span> <span class="tk-string">'./api/client'</span>;
+
+<span class="tk-comment">// 现在调用变得超简洁</span>
+<span class="tk-keyword">const</span> { data } = <span class="tk-keyword">await</span> apiClient.<span class="tk-func">get</span>(<span class="tk-string">'/circuits/'</span>);
+<span class="tk-comment">// 实际请求 /api/circuits/，自带 10s 超时和 JSON header</span>
+
+<span class="tk-keyword">await</span> apiClient.<span class="tk-func">post</span>(<span class="tk-string">'/circuits/'</span>, { name: <span class="tk-string">'NEW-001'</span> });
+<span class="tk-keyword">await</span> apiClient.<span class="tk-func">delete</span>(<span class="tk-string">'/circuits/1/'</span>);
+</code></pre>
+
+  <h3>4.3 按业务模块封装 API</h3>
+
+  <p>
+    生产项目会按"<strong>资源</strong>"组织 API 函数——电路相关的放一起，站点相关的放一起：
+  </p>
+
+<pre data-lang="JavaScript" data-file="src/api/circuits.js"><code><span class="tk-keyword">import</span> apiClient <span class="tk-keyword">from</span> <span class="tk-string">'./client'</span>;
+
+<span class="tk-comment">// 所有电路相关的 API 函数集中管理</span>
+<span class="tk-keyword">export const</span> circuitsApi = {
+  <span class="tk-comment">// 列表（支持过滤参数）</span>
+  <span class="tk-func">list</span>: (params) =&gt;
+    apiClient.<span class="tk-func">get</span>(<span class="tk-string">'/circuits/'</span>, { params }).<span class="tk-func">then</span>(r =&gt; r.data),
+
+  <span class="tk-comment">// 详情</span>
+  <span class="tk-func">get</span>: (id) =&gt;
+    apiClient.<span class="tk-func">get</span>(<span class="tk-string">`/circuits/</span>${id}<span class="tk-string">/`</span>).<span class="tk-func">then</span>(r =&gt; r.data),
+
+  <span class="tk-comment">// 创建</span>
+  <span class="tk-func">create</span>: (data) =&gt;
+    apiClient.<span class="tk-func">post</span>(<span class="tk-string">'/circuits/'</span>, data).<span class="tk-func">then</span>(r =&gt; r.data),
+
+  <span class="tk-comment">// 部分更新</span>
+  <span class="tk-func">update</span>: (id, data) =&gt;
+    apiClient.<span class="tk-func">patch</span>(<span class="tk-string">`/circuits/</span>${id}<span class="tk-string">/`</span>, data).<span class="tk-func">then</span>(r =&gt; r.data),
+
+  <span class="tk-comment">// 删除</span>
+  <span class="tk-func">remove</span>: (id) =&gt;
+    apiClient.<span class="tk-func">delete</span>(<span class="tk-string">`/circuits/</span>${id}<span class="tk-string">/`</span>),
+};
+</code></pre>
+
+  <p>
+    组件中使用时极其简洁：
+  </p>
+
+<pre data-lang="JSX"><code><span class="tk-keyword">import</span> { circuitsApi } <span class="tk-keyword">from</span> <span class="tk-string">'../api/circuits'</span>;
+
+<span class="tk-comment">// 一行调用</span>
+<span class="tk-keyword">const</span> circuits = <span class="tk-keyword">await</span> circuitsApi.<span class="tk-func">list</span>({ type: <span class="tk-string">'MSTP'</span> });
+<span class="tk-keyword">const</span> circuit = <span class="tk-keyword">await</span> circuitsApi.<span class="tk-func">get</span>(<span class="tk-num">1</span>);
+<span class="tk-keyword">await</span> circuitsApi.<span class="tk-func">remove</span>(<span class="tk-num">1</span>);
+</code></pre>
+
+  <!-- ===================== 5. 请求拦截器 ===================== -->
+  <h2>5. 请求拦截器：自动加 Token</h2>
+
+  <p>
+    用户登录后会拿到一个 <strong>JWT Token</strong>，所有需要认证的请求都要在 header 里带上。难道每个请求都手动加？太蠢了。
+  </p>
+
+  <div class="term-card">
+    <div class="term-title">📘 专业术语</div>
+    <div class="term-name">拦截器<span class="en">Interceptor</span></div>
+    <p>
+      Axios 拦截器是<strong>请求发出前</strong>和<strong>响应到达后</strong>的"<strong>中间件</strong>"。它能自动修改请求/响应，所有走这个 axios 实例的请求都会经过拦截器。<br><br>
+      <strong>类比 Django</strong>：很像 Django 的中间件（Middleware）——所有请求都会经过它，可以在统一位置加认证、日志、错误处理。
+    </p>
+  </div>
+
+  <h3>5.1 拦截器的执行流程</h3>
+
+  <div class="figure">
+    <svg viewBox="0 0 800 320" xmlns="http://www.w3.org/2000/svg">
+      <text x="400" y="28" text-anchor="middle" fill="#e6edf3" font-family="Noto Serif SC" font-size="17" font-weight="700">Axios 请求/响应流程</text>
+
+      <!-- 组件 -->
+      <rect x="40" y="60" width="140" height="40" rx="6" fill="#1c2128" stroke="#61dafb" stroke-width="2"/>
+      <text x="110" y="85" text-anchor="middle" fill="#61dafb" font-family="JetBrains Mono" font-size="12" font-weight="700">组件代码</text>
+
+      <path d="M 180 80 L 240 80" stroke="#61dafb" stroke-width="2" marker-end="url(#a9b)"/>
+
+      <!-- 请求拦截器 -->
+      <rect x="240" y="60" width="200" height="40" rx="6" fill="#1c2128" stroke="#ffd166" stroke-width="2"/>
+      <text x="340" y="85" text-anchor="middle" fill="#ffd166" font-family="JetBrains Mono" font-size="12" font-weight="700">① 请求拦截器</text>
+
+      <path d="M 440 80 L 500 80" stroke="#ffd166" stroke-width="2" marker-end="url(#a9y)"/>
+
+      <!-- 服务器 -->
+      <rect x="500" y="60" width="200" height="40" rx="6" fill="#1c2128" stroke="#06d6a0" stroke-width="2"/>
+      <text x="600" y="85" text-anchor="middle" fill="#06d6a0" font-family="JetBrains Mono" font-size="12" font-weight="700">Django 后端</text>
+
+      <text x="340" y="125" text-anchor="middle" fill="#8b949e" font-family="Noto Sans SC" font-size="11" font-style="italic">在请求发出前自动添加 Authorization header</text>
+
+      <!-- 服务器返回 -->
+      <path d="M 600 100 L 600 165" stroke="#06d6a0" stroke-width="2" marker-end="url(#a9g)"/>
+
+      <rect x="500" y="170" width="200" height="40" rx="6" fill="#1c2128" stroke="#06d6a0" stroke-width="2"/>
+      <text x="600" y="195" text-anchor="middle" fill="#06d6a0" font-family="JetBrains Mono" font-size="12" font-weight="700">服务器返回响应</text>
+
+      <path d="M 500 190 L 440 190" stroke="#b08eff" stroke-width="2" marker-end="url(#a9p)"/>
+
+      <!-- 响应拦截器 -->
+      <rect x="240" y="170" width="200" height="40" rx="6" fill="#1c2128" stroke="#b08eff" stroke-width="2"/>
+      <text x="340" y="195" text-anchor="middle" fill="#b08eff" font-family="JetBrains Mono" font-size="12" font-weight="700">② 响应拦截器</text>
+
+      <path d="M 240 190 L 180 190" stroke="#b08eff" stroke-width="2" marker-end="url(#a9p)"/>
+
+      <!-- 回到组件 -->
+      <rect x="40" y="170" width="140" height="40" rx="6" fill="#1c2128" stroke="#61dafb" stroke-width="2"/>
+      <text x="110" y="195" text-anchor="middle" fill="#61dafb" font-family="JetBrains Mono" font-size="12" font-weight="700">组件接收数据</text>
+
+      <text x="340" y="235" text-anchor="middle" fill="#8b949e" font-family="Noto Sans SC" font-size="11" font-style="italic">统一处理 401 跳转登录、500 错误提示等</text>
+
+      <!-- 401 分支 -->
+      <text x="340" y="280" text-anchor="middle" fill="#ef476f" font-family="JetBrains Mono" font-size="11">401 Unauthorized → 自动跳转 /login</text>
+
+      <defs>
+        <marker id="a9b" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+          <polygon points="0 0, 10 3, 0 6" fill="#61dafb"/>
+        </marker>
+        <marker id="a9y" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+          <polygon points="0 0, 10 3, 0 6" fill="#ffd166"/>
+        </marker>
+        <marker id="a9g" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+          <polygon points="0 0, 10 3, 0 6" fill="#06d6a0"/>
+        </marker>
+        <marker id="a9p" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+          <polygon points="0 0, 10 3, 0 6" fill="#b08eff"/>
+        </marker>
+      </defs>
+    </svg>
+    <div class="figure-caption">图 9-1 · <strong>拦截器的位置</strong>：每个请求/响应都经过拦截器统一处理</div>
+  </div>
+
+  <h3>5.2 添加请求拦截器：自动加 Token</h3>
+
+<pre data-lang="JavaScript" data-file="src/api/client.js"><code><span class="tk-keyword">import</span> axios <span class="tk-keyword">from</span> <span class="tk-string">'axios'</span>;
+
+<span class="tk-keyword">const</span> apiClient = axios.<span class="tk-func">create</span>({
+  baseURL: <span class="tk-string">'/api'</span>,
+  timeout: <span class="tk-num">10000</span>,
+});
+
+<span class="tk-comment">// === 请求拦截器：每个请求发出前都会经过这里 ===</span>
+apiClient.interceptors.request.<span class="tk-func">use</span>(
+  (config) =&gt; {
+    <span class="tk-comment">// 从 localStorage 读取 token</span>
+    <span class="tk-keyword">const</span> token = localStorage.<span class="tk-func">getItem</span>(<span class="tk-string">'access_token'</span>);
+
+    <span class="tk-comment">// 如果有 token，添加到请求头</span>
+    <span class="tk-keyword">if</span> (token) {
+      config.headers.Authorization = <span class="tk-string">`Bearer </span>${token}<span class="tk-string">`</span>;
+    }
+
+    <span class="tk-comment">// 必须返回 config，否则请求不会发出</span>
+    <span class="tk-keyword">return</span> config;
+  },
+  (error) =&gt; {
+    <span class="tk-comment">// 请求配置错误</span>
+    <span class="tk-keyword">return</span> Promise.<span class="tk-func">reject</span>(error);
+  }
+);
+
+<span class="tk-keyword">export default</span> apiClient;
+</code></pre>
+
+  <p>
+    现在<strong>所有请求都会自动带上 token</strong>，组件代码完全不用关心：
+  </p>
+
+<pre data-lang="JavaScript"><code><span class="tk-comment">// 你只写：</span>
+<span class="tk-keyword">await</span> apiClient.<span class="tk-func">get</span>(<span class="tk-string">'/circuits/'</span>);
+
+<span class="tk-comment">// 拦截器自动变成：</span>
+<span class="tk-comment">// GET /api/circuits/</span>
+<span class="tk-comment">// Authorization: Bearer eyJhbGciOiJIUzI1NiIs...</span>
+</code></pre>
+
+  <!-- ===================== 6. 响应拦截器 ===================== -->
+  <h2>6. 响应拦截器：统一处理错误</h2>
+
+  <h3>6.1 常见错误类型</h3>
+
+  <table>
+    <thead>
+      <tr>
+        <th>状态码</th>
+        <th>含义</th>
+        <th>统一处理方式</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>401</td>
+        <td>Token 过期/无效</td>
+        <td>跳转登录页</td>
+      </tr>
+      <tr>
+        <td>403</td>
+        <td>权限不足</td>
+        <td>提示"无权限"</td>
+      </tr>
+      <tr>
+        <td>404</td>
+        <td>资源不存在</td>
+        <td>提示"未找到"</td>
+      </tr>
+      <tr>
+        <td>500</td>
+        <td>服务器错误</td>
+        <td>提示"系统繁忙"</td>
+      </tr>
+      <tr>
+        <td>网络错误</td>
+        <td>断网/超时</td>
+        <td>提示"网络异常"</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h3>6.2 完整的响应拦截器</h3>
+
+<pre data-lang="JavaScript" data-file="src/api/client.js"><code><span class="tk-comment">// === 响应拦截器：每个响应到达组件前都会经过这里 ===</span>
+apiClient.interceptors.response.<span class="tk-func">use</span>(
+  <span class="tk-comment">// 第一个参数：响应成功（2xx）</span>
+  (response) =&gt; {
+    <span class="tk-comment">// 直接返回 response.data，组件不用再写 res.data</span>
+    <span class="tk-keyword">return</span> response;
+  },
+
+  <span class="tk-comment">// 第二个参数：响应失败（4xx/5xx 或网络错误）</span>
+  (error) =&gt; {
+    <span class="tk-keyword">const</span> { response } = error;
+
+    <span class="tk-keyword">if</span> (!response) {
+      <span class="tk-comment">// 网络错误（断网、超时）</span>
+      <span class="tk-func">notify</span>(<span class="tk-string">'❌ 网络异常，请检查网络连接'</span>, <span class="tk-string">'error'</span>);
+      <span class="tk-keyword">return</span> Promise.<span class="tk-func">reject</span>(error);
+    }
+
+    <span class="tk-comment">// 根据状态码统一处理</span>
+    <span class="tk-keyword">switch</span> (response.status) {
+      <span class="tk-keyword">case</span> <span class="tk-num">401</span>:
+        <span class="tk-comment">// Token 过期或无效</span>
+        localStorage.<span class="tk-func">removeItem</span>(<span class="tk-string">'access_token'</span>);
+        <span class="tk-func">notify</span>(<span class="tk-string">'⚠️ 登录已过期，请重新登录'</span>, <span class="tk-string">'warning'</span>);
+        <span class="tk-comment">// 跳转登录页（保留当前 URL，登录后返回）</span>
+        window.location.href = <span class="tk-string">`/login?redirect=</span>${window.location.pathname}<span class="tk-string">`</span>;
+        <span class="tk-keyword">break</span>;
+
+      <span class="tk-keyword">case</span> <span class="tk-num">403</span>:
+        <span class="tk-func">notify</span>(<span class="tk-string">'❌ 您没有权限执行此操作'</span>, <span class="tk-string">'error'</span>);
+        <span class="tk-keyword">break</span>;
+
+      <span class="tk-keyword">case</span> <span class="tk-num">404</span>:
+        <span class="tk-func">notify</span>(<span class="tk-string">'❌ 请求的资源不存在'</span>, <span class="tk-string">'error'</span>);
+        <span class="tk-keyword">break</span>;
+
+      <span class="tk-keyword">case</span> <span class="tk-num">500</span>:
+      <span class="tk-keyword">case</span> <span class="tk-num">502</span>:
+      <span class="tk-keyword">case</span> <span class="tk-num">503</span>:
+        <span class="tk-func">notify</span>(<span class="tk-string">'❌ 服务器繁忙，请稍后重试'</span>, <span class="tk-string">'error'</span>);
+        <span class="tk-keyword">break</span>;
+
+      <span class="tk-keyword">default</span>:
+        <span class="tk-comment">// DRF 通常会返回错误详情</span>
+        <span class="tk-keyword">const</span> msg = response.data?.detail
+          || response.data?.message
+          || <span class="tk-string">'请求失败'</span>;
+        <span class="tk-func">notify</span>(<span class="tk-string">`❌ </span>${msg}<span class="tk-string">`</span>, <span class="tk-string">'error'</span>);
+    }
+
+    <span class="tk-keyword">return</span> Promise.<span class="tk-func">reject</span>(error);
+  }
+);
+</code></pre>
+
+  <h3>6.3 拦截器的执行顺序</h3>
+
+  <div class="interceptor-flow">
+    <div class="interceptor-step req">
+      <div class="interceptor-step-num">1</div>
+      <div class="interceptor-step-content">
+        <div class="interceptor-step-title">组件调用 axios.get('/circuits/')</div>
+        <div class="interceptor-step-desc">业务代码发起请求</div>
+      </div>
+    </div>
+    <div class="interceptor-step req">
+      <div class="interceptor-step-num">2</div>
+      <div class="interceptor-step-content">
+        <div class="interceptor-step-title">请求拦截器执行</div>
+        <div class="interceptor-step-desc">添加 Authorization、修改 URL 等</div>
+      </div>
+    </div>
+    <div class="interceptor-step req">
+      <div class="interceptor-step-num">3</div>
+      <div class="interceptor-step-content">
+        <div class="interceptor-step-title">真正发出 HTTP 请求</div>
+        <div class="interceptor-step-desc">浏览器向 Django 发送请求</div>
+      </div>
+    </div>
+    <div class="interceptor-step res">
+      <div class="interceptor-step-num">4</div>
+      <div class="interceptor-step-content">
+        <div class="interceptor-step-title">收到响应</div>
+        <div class="interceptor-step-desc">Django 返回 JSON 数据或错误</div>
+      </div>
+    </div>
+    <div class="interceptor-step res">
+      <div class="interceptor-step-num">5</div>
+      <div class="interceptor-step-content">
+        <div class="interceptor-step-title">响应拦截器执行</div>
+        <div class="interceptor-step-desc">2xx 直接返回；4xx/5xx 统一处理（toast/跳转）</div>
+      </div>
+    </div>
+    <div class="interceptor-step res">
+      <div class="interceptor-step-num">6</div>
+      <div class="interceptor-step-content">
+        <div class="interceptor-step-title">组件拿到最终结果</div>
+        <div class="interceptor-step-desc">业务代码继续执行（成功）或进入 catch（失败）</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== 7. DRF 关键细节 ===================== -->
+  <h2>7. 对接 DRF 的关键细节</h2>
+
+  <p>
+    Django REST Framework 有自己的<strong>响应规范和约定</strong>，前端要适配这些细节才能优雅对接。
+  </p>
+
+  <h3>7.1 DRF 分页响应格式</h3>
+
+  <p>
+    DRF 默认使用 <em>PageNumberPagination</em>，列表接口返回的是<strong>分页对象</strong>，不是直接的数组：
+  </p>
+
+  <div class="http-block res">
+    <div class="http-block-header">📥 GET /api/circuits/?page=1 响应</div>
+    <div class="http-block-body">
+<span class="tk-keyword">{</span><br>
+&nbsp;&nbsp;<span class="tk-string">"count"</span>: 450,                                <span class="tk-comment">// 总数</span><br>
+&nbsp;&nbsp;<span class="tk-string">"next"</span>: <span class="tk-string">"http://api.com/circuits/?page=2"</span>,   <span class="tk-comment">// 下一页 URL</span><br>
+&nbsp;&nbsp;<span class="tk-string">"previous"</span>: <span class="tk-keyword">null</span>,                          <span class="tk-comment">// 上一页 URL</span><br>
+&nbsp;&nbsp;<span class="tk-string">"results"</span>: [                              <span class="tk-comment">// ← 真正的数据列表</span><br>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="tk-keyword">{</span> <span class="tk-string">"id"</span>: 1, <span class="tk-string">"name"</span>: <span class="tk-string">"BJ-SH-001"</span>, ... <span class="tk-keyword">}</span>,<br>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="tk-keyword">{</span> <span class="tk-string">"id"</span>: 2, <span class="tk-string">"name"</span>: <span class="tk-string">"BJ-GZ-002"</span>, ... <span class="tk-keyword">}</span><br>
+&nbsp;&nbsp;<span class="tk-keyword">]</span><br>
+<span class="tk-keyword">}</span>
+    </div>
+  </div>
+
+  <p>
+    所以读取数据时要从 <em>res.data.results</em> 拿，不是 <em>res.data</em>：
+  </p>
+
+<pre data-lang="JavaScript"><code><span class="tk-keyword">const</span> res = <span class="tk-keyword">await</span> apiClient.<span class="tk-func">get</span>(<span class="tk-string">'/circuits/'</span>);
+<span class="tk-keyword">const</span> circuits = res.data.results;     <span class="tk-comment">// ← 列表数据</span>
+<span class="tk-keyword">const</span> total = res.data.count;          <span class="tk-comment">// ← 总数（用于分页器）</span>
+<span class="tk-keyword">const</span> hasNext = res.data.next !== <span class="tk-keyword">null</span>; <span class="tk-comment">// ← 是否有下一页</span>
+</code></pre>
+
+  <h3>7.2 DRF 错误响应格式</h3>
+
+  <p>
+    DRF 的错误响应有两种典型格式：
+  </p>
+
+  <div class="http-block err">
+    <div class="http-block-header">📥 单个错误（如 401, 403, 404）</div>
+    <div class="http-block-body">
+<span class="tk-keyword">{</span><br>
+&nbsp;&nbsp;<span class="tk-string">"detail"</span>: <span class="tk-string">"Authentication credentials were not provided."</span><br>
+<span class="tk-keyword">}</span>
+    </div>
+  </div>
+
+  <div class="http-block err">
+    <div class="http-block-header">📥 表单字段错误（400 Validation Error）</div>
+    <div class="http-block-body">
+<span class="tk-keyword">{</span><br>
+&nbsp;&nbsp;<span class="tk-string">"name"</span>: <span class="tk-keyword">[</span><span class="tk-string">"This field is required."</span><span class="tk-keyword">]</span>,<br>
+&nbsp;&nbsp;<span class="tk-string">"bandwidth"</span>: <span class="tk-keyword">[</span><span class="tk-string">"A valid number is required."</span><span class="tk-keyword">]</span>,<br>
+&nbsp;&nbsp;<span class="tk-string">"type"</span>: <span class="tk-keyword">[</span><span class="tk-string">"\"FOO\" is not a valid choice."</span><span class="tk-keyword">]</span><br>
+<span class="tk-keyword">}</span>
+    </div>
+  </div>
+
+  <p>
+    前端处理表单错误的标准模式：
+  </p>
+
+<pre data-lang="JSX"><code><span class="tk-keyword">try</span> {
+  <span class="tk-keyword">await</span> circuitsApi.<span class="tk-func">create</span>(formData);
+} <span class="tk-keyword">catch</span> (err) {
+  <span class="tk-keyword">if</span> (err.response?.status === <span class="tk-num">400</span>) {
+    <span class="tk-comment">// 字段校验错误：在表单上显示对应字段的错误信息</span>
+    <span class="tk-func">setFormErrors</span>(err.response.data);
+    <span class="tk-comment">// 比如 setFormErrors({name: ['必填'], bandwidth: ['必须是数字']})</span>
+  }
+  <span class="tk-comment">// 其他错误已经被响应拦截器处理（toast 提示）</span>
+}
+</code></pre>
+
+  <h3>7.3 JWT 认证（推荐）</h3>
+
+  <p>
+    Django 后端使用 <em>djangorestframework-simplejwt</em>，认证流程：
+  </p>
+
+  <div class="http-block req">
+    <div class="http-block-header">📤 1. 登录请求</div>
+    <div class="http-block-body">
+POST /api/auth/login/<br>
+{<br>
+&nbsp;&nbsp;"username": "fujiangfeng",<br>
+&nbsp;&nbsp;"password": "******"<br>
+}
+    </div>
+  </div>
+
+  <div class="http-block res">
+    <div class="http-block-header">📥 2. 服务器返回 Token</div>
+    <div class="http-block-body">
+{<br>
+&nbsp;&nbsp;"access": "eyJhbGciOiJIUzI1NiIs...",  &nbsp;<span class="tk-comment">// 访问令牌（短期，如 5 分钟）</span><br>
+&nbsp;&nbsp;"refresh": "eyJhbGciOiJIUzI1NiIs..."  <span class="tk-comment">// 刷新令牌（长期，如 7 天）</span><br>
+}
+    </div>
+  </div>
+
+  <div class="http-block req">
+    <div class="http-block-header">📤 3. 后续请求带 access token</div>
+    <div class="http-block-body">
+GET /api/circuits/<br>
+Authorization: Bearer eyJhbGciOiJIUzI1NiIs...
+    </div>
+  </div>
+
+  <h3>7.4 Token 自动刷新</h3>
+
+  <p>
+    生产级别的 axios 客户端要支持<strong>access token 过期时自动用 refresh token 换新</strong>：
+  </p>
+
+<pre data-lang="JavaScript" data-file="src/api/client.js"><code><span class="tk-keyword">let</span> isRefreshing = <span class="tk-keyword">false</span>;
+<span class="tk-keyword">let</span> failedQueue = [];
+
+<span class="tk-comment">// 处理排队中的请求</span>
+<span class="tk-keyword">const</span> <span class="tk-func">processQueue</span> = (error, token = <span class="tk-keyword">null</span>) =&gt; {
+  failedQueue.<span class="tk-func">forEach</span>((p) =&gt; {
+    error ? p.<span class="tk-func">reject</span>(error) : p.<span class="tk-func">resolve</span>(token);
+  });
+  failedQueue = [];
+};
+
+apiClient.interceptors.response.<span class="tk-func">use</span>(
+  (response) =&gt; response,
+  <span class="tk-keyword">async</span> (error) =&gt; {
+    <span class="tk-keyword">const</span> originalRequest = error.config;
+
+    <span class="tk-comment">// 401 且未尝试过刷新</span>
+    <span class="tk-keyword">if</span> (error.response?.status === <span class="tk-num">401</span> &amp;&amp; !originalRequest._retry) {
+      <span class="tk-keyword">if</span> (isRefreshing) {
+        <span class="tk-comment">// 正在刷新中，把当前请求加入队列等候</span>
+        <span class="tk-keyword">return new</span> <span class="tk-func">Promise</span>((resolve, reject) =&gt; {
+          failedQueue.<span class="tk-func">push</span>({ resolve, reject });
+        }).<span class="tk-func">then</span>((token) =&gt; {
+          originalRequest.headers.Authorization = <span class="tk-string">`Bearer </span>${token}<span class="tk-string">`</span>;
+          <span class="tk-keyword">return</span> <span class="tk-func">apiClient</span>(originalRequest);
+        });
+      }
+
+      originalRequest._retry = <span class="tk-keyword">true</span>;
+      isRefreshing = <span class="tk-keyword">true</span>;
+
+      <span class="tk-keyword">try</span> {
+        <span class="tk-comment">// 用 refresh token 换新的 access token</span>
+        <span class="tk-keyword">const</span> refresh = localStorage.<span class="tk-func">getItem</span>(<span class="tk-string">'refresh_token'</span>);
+        <span class="tk-keyword">const</span> { data } = <span class="tk-keyword">await</span> axios.<span class="tk-func">post</span>(<span class="tk-string">'/api/auth/refresh/'</span>, { refresh });
+
+        <span class="tk-keyword">const</span> newToken = data.access;
+        localStorage.<span class="tk-func">setItem</span>(<span class="tk-string">'access_token'</span>, newToken);
+        apiClient.defaults.headers.Authorization = <span class="tk-string">`Bearer </span>${newToken}<span class="tk-string">`</span>;
+
+        <span class="tk-comment">// 释放队列中的请求</span>
+        <span class="tk-func">processQueue</span>(<span class="tk-keyword">null</span>, newToken);
+
+        <span class="tk-comment">// 重试原始请求</span>
+        originalRequest.headers.Authorization = <span class="tk-string">`Bearer </span>${newToken}<span class="tk-string">`</span>;
+        <span class="tk-keyword">return</span> <span class="tk-func">apiClient</span>(originalRequest);
+      } <span class="tk-keyword">catch</span> (refreshError) {
+        <span class="tk-comment">// refresh token 也失效了，跳转登录</span>
+        <span class="tk-func">processQueue</span>(refreshError, <span class="tk-keyword">null</span>);
+        localStorage.<span class="tk-func">clear</span>();
+        window.location.href = <span class="tk-string">'/login'</span>;
+        <span class="tk-keyword">return</span> Promise.<span class="tk-func">reject</span>(refreshError);
+      } <span class="tk-keyword">finally</span> {
+        isRefreshing = <span class="tk-keyword">false</span>;
+      }
+    }
+
+    <span class="tk-keyword">return</span> Promise.<span class="tk-func">reject</span>(error);
+  }
+);
+</code></pre>
+
+  <!-- ===================== 8. TanStack Query 简介 ===================== -->
+  <h2>8. TanStack Query 简介</h2>
+
+  <p>
+    Axios 解决了"<strong>怎么发请求</strong>"，但还有一堆<strong>数据状态管理</strong>的难题：
+  </p>
+
+  <ul>
+    <li>什么时候缓存？什么时候失效？</li>
+    <li>失败怎么自动重试？</li>
+    <li>同一个数据被 5 个组件用，要发 5 次请求吗？</li>
+    <li>用户切回浏览器标签页时，自动刷新？</li>
+    <li>修改数据后，列表如何自动更新？</li>
+  </ul>
+
+  <p>
+    手写解决这些问题<strong>极其复杂</strong>。<strong>TanStack Query</strong>（旧名 React Query）就是为此而生。
+  </p>
+
+  <div class="term-card">
+    <div class="term-title">📘 专业术语</div>
+    <div class="term-name">服务端状态管理<span class="en">Server State Management</span></div>
+    <p>
+      与 useState/Zustand 管理的"<strong>客户端状态</strong>"（UI 状态、用户输入）不同，<strong>服务端状态</strong>是从后端拉取的数据，有这些特征：<br>
+      • 异步获取<br>
+      • 可能过时（其他用户也在改）<br>
+      • 需要缓存避免重复请求<br>
+      • 失败需要重试<br><br>
+      TanStack Query 专门解决这类问题，是 2026 年 React 生态的事实标准。
+    </p>
+  </div>
+
+  <h3>8.1 安装</h3>
+
+  <div class="terminal">
+    <div class="terminal-header">
+      <span class="terminal-dot r"></span>
+      <span class="terminal-dot y"></span>
+      <span class="terminal-dot g"></span>
+      <span class="terminal-title">terminal</span>
+    </div>
+    <div class="terminal-body">
+<span class="comment"># 主库 + 开发工具（强烈推荐都装）</span><br>
+<span class="prompt">$</span> <span class="cmd">npm install @tanstack/react-query @tanstack/react-query-devtools</span><br>
+<br>
+<span class="out">added 2 packages in 3s</span>
+    </div>
+  </div>
+
+  <h3>8.2 配置 QueryClient</h3>
+
+<pre data-lang="JSX" data-file="src/main.jsx"><code><span class="tk-keyword">import</span> { createRoot } <span class="tk-keyword">from</span> <span class="tk-string">'react-dom/client'</span>;
+<span class="tk-keyword">import</span> { QueryClient, QueryClientProvider } <span class="tk-keyword">from</span> <span class="tk-string">'@tanstack/react-query'</span>;
+<span class="tk-keyword">import</span> { ReactQueryDevtools } <span class="tk-keyword">from</span> <span class="tk-string">'@tanstack/react-query-devtools'</span>;
+<span class="tk-keyword">import</span> { BrowserRouter } <span class="tk-keyword">from</span> <span class="tk-string">'react-router'</span>;
+<span class="tk-keyword">import</span> App <span class="tk-keyword">from</span> <span class="tk-string">'./App'</span>;
+
+<span class="tk-comment">// 创建一个全局 QueryClient（推荐配置）</span>
+<span class="tk-keyword">const</span> queryClient = <span class="tk-keyword">new</span> <span class="tk-func">QueryClient</span>({
+  defaultOptions: {
+    queries: {
+      <span class="tk-comment">// 数据多久后变"过时"（5 分钟）</span>
+      staleTime: <span class="tk-num">5</span> * <span class="tk-num">60</span> * <span class="tk-num">1000</span>,
+      <span class="tk-comment">// 缓存保留多久（10 分钟）</span>
+      gcTime: <span class="tk-num">10</span> * <span class="tk-num">60</span> * <span class="tk-num">1000</span>,
+      <span class="tk-comment">// 失败时重试 1 次</span>
+      retry: <span class="tk-num">1</span>,
+      <span class="tk-comment">// 窗口聚焦时不自动刷新（避免频繁请求）</span>
+      refetchOnWindowFocus: <span class="tk-keyword">false</span>,
+    },
+  },
+});
+
+<span class="tk-func">createRoot</span>(document.<span class="tk-func">getElementById</span>(<span class="tk-string">'root'</span>)).<span class="tk-func">render</span>(
+  <span class="tk-tag">&lt;BrowserRouter&gt;</span>
+    <span class="tk-comment">{/* QueryClientProvider 包裹整个应用 */}</span>
+    <span class="tk-tag">&lt;QueryClientProvider</span> <span class="tk-attr">client</span>={queryClient}<span class="tk-tag">&gt;</span>
+      <span class="tk-tag">&lt;App</span> <span class="tk-tag">/&gt;</span>
+      <span class="tk-comment">{/* DevTools 仅在开发环境显示 */}</span>
+      <span class="tk-tag">&lt;ReactQueryDevtools</span> <span class="tk-attr">initialIsOpen</span>={<span class="tk-keyword">false</span>} <span class="tk-tag">/&gt;</span>
+    <span class="tk-tag">&lt;/QueryClientProvider&gt;</span>
+  <span class="tk-tag">&lt;/BrowserRouter&gt;</span>
+);
+</code></pre>
+
+  <!-- ===================== 9. useQuery ===================== -->
+  <h2>9. useQuery：声明式数据获取</h2>
+
+  <p>
+    TanStack Query 的核心 Hook 是 <em>useQuery</em>。来看个对比——同样是"拉取电路列表"，看代码量差距：
+  </p>
+
+  <h3>9.1 useQuery vs 手写 useState + useEffect</h3>
+
+  <div class="compare">
+    <div class="bad">
+      <div class="label">⚠️ 传统写法（25 行）</div>
+<pre><code><span class="tk-keyword">function</span> <span class="tk-func">CircuitList</span>() {
+  <span class="tk-keyword">const</span> [data, setData] = <span class="tk-func">useState</span>([]);
+  <span class="tk-keyword">const</span> [loading, setLoading] = <span class="tk-func">useState</span>(<span class="tk-keyword">true</span>);
+  <span class="tk-keyword">const</span> [error, setError] = <span class="tk-func">useState</span>(<span class="tk-keyword">null</span>);
+
+  <span class="tk-func">useEffect</span>(() =&gt; {
+    <span class="tk-keyword">const</span> <span class="tk-func">load</span> = <span class="tk-keyword">async</span> () =&gt; {
+      <span class="tk-keyword">try</span> {
+        <span class="tk-func">setLoading</span>(<span class="tk-keyword">true</span>);
+        <span class="tk-keyword">const</span> data = <span class="tk-keyword">await</span> circuitsApi.<span class="tk-func">list</span>();
+        <span class="tk-func">setData</span>(data.results);
+      } <span class="tk-keyword">catch</span> (e) {
+        <span class="tk-func">setError</span>(e);
+      } <span class="tk-keyword">finally</span> {
+        <span class="tk-func">setLoading</span>(<span class="tk-keyword">false</span>);
+      }
+    };
+    <span class="tk-func">load</span>();
+  }, []);
+
+  <span class="tk-comment">// 不会自动缓存</span>
+  <span class="tk-comment">// 不会自动重试</span>
+  <span class="tk-comment">// 多组件用要重复请求</span>
+  <span class="tk-keyword">return</span> <span class="tk-tag">&lt;...&gt;</span>;
+}</code></pre>
+    </div>
+    <div class="good">
+      <div class="label">✅ TanStack Query（5 行）</div>
+<pre><code><span class="tk-keyword">function</span> <span class="tk-func">CircuitList</span>() {
+  <span class="tk-keyword">const</span> { data, isPending, error } = <span class="tk-func">useQuery</span>({
+    queryKey: [<span class="tk-string">'circuits'</span>],
+    queryFn: () =&gt; circuitsApi.<span class="tk-func">list</span>(),
+  });
+
+  <span class="tk-comment">// 自动缓存 ✓</span>
+  <span class="tk-comment">// 自动重试 ✓</span>
+  <span class="tk-comment">// 多组件共享 ✓</span>
+  <span class="tk-comment">// 窗口聚焦自动刷新 ✓</span>
+  <span class="tk-keyword">return</span> <span class="tk-tag">&lt;...&gt;</span>;
+}</code></pre>
+    </div>
+  </div>
+
+  <h3>9.2 useQuery 三要素</h3>
+
+  <table>
+    <thead>
+      <tr>
+        <th>参数</th>
+        <th>作用</th>
+        <th>示例</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>queryKey</td>
+        <td>查询的"<strong>身份证</strong>"，用于缓存</td>
+        <td><em>['circuits']</em></td>
+      </tr>
+      <tr>
+        <td>queryFn</td>
+        <td>实际拉数据的函数（返回 Promise）</td>
+        <td><em>() =&gt; api.list()</em></td>
+      </tr>
+      <tr>
+        <td>enabled</td>
+        <td>是否启用查询（条件查询）</td>
+        <td><em>!!userId</em></td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h3>9.3 useQuery 返回的状态</h3>
+
+<pre data-lang="JSX"><code><span class="tk-keyword">const</span> {
+  data,           <span class="tk-comment">// 成功后的数据</span>
+  error,          <span class="tk-comment">// 错误对象</span>
+  isPending,      <span class="tk-comment">// 是否正在初次加载（旧版叫 isLoading）</span>
+  isFetching,     <span class="tk-comment">// 是否正在请求（包括后台刷新）</span>
+  isError,        <span class="tk-comment">// 是否出错</span>
+  isSuccess,      <span class="tk-comment">// 是否成功</span>
+  refetch,        <span class="tk-comment">// 手动重新获取的函数</span>
+} = <span class="tk-func">useQuery</span>({
+  queryKey: [<span class="tk-string">'circuits'</span>],
+  queryFn: circuitsApi.list,
+});
+</code></pre>
+
+  <div class="callout warn">
+    <div class="callout-icon">⚠️</div>
+    <div class="callout-body">
+      <div class="callout-title">v5 重要变化</div>
+      TanStack Query v5 中：<br>
+      • <em>isLoading</em> 重命名为 <em>isPending</em>（针对 query）<br>
+      • <em>loading</em> 状态重命名为 <em>pending</em><br><br>
+      网上 v4 教程的代码可能用 <em>isLoading</em>，要特别注意。
+    </div>
+  </div>
+
+  <h3>9.4 带参数的 queryKey</h3>
+
+  <p>
+    场景：根据电路 ID 拉详情，不同 ID 应该是<strong>不同的缓存</strong>：
+  </p>
+
+<pre data-lang="JSX"><code><span class="tk-keyword">function</span> <span class="tk-func">CircuitDetail</span>({ id }) {
+  <span class="tk-keyword">const</span> { data, isPending } = <span class="tk-func">useQuery</span>({
+    <span class="tk-comment">// queryKey 包含 id：每个 id 独立缓存</span>
+    queryKey: [<span class="tk-string">'circuit'</span>, id],
+    queryFn: () =&gt; circuitsApi.<span class="tk-func">get</span>(id),
+  });
+
+  <span class="tk-keyword">if</span> (isPending) <span class="tk-keyword">return</span> <span class="tk-tag">&lt;p&gt;</span>加载中...<span class="tk-tag">&lt;/p&gt;</span>;
+  <span class="tk-keyword">return</span> <span class="tk-tag">&lt;h2&gt;</span>{data.name}<span class="tk-tag">&lt;/h2&gt;</span>;
+}
+</code></pre>
+
+  <p>
+    <strong>queryKey 的命名约定</strong>：
+  </p>
+
+<pre data-lang="JavaScript"><code><span class="tk-comment">// 列表</span>
+[<span class="tk-string">'circuits'</span>]
+[<span class="tk-string">'circuits'</span>, { type: <span class="tk-string">'MSTP'</span>, page: <span class="tk-num">1</span> }]  <span class="tk-comment">// 带过滤条件</span>
+
+<span class="tk-comment">// 详情</span>
+[<span class="tk-string">'circuit'</span>, <span class="tk-num">1</span>]
+
+<span class="tk-comment">// 嵌套资源</span>
+[<span class="tk-string">'site'</span>, <span class="tk-num">5</span>, <span class="tk-string">'circuits'</span>]  <span class="tk-comment">// 站点 5 下的所有电路</span>
+</code></pre>
+
+  <!-- ===================== 10. useMutation ===================== -->
+  <h2>10. useMutation：数据变更</h2>
+
+  <p>
+    <em>useQuery</em> 用于"<strong>读</strong>"，<em>useMutation</em> 用于"<strong>写</strong>"——创建、更新、删除。
+  </p>
+
+  <h3>10.1 基础用法</h3>
+
+<pre data-lang="JSX"><code><span class="tk-keyword">import</span> { useMutation, useQueryClient } <span class="tk-keyword">from</span> <span class="tk-string">'@tanstack/react-query'</span>;
+
+<span class="tk-keyword">function</span> <span class="tk-func">DeleteButton</span>({ id }) {
+  <span class="tk-keyword">const</span> queryClient = <span class="tk-func">useQueryClient</span>();
+
+  <span class="tk-keyword">const</span> mutation = <span class="tk-func">useMutation</span>({
+    <span class="tk-comment">// 实际执行的函数</span>
+    mutationFn: (id) =&gt; circuitsApi.<span class="tk-func">remove</span>(id),
+
+    <span class="tk-comment">// 成功回调</span>
+    <span class="tk-func">onSuccess</span>: () =&gt; {
+      <span class="tk-comment">// 让电路列表的缓存失效，触发重新拉取</span>
+      queryClient.<span class="tk-func">invalidateQueries</span>({ queryKey: [<span class="tk-string">'circuits'</span>] });
+      <span class="tk-func">notify</span>(<span class="tk-string">'✅ 删除成功'</span>);
+    },
+
+    <span class="tk-comment">// 失败回调（错误已被 axios 拦截器统一处理）</span>
+    <span class="tk-func">onError</span>: (err) =&gt; {
+      <span class="tk-func">console.error</span>(<span class="tk-string">'删除失败:'</span>, err);
+    },
+  });
+
+  <span class="tk-keyword">return</span> (
+    <span class="tk-tag">&lt;button</span>
+      <span class="tk-attr">onClick</span>={() =&gt; mutation.<span class="tk-func">mutate</span>(id)}
+      <span class="tk-attr">disabled</span>={mutation.isPending}
+    <span class="tk-tag">&gt;</span>
+      {mutation.isPending ? <span class="tk-string">'删除中...'</span> : <span class="tk-string">'删除'</span>}
+    <span class="tk-tag">&lt;/button&gt;</span>
+  );
+}
+</code></pre>
+
+  <h3>10.2 关键概念：缓存失效（invalidate）</h3>
+
+  <div class="callout proj">
+    <div class="callout-icon">💡</div>
+    <div class="callout-body">
+      <div class="callout-title">这是 TanStack Query 最强大的能力</div>
+      调用 <em>queryClient.invalidateQueries({ queryKey: ['circuits'] })</em> 会：<br>
+      ① 把所有 queryKey 以 <em>['circuits']</em> 开头的缓存标记为"过时"<br>
+      ② <strong>自动重新拉取</strong>这些数据<br>
+      ③ <strong>所有用到这些数据的组件自动更新</strong><br><br>
+      你删除一条电路 → 列表组件、统计组件、侧边栏数量都会自动刷新。<strong>这才是真正的"数据驱动"</strong>。
+    </div>
+  </div>
+
+  <h3>10.3 useMutation 返回的状态</h3>
+
+<pre data-lang="JSX"><code><span class="tk-keyword">const</span> {
+  mutate,         <span class="tk-comment">// 触发函数（同步）</span>
+  mutateAsync,    <span class="tk-comment">// 触发函数（async 版本，可 await）</span>
+  isPending,      <span class="tk-comment">// 是否正在执行</span>
+  isError,        <span class="tk-comment">// 是否出错</span>
+  isSuccess,      <span class="tk-comment">// 是否成功</span>
+  data,           <span class="tk-comment">// 成功后的返回值</span>
+  error,          <span class="tk-comment">// 错误对象</span>
+  reset,          <span class="tk-comment">// 重置状态</span>
+} = <span class="tk-func">useMutation</span>({...});
+</code></pre>
+
+  <!-- ===================== 11. 实战 ===================== -->
+  <h2>11. 实战：完整电路 CRUD + JWT 认证</h2>
+
+  <div class="callout proj">
+    <div class="callout-icon">🎯</div>
+    <div class="callout-body">
+      <div class="callout-title">完整需求</div>
+      用 Axios + TanStack Query + JWT 给你的带宽平台搭建生产级数据层：<br>
+      ① <strong>登录</strong>：获取 access/refresh token<br>
+      ② <strong>所有请求</strong>自动带 token，失败自动刷新<br>
+      ③ <strong>电路列表</strong>：useQuery 缓存 + 分页<br>
+      ④ <strong>电路详情</strong>：根据 ID 独立缓存<br>
+      ⑤ <strong>创建/编辑/删除</strong>：useMutation + 自动失效缓存<br>
+      ⑥ <strong>表单错误</strong>：DRF 字段错误显示在对应字段
+    </div>
+  </div>
+
+  <h3>11.1 完整目录结构</h3>
+
+<pre data-lang="text" data-file="项目结构"><code>src/
+├── api/
+│   ├── client.js           <span class="tk-comment"># Axios 实例 + 拦截器</span>
+│   ├── auth.js             <span class="tk-comment"># 登录/登出/刷新 API</span>
+│   └── circuits.js         <span class="tk-comment"># 电路相关 API</span>
+├── hooks/
+│   ├── useCircuits.js      <span class="tk-comment"># useQuery 封装</span>
+│   ├── useCircuit.js
+│   ├── useCreateCircuit.js <span class="tk-comment"># useMutation 封装</span>
+│   ├── useUpdateCircuit.js
+│   └── useDeleteCircuit.js
+└── pages/
+    └── CircuitListPage.jsx
+</code></pre>
+
+  <h3>11.2 Auth API</h3>
+
+<pre data-lang="JavaScript" data-file="src/api/auth.js"><code><span class="tk-keyword">import</span> apiClient <span class="tk-keyword">from</span> <span class="tk-string">'./client'</span>;
+
+<span class="tk-keyword">export const</span> authApi = {
+  <span class="tk-func">login</span>: <span class="tk-keyword">async</span> (username, password) =&gt; {
+    <span class="tk-keyword">const</span> { data } = <span class="tk-keyword">await</span> apiClient.<span class="tk-func">post</span>(<span class="tk-string">'/auth/login/'</span>, {
+      username, password,
+    });
+    <span class="tk-comment">// 存储 token</span>
+    localStorage.<span class="tk-func">setItem</span>(<span class="tk-string">'access_token'</span>, data.access);
+    localStorage.<span class="tk-func">setItem</span>(<span class="tk-string">'refresh_token'</span>, data.refresh);
+    <span class="tk-keyword">return</span> data;
+  },
+
+  <span class="tk-func">logout</span>: () =&gt; {
+    localStorage.<span class="tk-func">removeItem</span>(<span class="tk-string">'access_token'</span>);
+    localStorage.<span class="tk-func">removeItem</span>(<span class="tk-string">'refresh_token'</span>);
+  },
+
+  <span class="tk-func">getCurrentUser</span>: () =&gt;
+    apiClient.<span class="tk-func">get</span>(<span class="tk-string">'/auth/me/'</span>).<span class="tk-func">then</span>(r =&gt; r.data),
+};
+</code></pre>
+
+  <h3>11.3 自定义 Query Hooks</h3>
+
+<pre data-lang="JavaScript" data-file="src/hooks/useCircuits.js"><code><span class="tk-keyword">import</span> { useQuery } <span class="tk-keyword">from</span> <span class="tk-string">'@tanstack/react-query'</span>;
+<span class="tk-keyword">import</span> { circuitsApi } <span class="tk-keyword">from</span> <span class="tk-string">'../api/circuits'</span>;
+
+<span class="tk-comment">// 列表 Hook</span>
+<span class="tk-keyword">export function</span> <span class="tk-func">useCircuits</span>(filters = {}) {
+  <span class="tk-keyword">return</span> <span class="tk-func">useQuery</span>({
+    queryKey: [<span class="tk-string">'circuits'</span>, filters],
+    queryFn: () =&gt; circuitsApi.<span class="tk-func">list</span>(filters),
+  });
+}
+
+<span class="tk-comment">// 详情 Hook</span>
+<span class="tk-keyword">export function</span> <span class="tk-func">useCircuit</span>(id) {
+  <span class="tk-keyword">return</span> <span class="tk-func">useQuery</span>({
+    queryKey: [<span class="tk-string">'circuit'</span>, id],
+    queryFn: () =&gt; circuitsApi.<span class="tk-func">get</span>(id),
+    <span class="tk-comment">// 只在 id 存在时才查询</span>
+    enabled: !!id,
+  });
+}
+</code></pre>
+
+  <h3>11.4 自定义 Mutation Hooks</h3>
+
+<pre data-lang="JavaScript" data-file="src/hooks/useCreateCircuit.js"><code><span class="tk-keyword">import</span> { useMutation, useQueryClient } <span class="tk-keyword">from</span> <span class="tk-string">'@tanstack/react-query'</span>;
+<span class="tk-keyword">import</span> { circuitsApi } <span class="tk-keyword">from</span> <span class="tk-string">'../api/circuits'</span>;
+
+<span class="tk-keyword">export function</span> <span class="tk-func">useCreateCircuit</span>() {
+  <span class="tk-keyword">const</span> queryClient = <span class="tk-func">useQueryClient</span>();
+
+  <span class="tk-keyword">return</span> <span class="tk-func">useMutation</span>({
+    mutationFn: circuitsApi.create,
+    <span class="tk-func">onSuccess</span>: () =&gt; {
+      <span class="tk-comment">// 让所有电路列表查询失效</span>
+      queryClient.<span class="tk-func">invalidateQueries</span>({ queryKey: [<span class="tk-string">'circuits'</span>] });
+    },
+  });
+}
+</code></pre>
+
+<pre data-lang="JavaScript" data-file="src/hooks/useUpdateCircuit.js"><code><span class="tk-keyword">export function</span> <span class="tk-func">useUpdateCircuit</span>() {
+  <span class="tk-keyword">const</span> queryClient = <span class="tk-func">useQueryClient</span>();
+
+  <span class="tk-keyword">return</span> <span class="tk-func">useMutation</span>({
+    mutationFn: ({ id, data }) =&gt; circuitsApi.<span class="tk-func">update</span>(id, data),
+    <span class="tk-func">onSuccess</span>: (updated, { id }) =&gt; {
+      <span class="tk-comment">// 失效列表</span>
+      queryClient.<span class="tk-func">invalidateQueries</span>({ queryKey: [<span class="tk-string">'circuits'</span>] });
+      <span class="tk-comment">// 直接更新详情缓存（更高效，不用再请求一次）</span>
+      queryClient.<span class="tk-func">setQueryData</span>([<span class="tk-string">'circuit'</span>, id], updated);
+    },
+  });
+}
+</code></pre>
+
+  <h3>11.5 在页面中使用</h3>
+
+<pre data-lang="JSX" data-file="src/pages/CircuitListPage.jsx"><code><span class="tk-keyword">import</span> { useState } <span class="tk-keyword">from</span> <span class="tk-string">'react'</span>;
+<span class="tk-keyword">import</span> { useSearchParams, Link } <span class="tk-keyword">from</span> <span class="tk-string">'react-router'</span>;
+<span class="tk-keyword">import</span> { useCircuits } <span class="tk-keyword">from</span> <span class="tk-string">'../hooks/useCircuits'</span>;
+<span class="tk-keyword">import</span> { useDeleteCircuit } <span class="tk-keyword">from</span> <span class="tk-string">'../hooks/useDeleteCircuit'</span>;
+
+<span class="tk-keyword">function</span> <span class="tk-func">CircuitListPage</span>() {
+  <span class="tk-keyword">const</span> [searchParams, setSearchParams] = <span class="tk-func">useSearchParams</span>();
+  <span class="tk-keyword">const</span> typeFilter = searchParams.<span class="tk-func">get</span>(<span class="tk-string">'type'</span>) || <span class="tk-string">'all'</span>;
+
+  <span class="tk-comment">// 拉取数据（声明式！）</span>
+  <span class="tk-keyword">const</span> { data, isPending, error } = <span class="tk-func">useCircuits</span>(
+    typeFilter === <span class="tk-string">'all'</span> ? {} : { type: typeFilter }
+  );
+
+  <span class="tk-comment">// 删除 mutation</span>
+  <span class="tk-keyword">const</span> deleteMutation = <span class="tk-func">useDeleteCircuit</span>();
+
+  <span class="tk-keyword">if</span> (isPending) <span class="tk-keyword">return</span> <span class="tk-tag">&lt;p&gt;</span>加载中...<span class="tk-tag">&lt;/p&gt;</span>;
+  <span class="tk-keyword">if</span> (error) <span class="tk-keyword">return</span> <span class="tk-tag">&lt;p&gt;</span>加载失败<span class="tk-tag">&lt;/p&gt;</span>;
+
+  <span class="tk-keyword">return</span> (
+    <span class="tk-tag">&lt;div&gt;</span>
+      <span class="tk-tag">&lt;h2&gt;</span>电路列表（共 {data.count} 条）<span class="tk-tag">&lt;/h2&gt;</span>
+
+      <span class="tk-comment">{/* 类型过滤器 */}</span>
+      <span class="tk-tag">&lt;select</span>
+        <span class="tk-attr">value</span>={typeFilter}
+        <span class="tk-attr">onChange</span>={(e) =&gt; <span class="tk-func">setSearchParams</span>({ type: e.target.value })}
+      <span class="tk-tag">&gt;</span>
+        <span class="tk-tag">&lt;option</span> <span class="tk-attr">value</span>=<span class="tk-string">"all"</span><span class="tk-tag">&gt;</span>全部<span class="tk-tag">&lt;/option&gt;</span>
+        <span class="tk-tag">&lt;option</span> <span class="tk-attr">value</span>=<span class="tk-string">"MSTP"</span><span class="tk-tag">&gt;</span>MSTP<span class="tk-tag">&lt;/option&gt;</span>
+        <span class="tk-tag">&lt;option</span> <span class="tk-attr">value</span>=<span class="tk-string">"Internet"</span><span class="tk-tag">&gt;</span>Internet<span class="tk-tag">&lt;/option&gt;</span>
+      <span class="tk-tag">&lt;/select&gt;</span>
+
+      <span class="tk-comment">{/* DRF 分页响应：从 results 取数据 */}</span>
+      {data.results.<span class="tk-func">map</span>((c) =&gt; (
+        <span class="tk-tag">&lt;div</span> <span class="tk-attr">key</span>={c.id}<span class="tk-tag">&gt;</span>
+          <span class="tk-tag">&lt;Link</span> <span class="tk-attr">to</span>={<span class="tk-string">`/circuits/</span>${c.id}<span class="tk-string">`</span>}<span class="tk-tag">&gt;</span>{c.name}<span class="tk-tag">&lt;/Link&gt;</span>
+          <span class="tk-tag">&lt;button</span>
+            <span class="tk-attr">onClick</span>={() =&gt; deleteMutation.<span class="tk-func">mutate</span>(c.id)}
+            <span class="tk-attr">disabled</span>={deleteMutation.isPending}
+          <span class="tk-tag">&gt;</span>
+            删除
+          <span class="tk-tag">&lt;/button&gt;</span>
+        <span class="tk-tag">&lt;/div&gt;</span>
+      ))}
+    <span class="tk-tag">&lt;/div&gt;</span>
+  );
+}
+</code></pre>
+
+  <h3>11.6 表单字段错误处理</h3>
+
+<pre data-lang="JSX" data-file="src/pages/CircuitFormPage.jsx"><code><span class="tk-keyword">import</span> { useState } <span class="tk-keyword">from</span> <span class="tk-string">'react'</span>;
+<span class="tk-keyword">import</span> { useNavigate } <span class="tk-keyword">from</span> <span class="tk-string">'react-router'</span>;
+<span class="tk-keyword">import</span> { useCreateCircuit } <span class="tk-keyword">from</span> <span class="tk-string">'../hooks/useCreateCircuit'</span>;
+
+<span class="tk-keyword">function</span> <span class="tk-func">CircuitFormPage</span>() {
+  <span class="tk-keyword">const</span> navigate = <span class="tk-func">useNavigate</span>();
+  <span class="tk-keyword">const</span> [form, setForm] = <span class="tk-func">useState</span>({ name: <span class="tk-string">''</span>, bandwidth: <span class="tk-num">0</span>, type: <span class="tk-string">'MSTP'</span> });
+  <span class="tk-keyword">const</span> [fieldErrors, setFieldErrors] = <span class="tk-func">useState</span>({});
+
+  <span class="tk-keyword">const</span> mutation = <span class="tk-func">useCreateCircuit</span>();
+
+  <span class="tk-keyword">const</span> <span class="tk-func">handleSubmit</span> = <span class="tk-keyword">async</span> (e) =&gt; {
+    e.<span class="tk-func">preventDefault</span>();
+    <span class="tk-func">setFieldErrors</span>({});
+
+    <span class="tk-keyword">try</span> {
+      <span class="tk-keyword">const</span> created = <span class="tk-keyword">await</span> mutation.<span class="tk-func">mutateAsync</span>(form);
+      <span class="tk-func">navigate</span>(<span class="tk-string">`/circuits/</span>${created.id}<span class="tk-string">`</span>);
+    } <span class="tk-keyword">catch</span> (err) {
+      <span class="tk-comment">// DRF 400 字段错误：{ name: ['必填'], bandwidth: ['必须是数字'] }</span>
+      <span class="tk-keyword">if</span> (err.response?.status === <span class="tk-num">400</span>) {
+        <span class="tk-func">setFieldErrors</span>(err.response.data);
+      }
+    }
+  };
+
+  <span class="tk-keyword">return</span> (
+    <span class="tk-tag">&lt;form</span> <span class="tk-attr">onSubmit</span>={handleSubmit}<span class="tk-tag">&gt;</span>
+      <span class="tk-tag">&lt;label&gt;</span>
+        电路名称：
+        <span class="tk-tag">&lt;input</span>
+          <span class="tk-attr">value</span>={form.name}
+          <span class="tk-attr">onChange</span>={(e) =&gt; <span class="tk-func">setForm</span>({...form, name: e.target.value})}
+        <span class="tk-tag">/&gt;</span>
+        {fieldErrors.name &amp;&amp; (
+          <span class="tk-tag">&lt;span</span> <span class="tk-attr">className</span>=<span class="tk-string">"error"</span><span class="tk-tag">&gt;</span>{fieldErrors.name[<span class="tk-num">0</span>]}<span class="tk-tag">&lt;/span&gt;</span>
+        )}
+      <span class="tk-tag">&lt;/label&gt;</span>
+
+      <span class="tk-tag">&lt;label&gt;</span>
+        带宽 (M)：
+        <span class="tk-tag">&lt;input</span>
+          <span class="tk-attr">type</span>=<span class="tk-string">"number"</span>
+          <span class="tk-attr">value</span>={form.bandwidth}
+          <span class="tk-attr">onChange</span>={(e) =&gt; <span class="tk-func">setForm</span>({...form, bandwidth: e.target.value})}
+        <span class="tk-tag">/&gt;</span>
+        {fieldErrors.bandwidth &amp;&amp; (
+          <span class="tk-tag">&lt;span</span> <span class="tk-attr">className</span>=<span class="tk-string">"error"</span><span class="tk-tag">&gt;</span>{fieldErrors.bandwidth[<span class="tk-num">0</span>]}<span class="tk-tag">&lt;/span&gt;</span>
+        )}
+      <span class="tk-tag">&lt;/label&gt;</span>
+
+      <span class="tk-tag">&lt;button</span> <span class="tk-attr">type</span>=<span class="tk-string">"submit"</span> <span class="tk-attr">disabled</span>={mutation.isPending}<span class="tk-tag">&gt;</span>
+        {mutation.isPending ? <span class="tk-string">'保存中...'</span> : <span class="tk-string">'保存'</span>}
+      <span class="tk-tag">&lt;/button&gt;</span>
+    <span class="tk-tag">&lt;/form&gt;</span>
+  );
+}
+</code></pre>
+
+  <h3>11.7 数据流总览</h3>
+
+  <div class="figure">
+    <svg viewBox="0 0 800 380" xmlns="http://www.w3.org/2000/svg">
+      <text x="400" y="28" text-anchor="middle" fill="#e6edf3" font-family="Noto Serif SC" font-size="17" font-weight="700">完整数据获取与变更架构</text>
+
+      <!-- 组件层 -->
+      <rect x="40" y="60" width="720" height="60" rx="8" fill="rgba(97,218,251,0.05)" stroke="#61dafb" stroke-width="2"/>
+      <text x="400" y="82" text-anchor="middle" fill="#61dafb" font-family="JetBrains Mono" font-size="12" font-weight="700">React 组件层（页面）</text>
+      <text x="200" y="105" text-anchor="middle" fill="#8b949e" font-family="JetBrains Mono" font-size="11">CircuitListPage</text>
+      <text x="400" y="105" text-anchor="middle" fill="#8b949e" font-family="JetBrains Mono" font-size="11">CircuitDetailPage</text>
+      <text x="600" y="105" text-anchor="middle" fill="#8b949e" font-family="JetBrains Mono" font-size="11">CircuitFormPage</text>
+
+      <path d="M 400 120 L 400 145" stroke="#61dafb" stroke-width="2" marker-end="url(#a91)"/>
+
+      <!-- Hook 层 -->
+      <rect x="40" y="150" width="720" height="60" rx="8" fill="rgba(255,209,102,0.05)" stroke="#ffd166" stroke-width="2"/>
+      <text x="400" y="172" text-anchor="middle" fill="#ffd166" font-family="JetBrains Mono" font-size="12" font-weight="700">自定义 Hook 层（业务封装）</text>
+      <text x="200" y="195" text-anchor="middle" fill="#8b949e" font-family="JetBrains Mono" font-size="11">useCircuits / useCircuit</text>
+      <text x="400" y="195" text-anchor="middle" fill="#8b949e" font-family="JetBrains Mono" font-size="11">useCreateCircuit</text>
+      <text x="600" y="195" text-anchor="middle" fill="#8b949e" font-family="JetBrains Mono" font-size="11">useUpdateCircuit / useDelete</text>
+
+      <path d="M 400 210 L 400 235" stroke="#ffd166" stroke-width="2" marker-end="url(#a92)"/>
+
+      <!-- TanStack Query -->
+      <rect x="40" y="240" width="720" height="60" rx="8" fill="rgba(176,142,255,0.05)" stroke="#b08eff" stroke-width="2"/>
+      <text x="400" y="262" text-anchor="middle" fill="#b08eff" font-family="JetBrains Mono" font-size="12" font-weight="700">TanStack Query（缓存 + 状态管理）</text>
+      <text x="200" y="285" text-anchor="middle" fill="#8b949e" font-family="JetBrains Mono" font-size="11">useQuery 缓存数据</text>
+      <text x="400" y="285" text-anchor="middle" fill="#8b949e" font-family="JetBrains Mono" font-size="11">useMutation 变更数据</text>
+      <text x="600" y="285" text-anchor="middle" fill="#8b949e" font-family="JetBrains Mono" font-size="11">invalidateQueries 失效</text>
+
+      <path d="M 400 300 L 400 325" stroke="#b08eff" stroke-width="2" marker-end="url(#a93)"/>
+
+      <!-- API 层 -->
+      <rect x="40" y="330" width="720" height="40" rx="8" fill="rgba(6,214,160,0.05)" stroke="#06d6a0" stroke-width="2"/>
+      <text x="400" y="355" text-anchor="middle" fill="#06d6a0" font-family="JetBrains Mono" font-size="12" font-weight="700">Axios（拦截器：JWT + 错误处理）→ Django DRF 后端</text>
+
+      <defs>
+        <marker id="a91" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+          <polygon points="0 0, 10 3, 0 6" fill="#61dafb"/>
+        </marker>
+        <marker id="a92" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+          <polygon points="0 0, 10 3, 0 6" fill="#ffd166"/>
+        </marker>
+        <marker id="a93" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+          <polygon points="0 0, 10 3, 0 6" fill="#b08eff"/>
+        </marker>
+      </defs>
+    </svg>
+    <div class="figure-caption">图 9-2 · <strong>四层架构</strong>：组件 → 自定义 Hook → TanStack Query → Axios → 后端</div>
+  </div>
+
+  <h3>11.8 这套架构的优势</h3>
+
+  <table>
+    <thead>
+      <tr>
+        <th>能力</th>
+        <th>带来的好处</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>🎯 单一职责</td>
+        <td>每层只关心自己的事，组件代码极其简洁</td>
+      </tr>
+      <tr>
+        <td>♻️ 自动缓存</td>
+        <td>同一个数据被多个组件用，只发一次请求</td>
+      </tr>
+      <tr>
+        <td>🔄 自动同步</td>
+        <td>修改数据后，所有相关界面自动刷新</td>
+      </tr>
+      <tr>
+        <td>🛡 集中错误处理</td>
+        <td>401 跳转、500 提示统一在 axios 拦截器</td>
+      </tr>
+      <tr>
+        <td>🔐 自动 token 刷新</td>
+        <td>用户感知不到 token 过期</td>
+      </tr>
+      <tr>
+        <td>🧪 易于测试</td>
+        <td>每一层都可以独立 mock 和测试</td>
+      </tr>
+      <tr>
+        <td>🛠 优秀 DevTools</td>
+        <td>查看所有缓存、请求历史、状态变化</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <!-- ===================== 章节小结 ===================== -->
+  <div class="summary">
+    <h3>📝 本章小结</h3>
+    <p>1. <strong>Axios</strong>（v1.16.0）是 React 生产项目的事实标准 HTTP 客户端，比原生 fetch 更易用。</p>
+    <p>2. ⚠️ <strong>安全警示</strong>：避免使用 axios v1.14.1 / v0.30.4（被注入恶意代码），配置 <em>.npmrc</em> 的 <em>ignore-scripts=true</em> 和 <em>min-release-age=7</em>。</p>
+    <p>3. 创建 <strong>Axios 实例</strong>统一管理 baseURL、超时、请求头。</p>
+    <p>4. <strong>请求拦截器</strong>自动添加 JWT Token，<strong>响应拦截器</strong>统一处理 401/403/500 等错误。</p>
+    <p>5. <strong>DRF 适配</strong>：分页响应从 <em>res.data.results</em> 取数据，错误从 <em>res.data.detail</em> 取消息。</p>
+    <p>6. <strong>JWT 双 token</strong>方案：access（短期）+ refresh（长期）+ 自动刷新机制。</p>
+    <p>7. <strong>TanStack Query</strong>（v5.100.8）解决服务端状态管理：缓存、重试、自动同步。</p>
+    <p>8. <em>useQuery</em> 用于读，<em>useMutation</em> 用于写，<em>invalidateQueries</em> 让缓存失效。</p>
+    <p>9. <strong>queryKey</strong> 是缓存的身份证，按资源命名：<em>['circuits']</em>、<em>['circuit', id]</em>。</p>
+    <p>10. <strong>四层架构</strong>：组件 → 自定义 Hook → TanStack Query → Axios → 后端。每层职责清晰。</p>
+  </div>
+
+  <!-- ===================== 底部导航 ===================== -->
+  <div class="footer-nav">
+    <span>← 第 8 章 · React Router</span>
+    <span>NEXT → 第 10 章 · 项目实战</span>
+  </div>
+
+</div>
+
+</body>
+</html>
